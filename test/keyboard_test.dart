@@ -47,14 +47,14 @@ void main() {
     tester,
   ) async {
     final strokes = <List<Object?>>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
-      call,
-    ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
       if (call.arguments['action'] == 'keyboard.press') {
         strokes.add(List<Object?>.from(call.arguments['value'] as List));
       }
       return null;
     });
+    addTearDown(() => messenger.setMockMethodCallHandler(_channel, null));
     await tester.pumpWidget(_keyboard());
     Future<void> tap(String label, {bool first = false}) async {
       final finder = find.text(label);
@@ -104,12 +104,12 @@ void main() {
 
   testWidgets('refreshes on open and on refresh signal', (tester) async {
     var deviceReads = 0;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
-      call,
-    ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
       if (call.arguments['action'] == 'keyboard.device') deviceReads++;
       return null;
     });
+    addTearDown(() => messenger.setMockMethodCallHandler(_channel, null));
     final labels = List.generate(
       4,
       (layer) => List<String>.filled(128, '')..[30] = layer.isOdd ? 'A' : 'a',

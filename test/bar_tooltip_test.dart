@@ -8,6 +8,8 @@ import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 void main() {
   testWidgets('hover opens a Flutter popup and closes it on exit or disposal', (
     tester,
@@ -17,21 +19,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final calls = <MethodCall>[];
-    final popup = BarPopup.forView(1);
-    final channel = popup.channel;
-    addTearDown(popup.dispose);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      calls.add(call);
-      return null;
-    });
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        channel,
-        null,
-      ),
-    );
+    final popup = createTestPopup(calls: calls);
     const sharedTheme = RemyaTheme(styleVariant: .expressive, contrast: .high);
     Widget app(String message) => BarPopupScope(
       popup: popup,

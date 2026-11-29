@@ -1,48 +1,14 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/bar_theme_controller.dart';
 import 'package:remya_bar/features/tasks/tasks_preferences.dart';
+import 'package:remya_client/remya_client.dart';
 
-class _Client extends SettingsClient {
-  _Client(this.values);
-  final Map<String, dynamic> values;
-  final writes = <List<String>>[];
-  int version = 1;
-  bool conflict = false;
+import 'helpers/fake_bar_settings_client.dart';
 
-  String get revision => version.toRadixString(16).padLeft(64, '0');
-
-  @override
-  Future<Map<String, dynamic>> call(
-    String method, [
-    List<String> arguments = const [],
-  ]) async {
-    final key = arguments.first.substring('remya-bar.'.length);
-    if (method != 'Get') {
-      writes.add([method, ...arguments]);
-      if (method == 'Replace' && (conflict || arguments[2] != revision)) {
-        throw StateError('Changed in another view. Reopen the editor.');
-      }
-      values[key] = jsonDecode(arguments[1]);
-      version++;
-    }
-    return {'value': values[key], 'revision': revision};
-  }
-}
-
-Map<String, dynamic> _defaults() => {
-  for (final MapEntry(:key, :value)
-      in (jsonDecode(
-                File('linux/packaging/remya-bar.json').readAsStringSync(),
-              )['settings']
-              as Map<String, dynamic>)
-          .entries)
-    key: value['default'],
-};
+Map<String, dynamic> _defaults() => loadBarRegistrationDefaults();
 
 void main() {
   test('debug theme resolves Bar override, Core shared theme, then XDG', () {
@@ -77,7 +43,7 @@ void main() {
     'registration defaults satisfy all Bar validations and typed readers',
     () async {
       final values = _defaults();
-      final client = _Client(values);
+      final client = FakeBarSettingsClient(values: values);
       addTearDown(client.close);
       final prefs = BarPreferences(client: client);
       for (final key in values.keys) {
@@ -97,7 +63,7 @@ void main() {
   test(
     'cross-field-invalid layouts retain the last value and revision',
     () async {
-      final client = _Client(_defaults());
+      final client = FakeBarSettingsClient();
       addTearDown(client.close);
       final prefs = BarPreferences(client: client);
       await prefs.readLayout();
@@ -187,7 +153,7 @@ void main() {
   });
 
   test('folded apps replace the fresh value with its revision and retain on conflict', () async {
-    final client = _Client(_defaults());
+    final client = FakeBarSettingsClient();
     addTearDown(client.close);
     final prefs = BarPreferences(client: client);
     client.values['folded-apps'] = ['other'];
@@ -211,7 +177,7 @@ void main() {
         'region': 'Taipei City',
         'country': 'Taiwan',
       };
-      final client = _Client(_defaults());
+      final client = FakeBarSettingsClient();
       addTearDown(client.close);
       final prefs = BarPreferences(client: client);
       final (value: empty, revision: initial) = await prefs
@@ -255,12 +221,12 @@ void main() {
   test(
     'sidebar revision conflicts surface the Core error without replacing state',
     () async {
-      final client = _Client(_defaults());
+      final client = FakeBarSettingsClient();
       addTearDown(client.close);
       final prefs = BarPreferences(client: client);
       final previous = await prefs.readSidebarLayout();
       final revision = prefs.revision('sidebar-layout');
-      client.version++;
+      client.bump('sidebar-layout');
       await expectLater(
         prefs.replace('sidebar-layout', ['audio'], revision),
         throwsA(

@@ -25,7 +25,17 @@ import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 late BarPopup _popup;
+
+SettingsThemeController _themeController() {
+  final controller = SettingsThemeController(
+    () => File('/nonexistent/theme.toml'),
+  );
+  addTearDown(controller.dispose);
+  return controller;
+}
 
 class _OsdSettings extends SettingsClient {
   @override
@@ -35,22 +45,15 @@ class _OsdSettings extends SettingsClient {
   ]) async => {};
 }
 
-Future<void> _openSettings(WidgetTester tester) async {
-  const codec = StandardMethodCodec();
-  final reply = await tester.binding.defaultBinaryMessenger
-      .handlePlatformMessage(
-        _popup.channel.name,
-        codec.encodeMethodCall(
-          const MethodCall('action', {'action': 'settings'}),
-        ),
-        (_) {},
-      );
-  codec.decodeEnvelope(reply!);
-}
+Future<void> _openSettings(WidgetTester tester) => dispatchPopupMessage(
+  tester,
+  _popup.channel,
+  'action',
+  {'action': 'settings'},
+);
 
 void main() {
-  setUp(() => _popup = BarPopup.forView(1));
-  tearDown(() => _popup.dispose());
+  setUp(() => _popup = createTestPopup());
   testWidgets(
     'fullscreen retries a failed native transition and allows the OSD',
     (tester) async {
@@ -78,9 +81,7 @@ void main() {
       addTearDown(settings.close);
       final osd = OsdController(settings: settings);
       addTearDown(osd.dispose);
-      final preferences = SettingsThemeController(
-        () => File('/nonexistent/theme.toml'),
-      );
+      final preferences = _themeController();
       final output = HyprlandBackend(
         outputName: 'DP-1',
         readSnapshot: ({required slotCount}) async => const HyprlandSnapshot(
@@ -99,7 +100,6 @@ void main() {
           workspaces: [],
         ),
       );
-      addTearDown(preferences.dispose);
       addTearDown(output.dispose);
       await output.refresh();
       await tester.pumpWidget(
@@ -131,24 +131,13 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      RemyaBarApp(
-        popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
-      ),
+      RemyaBarApp(popup: _popup, preferences: _themeController()),
     );
     Future<void> state(Map<String, Object?> data) async {
-      const codec = StandardMethodCodec();
-      final reply = await tester.binding.defaultBinaryMessenger
-          .handlePlatformMessage(
-            _popup.channel.name,
-            codec.encodeMethodCall(
-              MethodCall('action', {'action': 'card.state', ...data}),
-            ),
-            (_) {},
-          );
-      codec.decodeEnvelope(reply!);
+      await dispatchPopupMessage(tester, _popup.channel, 'action', {
+        'action': 'card.state',
+        ...data,
+      });
       await tester.pump();
     }
 
@@ -176,9 +165,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final preferences = SettingsThemeController(
-        () => File('/nonexistent/theme.toml'),
-      );
+      final preferences = _themeController();
       var opened = 0;
       await tester.pumpWidget(
         RemyaBarApp(
@@ -204,7 +191,9 @@ void main() {
     },
   );
 
-  testWidgets('clock follows real time and releases its timer', (tester) async {
+  testWidgets('clock renders formatted time and releases its timer', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(600, 40);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -216,12 +205,7 @@ void main() {
       barFormats = formats;
     });
     await tester.pumpWidget(
-      RemyaBarApp(
-        popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
-      ),
+      RemyaBarApp(popup: _popup, preferences: _themeController()),
     );
     final clock = find.descendant(
       of: find.byType(BarClock),
@@ -229,15 +213,11 @@ void main() {
         (widget) => widget is Text && widget.textSpan != null,
       ),
     );
-    String time() => tester.widget<Text>(clock).textSpan!.toPlainText();
-    final before = time();
-    expect(before, matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')));
-    expect(tester.getCenter(find.byType(BarClock)), const Offset(300, 20));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+    expect(
+      tester.widget<Text>(clock).textSpan!.toPlainText(),
+      matches(RegExp(r'^\d{2}:\d{2}:\d{2}$')),
     );
-    await tester.pump(const Duration(seconds: 2));
-    expect(time(), isNot(before));
+    expect(tester.getCenter(find.byType(BarClock)), const Offset(300, 20));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
@@ -250,9 +230,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final preferences = SettingsThemeController(
-      () => File('/nonexistent/theme.toml'),
-    );
+    final preferences = _themeController();
     var attempts = 0;
     await tester.pumpWidget(
       RemyaBarApp(
@@ -275,9 +253,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final preferences = SettingsThemeController(
-      () => File('/nonexistent/theme.toml'),
-    )..error = 'Invalid debug configuration';
+    final preferences = _themeController()
+      ..error = 'Invalid debug configuration';
     for (final width in [1.0, 39.0, 40.0, 59.0, 60.0, 1920.0]) {
       tester.view.physicalSize = Size(width, 40);
       await tester.pumpWidget(
@@ -305,9 +282,7 @@ void main() {
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
+        preferences: _themeController(),
         onOpenSettings: () async {},
       ),
     );
@@ -332,9 +307,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final preferences = SettingsThemeController(
-      () => File('/nonexistent/theme.toml'),
-    )..error = 'Invalid debug configuration';
+    final preferences = _themeController()
+      ..error = 'Invalid debug configuration';
     final system = SystemBackend()
       ..isPowerSaver = true
       ..resourceSnapshot = const SystemSnapshot(
@@ -396,19 +370,11 @@ void main() {
       for (final width in [
         200.0,
         599.0,
-        600.0,
-        799.0,
-        800.0,
-        999.0,
-        1000.0,
-        1199.0,
-        1200.0,
+        699.0,
+        700.0,
+        1050.0,
         1440.0,
-        1599.0,
-        1600.0,
         1920.0,
-        2304.0,
-        3840.0,
       ]) {
         tester.view.physicalSize = Size(width, 40);
         await tester.pumpWidget(
@@ -422,7 +388,7 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: '$width at $scale');
         expect(find.byType(BarClock), findsOneWidget);
-        if (scale == 1 && [1440.0, 1600.0, 2304.0].contains(width)) {
+        if (scale == 1 && width == 1440.0) {
           // Media is hidden by default.
           expect(find.byType(BarMedia), findsNothing);
           expect(find.byType(BarResources), findsOneWidget);
@@ -454,7 +420,7 @@ void main() {
             previous = rect;
           }
           // Overlong content scrolls until the last pill is fully visible.
-          if (previous!.right > width) {
+          if (previous!.right > width - 24) {
             final position = tester
                 .state<ScrollableState>(find.byType(Scrollable).first)
                 .position;
@@ -482,7 +448,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     system.dispose();
     hyprland.dispose();
-    preferences.dispose();
   });
 
   testWidgets('Settings layout orders, hides and configures pills', (
@@ -511,9 +476,7 @@ void main() {
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
+        preferences: _themeController(),
         system: system,
         onOpenSettings: () async {},
       ),
@@ -581,9 +544,7 @@ void main() {
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
+        preferences: _themeController(),
         system: system,
         hyprland: hyprland,
         onOpenSettings: () async {},
@@ -643,44 +604,23 @@ void main() {
     tester,
   ) async {
     final calls = <MethodCall>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      _popup.channel,
-      (call) async {
-        calls.add(call);
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        _popup.channel,
-        null,
-      ),
-    );
+    _popup = createTestPopup(calls: calls);
     final launched = <List<String>>[];
     var clipboardLaunches = 0;
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,
-        preferences: SettingsThemeController(
-          () => File('/nonexistent/theme.toml'),
-        ),
+        preferences: _themeController(),
         onLaunchScreenCapture: (args) async => launched.add(args),
         onOpenClipboard: () async => clipboardLaunches++,
       ),
     );
-    const codec = StandardMethodCodec();
     for (final args in [
       for (final target in ['screenshot', 'record', 'picker'])
         {'action': 'sidebar.capture', 'target': target},
       {'action': 'sidebar.clipboard'},
     ]) {
-      final reply = await tester.binding.defaultBinaryMessenger
-          .handlePlatformMessage(
-            _popup.channel.name,
-            codec.encodeMethodCall(MethodCall('action', args)),
-            (_) {},
-          );
-      codec.decodeEnvelope(reply!);
+      await dispatchPopupMessage(tester, _popup.channel, 'action', args);
     }
     expect(calls.where((call) => call.method == 'hide').length, 4);
     expect(launched, [

@@ -20,6 +20,12 @@ class RegistrationTest(unittest.TestCase):
                 self.assertIn(setting['page'], pages)
                 Draft202012Validator.check_schema(setting['schema'])
                 Draft202012Validator(setting['schema']).validate(setting['default'])
+        self.assertIn('material-theme', pages)
+        self.assertIn('account', pages)
+        self.assertFalse(any(
+            setting['page'] == 'material-theme'
+            for setting in registration['settings'].values()
+        ))
 
     def test_text_time_and_collection_boundaries(self):
         settings = self.registration['settings']

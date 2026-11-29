@@ -243,19 +243,32 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
     });
 
-    test('initial load stays hidden and passive sound changes show and auto-dismiss OSD', () async {
-      expect(controller.state, isNull);
+    testWidgets(
+      'initial load stays hidden and passive sound changes show and auto-dismiss OSD',
+      (tester) async {
+        final localSettings = _FakeSettingsClient();
+        final localController = OsdController(
+          settings: localSettings,
+          timeout: const Duration(milliseconds: 80),
+        )..start(output: 'eDP-1');
+        addTearDown(() async {
+          localController.dispose();
+          await localSettings.close();
+        });
+        await tester.pump();
+        expect(localController.state, isNull);
 
-      settings.emitSound(percent: 75, muted: false);
-      await Future<void>.delayed(Duration.zero);
-      expect(
-        controller.state,
-        const OsdState(type: .volume, value: 75, preMuteValue: 75),
-      );
+        localSettings.emitSound(percent: 75, muted: false);
+        await tester.pump();
+        expect(
+          localController.state,
+          const OsdState(type: .volume, value: 75, preMuteValue: 75),
+        );
 
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(controller.state, isNull);
-    });
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(localController.state, isNull);
+      },
+    );
 
     test('volume shortcuts respect configured step size, boost up to 150%, and preserve pre-mute position', () async {
       settings.osdPrefs = const BarOsdPreferences(

@@ -13,6 +13,8 @@ import 'package:remya_bar/features/popups/bar_detail_card.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 late BarPopup _popup;
 
 const _codex = {'id': 'codex', 'name': 'Codex'};
@@ -44,8 +46,6 @@ Map<String, Object?> _usage(DateTime now, {num used = 86}) => {
 };
 
 void main() {
-  setUp(() => _popup = BarPopup.forView(1));
-  tearDown(() => _popup.dispose());
   final now = DateTime.utc(2026, 11, 9, 9);
 
   setUpAll(loadAiIdentity);
@@ -229,19 +229,7 @@ void main() {
     'pill renders every provider and opens the card on hover or click',
     (tester) async {
       final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        _popup.channel,
-        (call) async {
-          calls.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          _popup.channel,
-          null,
-        ),
-      );
+      _popup = createTestPopup(calls: calls);
       final backend = _AiUsageBackend()
         ..data = {
           'providers': [
@@ -403,6 +391,7 @@ void main() {
   testWidgets(
     'supports showUsed, 5h-inner ring order, AGY label, and % style',
     (tester) async {
+      _popup = createTestPopup();
       final now = DateTime.now();
       final backend = _AiUsageBackend()
         ..data = {

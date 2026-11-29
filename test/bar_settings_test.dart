@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,163 +12,9 @@ import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
-/// Core stand-in with registration defaults, revisions and Changed signals.
-class _Client extends SettingsClient {
-  _Client()
-    : values = {
-        for (final MapEntry(:key, :value)
-            in (jsonDecode(
-                      File('linux/packaging/remya-bar.json').readAsStringSync(),
-                    )['settings']
-                    as Map<String, dynamic>)
-                .entries)
-          key: value['default'],
-      };
+import 'helpers/fake_bar_settings_client.dart';
 
-  final Map<String, dynamic> values;
-  Map<String, dynamic> formats = const FormatsConfig().toMap();
-  final signals = StreamController<SettingsChange>.broadcast();
-  final versions = <String, int>{};
-  ThemeConfig theme = const .new();
-  String? accent;
-  Object? failure;
-  Map<String, dynamic> google = const {
-    'configured': true,
-    'pending': false,
-    'email': null,
-    'calendar': false,
-    'tasks': false,
-    'error': null,
-  };
-  Map<String, dynamic>? requestedGoogleAccess;
-
-  void completeGoogleSignIn({required bool calendar, required bool tasks}) {
-    google = {
-      ...google,
-      'pending': false,
-      'email': 'bar@example.com',
-      'calendar': calendar,
-      'tasks': tasks,
-    };
-    signals.add((topic: googleAccountTopic, value: const {}));
-  }
-
-  /// Core revisions are per setting.
-  String revision(String key) =>
-      (versions[key] ?? 1).toRadixString(16).padLeft(64, '0');
-  void bump(String key) => versions[key] = (versions[key] ?? 1) + 1;
-
-  /// Simulates a write from another view.
-  void external(String key, Object value) {
-    values[key] = value;
-    bump(key);
-    signals.add((topic: 'remya-bar.$key', value: const {}));
-  }
-
-  @override
-  Stream<SettingsChange> get changes => signals.stream;
-
-  @override
-  Stream<bool> get serviceAvailableChanges => const Stream.empty();
-
-  @override
-  Future<Map<String, dynamic>> call(
-    String method, [
-    List<String> arguments = const [],
-  ]) async {
-    if (failure case final error?) throw error;
-    if (arguments.first == googleAccountTopic) return google;
-    if (arguments.first == 'formats') return formats;
-    if (formatSettingIds.contains(arguments.first)) {
-      final key = arguments.first.substring(8).replaceAll('-', '_');
-      formats = {
-        'version': 1,
-        'formats': {
-          ...formats['formats'] as Map,
-          key: arguments[1],
-          if (key.endsWith('_pattern'))
-            key.replaceFirst('_pattern', '_format'): 'custom',
-        },
-      };
-      return formats;
-    }
-    if (arguments.first == 'google-account.connect') {
-      requestedGoogleAccess = jsonDecode(arguments[1]) as Map<String, dynamic>;
-      return google = {...google, 'pending': true};
-    }
-    if (arguments.first == 'google-account.cancel') {
-      return google = {...google, 'pending': false};
-    }
-    if (arguments.first == 'google-account.disconnect') {
-      return google = {
-        ...google,
-        'pending': false,
-        'email': null,
-        'calendar': false,
-        'tasks': false,
-      };
-    }
-    if (arguments.first == aiProvidersSettingId) {
-      return {
-        'value': {
-          'providers': [
-            {
-              'id': 'codex',
-              'name': 'Codex',
-              'kind': 'codexbar',
-              'enabled': true,
-            },
-          ],
-        },
-      };
-    }
-    if (arguments.first == accountInformationKey) {
-      return const {
-        'api_version': 1,
-        'username': 'test-user',
-        'avatar_path': null,
-        'avatar_revision': null,
-        'error': null,
-      };
-    }
-    if (arguments.first == 'theme') {
-      return theme.toMap();
-    }
-    if (arguments.first == 'accent') {
-      return {'source': 'custom', 'color': accent};
-    }
-    if (arguments.first == 'appearance') {
-      return const {'saved': 'light', 'system': 'light', 'conflict': false};
-    }
-    if (arguments.first == 'system') {
-      return const {'mode': 'light', 'targets': <Object?>[]};
-    }
-    if (!arguments.first.startsWith('remya-bar.')) {
-      return {
-        'id': arguments.first,
-        'availability': 'available',
-        'reason': '',
-        'value': switch (arguments.first) {
-          materialThemeModeSettingId => 'light',
-          materialStyleSettingId => 'tonal_spot',
-          materialContrastSettingId => 'standard',
-          accentSourceSettingId => 'Custom',
-          accentColorSettingId => ThemeConfig.defaultSeedColor,
-          _ => null,
-        },
-      };
-    }
-    final key = arguments.first.substring('remya-bar.'.length);
-    if (method == 'Replace') {
-      if (arguments[2] != revision(key)) {
-        throw StateError('Changed in another view. Reopen the editor.');
-      }
-      values[key] = jsonDecode(arguments[1]);
-      bump(key);
-    }
-    return {'value': values[key], 'revision': revision(key)};
-  }
-}
+typedef _Client = FakeBarSettingsClient;
 
 void main() {
   const layout = BarLayout(
@@ -324,35 +168,6 @@ void main() {
     expect(current.groups, BarLayout.defaults.groups);
     expect(current.center, BarLayout.defaults.center);
     expect(find.byType(SegmentedButton<bool>), findsNothing);
-  });
-
-  testWidgets('number field clamps typed values and batches steps', (
-    tester,
-  ) async {
-    final writes = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SettingsNumberField(
-              value: 5,
-              min: 1,
-              max: 25,
-              onChanged: writes.add,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.enterText(find.byType(TextField), '200');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    expect(writes, [25]);
-    await tester.tap(find.byTooltip('Decrease'));
-    await tester.tap(find.byTooltip('Decrease'));
-    await tester.pump(const Duration(milliseconds: 700));
-    // Steps continue from the written value until it reads back.
-    expect(writes, [25, 23]);
   });
 
   test(
@@ -555,23 +370,6 @@ void main() {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Reset weather settings'), findsNothing);
-
-      final registration = jsonDecode(
-        File('linux/packaging/remya-bar.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final pages = (registration['pages'] as List)
-          .cast<Map<String, dynamic>>()
-          .map((page) => page['id'])
-          .toList();
-      expect(pages, containsAll([remyaMaterialThemePageId, 'account']));
-      expect(
-        (registration['settings'] as Map<String, dynamic>).values.any(
-          (setting) =>
-              (setting as Map<String, dynamic>)['page'] ==
-              remyaMaterialThemePageId,
-        ),
-        isFalse,
-      );
 
       await tester.pumpWidget(const SizedBox());
       controller.dispose();

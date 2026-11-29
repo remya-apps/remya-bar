@@ -6,6 +6,7 @@ These are tool tests, not measurements of remya-bar.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from desktop import run_id
 import proc_sampler
+from run_idle import verify_summary
+from settings_cycles import own_settings
 import summarize
 
 
@@ -153,6 +157,33 @@ class SamplerTests(unittest.TestCase):
             self.assertEqual(result["run_status"], "complete")
             self.assertGreaterEqual(result["pids"]["test"]["memory"]["pss_mib"]["sample_count"], 1)
             self.assertIsNotNone(result["pids"]["test"]["cpu"]["cpu_percent_one_core_mean"])
+
+
+class BenchmarkRunnerTests(unittest.TestCase):
+    def test_output_directory_name_stays_in_runs(self):
+        self.assertEqual(run_id("candidate-triple-01"), "candidate-triple-01")
+        for value in (".", "..", "../outside", "contains spaces"):
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                run_id(value)
+
+    def test_unusable_measurement_does_not_count_as_completed(self):
+        summary = {
+            "run_status": "complete",
+            "pids": {"bar": {
+                "cpu": {"sufficient_coverage": True},
+                "memory": {"pss_mib": {"sample_count": 59}},
+            }},
+        }
+        with self.assertRaisesRegex(RuntimeError, "PSS"):
+            verify_summary(summary, 600)
+        summary["pids"]["bar"]["memory"]["pss_mib"]["sample_count"] = 60
+        verify_summary(summary, 600)
+
+    def test_only_our_mapped_settings_window_matches(self):
+        window = {"pid": 12, "class": "top.remya.bar", "title": "Remy'a Bar Settings"}
+        clients = [{**window, "pid": 34}, {**window, "mapped": False}, window]
+        self.assertIs(own_settings(clients, 12), window)
+        self.assertIsNone(own_settings(clients, 56))
 
 
 if __name__ == "__main__":

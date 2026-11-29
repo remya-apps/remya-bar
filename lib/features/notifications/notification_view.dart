@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../popups/popup_measure.dart';
 import 'notification_flow.dart';
@@ -265,7 +266,7 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
     final quiet = widget.data['quietReason'];
     final status = switch ((quiet, widget.data['quietUntilMinutes'])) {
       ('schedule', final int minutes) =>
-        'Do not disturb · until ${_scheduleTime(minutes)}',
+        'Do not disturb · until ${_scheduleTime(context, minutes)}',
       ('schedule', _) => 'Do not disturb · schedule',
       ('fullscreen', _) => 'Do not disturb · fullscreen app',
       ('manual', _) => 'Do not disturb',
@@ -701,8 +702,5 @@ TextStyle? _supporting(ThemeData theme) => theme.textTheme.bodySmall?.copyWith(
   height: 18 / 13,
 );
 
-String _scheduleTime(int minutes) {
-  final hours = (minutes ~/ 60).toString().padLeft(2, '0');
-  final minute = (minutes % 60).toString().padLeft(2, '0');
-  return '$hours:$minute';
-}
+String _scheduleTime(BuildContext context, int minutes) =>
+    RemyaFormats.of(context).time(DateTime(2000, 1, 1, 0, minutes));

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'calendar_events.dart';
 import 'clock_card_controls.dart';
@@ -478,7 +479,7 @@ class _NowLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.primary;
-    final time = _time(MaterialLocalizations.of(context), now);
+    final time = _time(context, now);
     return Semantics(
       label: 'Now, $time',
       excludeSemantics: true,
@@ -640,5 +641,5 @@ TextStyle _agendaType(
 DateTime _civilDate(DateTime time) =>
     DateTime.utc(time.year, time.month, time.day);
 
-String _time(MaterialLocalizations labels, DateTime time) => labels
-    .formatTimeOfDay(TimeOfDay.fromDateTime(time), alwaysUse24HourFormat: true);
+String _time(BuildContext context, DateTime time) =>
+    RemyaFormats.of(context).time(time);

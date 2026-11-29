@@ -159,17 +159,8 @@ void main() {
     }
   });
 
-  test('Calendar validates week starts and isolates visibility by account', () {
+  test('Calendar validates preferences and isolates visibility by account', () {
     expect(_defaults()['calendar'], calendarDefaults);
-    for (final start in ['system', 'monday', 'sunday']) {
-      expect(
-        () => BarPreferences.validate('calendar', {
-          ...calendarDefaults,
-          'week-start': start,
-        }),
-        returnsNormally,
-      );
-    }
     final preferences = {
       ...calendarDefaults,
       'calendar-account': 'subject',
@@ -182,7 +173,7 @@ void main() {
     expect(barCalendarVisible(preferences, 'other', 'original', true), true);
     expect(barCalendarVisible(preferences, 'other', 'extra', false), false);
     for (final invalid in [
-      {'week-start': 'tuesday'},
+      {'week-start': 'sunday'},
       {'calendar-account': ''},
       {
         'shown-calendars': ['original'],

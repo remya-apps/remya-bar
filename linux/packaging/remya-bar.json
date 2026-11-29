@@ -32,6 +32,11 @@
       "keywords": ["Google Calendar", "agenda", "first day of week", "week starts on"]
     },
     {
+      "id": "formats",
+      "title": "Time and date formats",
+      "keywords": ["12-hour", "24-hour", "clock", "first day of week", "short date", "custom pattern", "yyyy-MM-dd"]
+    },
+    {
       "id": "ai-ring",
       "title": "AI quota rings",
       "keywords": []
@@ -63,7 +68,6 @@
       "keywords": ["Google Calendar", "agenda", "first day of week", "week starts on"],
       "default": {
         "default-view": "week",
-        "week-start": "system",
         "show-week-numbers": true,
         "agenda-range": 14,
         "show-declined": false,
@@ -78,7 +82,6 @@
         "type": "object",
         "properties": {
           "default-view": {"enum": ["month", "week", "remember"]},
-          "week-start": {"enum": ["system", "monday", "sunday"]},
           "show-week-numbers": {"type": "boolean"},
           "agenda-range": {"type": "integer", "enum": [7, 14, 30]},
           "show-declined": {"type": "boolean"},
@@ -97,7 +100,7 @@
           }
         },
         "required": [
-          "default-view", "week-start", "show-week-numbers", "agenda-range",
+          "default-view", "show-week-numbers", "agenda-range",
           "show-declined", "fold-finished", "show-seconds", "calendar-account",
           "hidden-calendars", "shown-calendars"
         ],

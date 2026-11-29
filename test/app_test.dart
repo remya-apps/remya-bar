@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:remya_bar/features/formats/bar_formats.dart';
+
+import 'support/fixed_formats.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/app.dart';
 import 'package:remya_bar/features/battery/bar_battery.dart';
@@ -205,6 +209,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    final formats = barFormats;
+    barFormats = await fixedFormats();
+    addTearDown(() {
+      barFormats.dispose();
+      barFormats = formats;
+    });
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,

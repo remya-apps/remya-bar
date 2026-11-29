@@ -9,6 +9,7 @@ import 'package:remya_ui/remya_ui.dart';
 
 import 'bar_content.dart';
 import 'bar_theme.dart';
+import 'features/formats/bar_formats.dart';
 import 'features/settings/bar_settings_entry.dart';
 import 'features/weather/weather_controller.dart';
 import 'features/account/account_profile_controller.dart';
@@ -669,6 +670,8 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
         theme: barTheme(widget.preferences.theme.theme(.light)),
         darkTheme: barTheme(widget.preferences.theme.theme(.dark)),
         themeMode: widget.preferences.theme.mode,
+        builder: (context, child) =>
+            RemyaFormatsScope(controller: barFormats, child: child!),
         home: TickerMode(enabled: !_fullscreen, child: child!),
       ),
       child: ClipRRect(

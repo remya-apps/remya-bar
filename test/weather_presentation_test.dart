@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/weather/bar_weather.dart';
@@ -20,7 +21,7 @@ void main() {
         ...weatherDefaults,
         'wind': 'kn',
         'precipitation': 'in',
-      }, use24Hour: true);
+      }, clock: _clock('24h'));
       int at(String iso) => DateTime.parse(iso).millisecondsSinceEpoch ~/ 1000;
       expect(
         format.time(at('2026-03-08T06:59:00Z'), 'America/New_York'),
@@ -48,11 +49,12 @@ void main() {
     final standard = WeatherFormat.forLocale(
       const Locale('zh', 'TW'),
       weatherDefaults,
+      clock: _clock('12h'),
     );
     final military = WeatherFormat.forLocale(
       const Locale('zh', 'TW'),
       weatherDefaults,
-      use24Hour: true,
+      clock: _clock('24h'),
     );
     int utcHour(int hour) =>
         DateTime.utc(2026, 11, 21, hour).millisecondsSinceEpoch ~/ 1000;
@@ -252,3 +254,6 @@ class _CardWeather extends ChangeNotifier implements WeatherController {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+RemyaFormats _clock(String timeFormat) =>
+    RemyaFormats(FormatsConfig(timeFormat: timeFormat), locale: 'en_US');

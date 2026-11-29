@@ -1,6 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:remya_ui/remya_ui.dart';
+
+import 'support/fixed_formats.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/clock/calendar_agenda.dart';
 import 'package:remya_bar/features/clock/calendar_events.dart';
@@ -91,8 +95,12 @@ void main() {
       ];
       CalendarEvent? opened;
       CalendarEvent? joined;
+      final formats = await fixedFormats();
+      addTearDown(formats.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) =>
+              RemyaFormatsScope(controller: formats, child: child!),
           home: Material(
             child: Center(
               child: SizedBox(

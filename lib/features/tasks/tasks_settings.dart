@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import '../settings/bar_settings_tiles.dart';
@@ -146,7 +147,7 @@ class TasksSettings extends StatelessWidget {
                     'Last synced',
                     detail:
                         '${local.formatMediumDate(lastSync)} · '
-                        '${local.formatTimeOfDay(TimeOfDay.fromDateTime(lastSync))}',
+                        '${RemyaFormats.of(context).time(lastSync)}',
                   ),
               ],
             ),

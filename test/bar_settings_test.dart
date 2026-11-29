@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_bar/features/formats/bar_formats.dart';
 import 'package:remya_bar/features/settings/bar_pill_layout.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/bar_settings_controller.dart';
@@ -27,6 +28,7 @@ class _Client extends SettingsClient {
       };
 
   final Map<String, dynamic> values;
+  Map<String, dynamic> formats = const FormatsConfig().toMap();
   final signals = StreamController<SettingsChange>.broadcast();
   final versions = <String, int>{};
   ThemeConfig theme = const .new();
@@ -78,6 +80,20 @@ class _Client extends SettingsClient {
   ]) async {
     if (failure case final error?) throw error;
     if (arguments.first == googleAccountTopic) return google;
+    if (arguments.first == 'formats') return formats;
+    if (formatSettingIds.contains(arguments.first)) {
+      final key = arguments.first.substring(8).replaceAll('-', '_');
+      formats = {
+        'version': 1,
+        'formats': {
+          ...formats['formats'] as Map,
+          key: arguments[1],
+          if (key.endsWith('_pattern'))
+            key.replaceFirst('_pattern', '_format'): 'custom',
+        },
+      };
+      return formats;
+    }
     if (arguments.first == 'google-account.connect') {
       requestedGoogleAccess = jsonDecode(arguments[1]) as Map<String, dynamic>;
       return google = {...google, 'pending': true};
@@ -596,6 +612,13 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(preferences.dispose);
     await controller.start();
+    final formats = barFormats;
+    barFormats = RemyaFormatsController(client: client, locale: 'en_US');
+    addTearDown(() {
+      barFormats.dispose();
+      barFormats = formats;
+    });
+    await barFormats.start();
     await tester.pumpWidget(
       BarSettingsEntry(
         page: 'calendar',
@@ -605,12 +628,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Week starts on'), findsOneWidget);
-    final sunday = find.text('Sunday');
-    await tester.ensureVisible(sunday);
-    await tester.tap(sunday);
+    expect(find.text('First day of week'), findsOneWidget);
+    final weekday = find.byKey(
+      const ValueKey('control-$firstWeekdaySettingId'),
+    );
+    await tester.ensureVisible(weekday);
+    await tester.tap(weekday);
     await tester.pumpAndSettle();
-    expect(client.values['calendar']['week-start'], 'sunday');
+    await tester.tap(find.text('Monday').last);
+    await tester.pumpAndSettle();
+    expect(client.formats['formats']['first_weekday'], 'monday');
+    expect(barFormats.formats.firstWeekday, DateTime.monday);
     expect(client.values['calendar-last-view'], 'week');
   });
 

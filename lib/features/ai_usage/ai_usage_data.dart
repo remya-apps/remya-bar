@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../formats/bar_formats.dart';
+
 const aiUsageKind = 'ai-usage';
 const aiRefreshInterval = Duration(minutes: 5);
 const aiStaleAfter = Duration(minutes: 10);
@@ -174,8 +176,7 @@ class AiQuotaWindow {
     if (date.difference(now) < const Duration(days: 1)) {
       return 'Resets in $short';
     }
-    String padded(int value) => value.toString().padLeft(2, '0');
-    return 'Resets $short ${padded(date.hour)}:${padded(date.minute)}';
+    return 'Resets $short ${barFormats.formats.time(date)}';
   }
 
   ({int delta, bool reserve})? get pacePercent {

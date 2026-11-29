@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
-const _timeWidth = 60.0;
 const _horizontalPadding = 16.0;
 const _spacing = 8.0;
 const _separatorSize = 4.0;
-const _minimumWidthWithDate =
-    _timeWidth + 2 * (_horizontalPadding + _spacing) + _separatorSize;
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 class ClockCapsule extends StatelessWidget {
   const ClockCapsule({
@@ -34,12 +33,49 @@ class ClockCapsule extends StatelessWidget {
       letterSpacing: 0,
       color: color,
     );
-    String pad(int value) => value.toString().padLeft(2, '0');
+    final formats = RemyaFormats.of(context);
+    final period = formats.customTime ? null : formats.dayPeriod(time);
+    final secondary = TextStyle(
+      fontSize: 12,
+      color: color.withValues(alpha: 0.7),
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    // A custom pattern is shown whole and decides its own seconds.
+    final clock = formats.customTime
+        ? TextSpan(
+            text: formats.time(time),
+            style: const TextStyle(
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          )
+        : TextSpan(
+            text: formats.hourMinute(time),
+            children: [
+              if (showSeconds)
+                TextSpan(
+                  text: ':${time.second.toString().padLeft(2, '0')}',
+                  style: secondary,
+                ),
+              if (period != null) TextSpan(text: ' $period', style: secondary),
+            ],
+          );
+    final timeWidth = formats.customTime
+        ? (TextPainter(
+            text: TextSpan(style: style, children: [clock]),
+            textDirection: .ltr,
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout()).width.ceilToDouble()
+        // The 12-hour day period needs room beside the digits.
+        : period == null
+        ? 60.0
+        : 80.0;
+    final minimumWidthWithDate =
+        timeWidth + 2 * (_horizontalPadding + _spacing) + _separatorSize;
 
     return LayoutBuilder(
       builder: (context, constraints) => Padding(
         padding: .symmetric(
-          horizontal: ((constraints.maxWidth - _timeWidth) / 2).clamp(
+          horizontal: ((constraints.maxWidth - timeWidth) / 2).clamp(
             0.0,
             _horizontalPadding,
           ),
@@ -49,30 +85,14 @@ class ClockCapsule extends StatelessWidget {
           spacing: _spacing,
           children: [
             SizedBox(
-              width: _timeWidth,
+              width: timeWidth,
               child: FittedBox(
                 fit: .scaleDown,
                 alignment: .centerRight,
-                child: Text.rich(
-                  TextSpan(
-                    text: '${pad(time.hour)}:${pad(time.minute)}',
-                    children: [
-                      if (showSeconds)
-                        TextSpan(
-                          text: ':${pad(time.second)}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: color.withValues(alpha: 0.7),
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                    ],
-                  ),
-                  style: style,
-                ),
+                child: Text.rich(clock, style: style),
               ),
             ),
-            if (constraints.maxWidth > _minimumWidthWithDate) ...[
+            if (constraints.maxWidth > minimumWidthWithDate) ...[
               SizedBox.square(
                 dimension: _separatorSize,
                 child: DecoratedBox(
@@ -81,7 +101,7 @@ class ClockCapsule extends StatelessWidget {
               ),
               Flexible(
                 child: Text(
-                  _dateLabel(time),
+                  '${formats.monthDay(time)} ${_weekdays[time.weekday - 1]}',
                   style: style,
                   maxLines: 1,
                   overflow: .ellipsis,
@@ -92,12 +112,5 @@ class ClockCapsule extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _dateLabel(DateTime date) {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '$month-$day ${weekdays[date.weekday - 1]}';
   }
 }

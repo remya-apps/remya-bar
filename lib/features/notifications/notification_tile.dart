@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../../widgets/percent_text.dart';
 import '../../widgets/wave_progress.dart';
@@ -667,10 +668,7 @@ class NotificationTime extends StatelessWidget {
     final date = _notificationDate(received);
     if (date == null) return const SizedBox.shrink();
     final localizations = MaterialLocalizations.of(context);
-    final time = localizations.formatTimeOfDay(
-      TimeOfDay.fromDateTime(date),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final time = RemyaFormats.of(context).time(date);
     return Tooltip(
       message: '${localizations.formatFullDate(date)} · $time',
       child: Text(

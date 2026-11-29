@@ -15,6 +15,7 @@ import 'features/account/account_profile_controller.dart';
 import 'features/ai_usage/ai_usage_backend.dart';
 import 'features/hyprland/hyprland_backend.dart';
 import 'features/clock/calendar_integration.dart';
+import 'features/formats/bar_formats.dart';
 import 'features/notifications/notification_backend.dart';
 import 'features/notifications/notification_settings.dart';
 import 'features/osd/osd_controller.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   );
   await Future.wait([
     preferences.start(),
+    barFormats.start(),
     HyprlandBackend.initialize(),
     SystemBackend.initialize(),
   ]);
@@ -118,6 +120,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _system.dispose();
     _hyprland.dispose();
     widget.preferences.dispose();
+    barFormats.dispose();
     super.dispose();
   }
 

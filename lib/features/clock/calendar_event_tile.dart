@@ -37,7 +37,6 @@ class _EventTileState extends State<_EventTile> {
   Widget build(BuildContext context) {
     final event = widget.event;
     final colors = Theme.of(context).colorScheme;
-    final labels = MaterialLocalizations.of(context);
     final fill = widget.past
         ? calendarReadableFill(
             Color.alphaBlend(
@@ -49,8 +48,8 @@ class _EventTileState extends State<_EventTile> {
     final foreground = widget.past ? _pastForeground(fill) : Colors.white;
     final dashed =
         event.response == .awaitingReply || event.response == .tentative;
-    final start = _time(labels, event.start);
-    final end = _time(labels, event.end);
+    final start = _time(context, event.start);
+    final end = _time(context, event.end);
     final fullTime = event.allDay ? 'All day' : '$start – $end';
     final segment = event.allDay ? 'All day' : _segment(start, end);
     final location = calendarLocationLabel(event.location);

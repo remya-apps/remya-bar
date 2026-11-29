@@ -3,6 +3,7 @@ import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import '../clock/calendar_integration.dart';
+import '../formats/bar_formats.dart';
 import '../tasks/tasks_settings.dart';
 import '../tasks/tasks_store.dart';
 import 'bar_preferences.dart';
@@ -92,11 +93,7 @@ class BarCalendarSettings extends StatelessWidget {
                 'week': 'Week',
                 'remember': 'Remember last',
               }),
-              choose('Week starts on', 'week-start', const {
-                'system': 'System',
-                'monday': 'Monday',
-                'sunday': 'Sunday',
-              }),
+              RemyaFormatRow(controller: barFormats, id: firstWeekdaySettingId),
               toggle('Show week numbers', 'show-week-numbers'),
               toggle('Show seconds', 'show-seconds'),
             ],

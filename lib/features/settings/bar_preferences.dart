@@ -210,11 +210,6 @@ class BarPreferences {
                 'week',
                 'remember',
               }.contains(map['default-view']) &&
-              const {
-                'system',
-                'monday',
-                'sunday',
-              }.contains(map['week-start']) &&
               map['agenda-range'] is int &&
               const {7, 14, 30}.contains(map['agenda-range']) &&
               const [
@@ -393,7 +388,6 @@ class BarPreferences {
 
 const calendarDefaults = <String, Object>{
   'default-view': 'week',
-  'week-start': 'system',
   'show-week-numbers': true,
   'agenda-range': 14,
   'show-declined': false,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../google/google_links.dart';
 import '../tasks/tasks_block.dart';
@@ -71,10 +72,10 @@ class _DatetimeCardState extends State<DatetimeCard> {
     _watch();
   }
 
-  ({int first, int cutoff}) get _weekRule => calendarWeekRule(
-    _integration.preferences['week-start'] as String,
-    View.of(context).platformDispatcher.locale.toLanguageTag(),
-  );
+  ({int first, int cutoff}) get _weekRule {
+    final formats = RemyaFormats.of(context);
+    return (first: formats.firstWeekday, cutoff: formats.firstWeekCutoff);
+  }
 
   void _watch() {
     final selected = _selected;

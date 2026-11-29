@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 /// A setting row with an optional description, control and leading widget.
@@ -60,7 +61,8 @@ class SettingChoice<T extends Object> extends StatelessWidget {
   );
 }
 
-/// A setting row that picks a 24-hour `HH:mm` time.
+/// A setting row that stores a 24-hour `HH:mm` time and shows it in the
+/// shared time format.
 class SettingTimeTile extends StatelessWidget {
   const SettingTimeTile({
     super.key,
@@ -83,18 +85,13 @@ class SettingTimeTile extends StatelessWidget {
       detail: detail,
       control: SettingsButton(
         icon: const Icon(Icons.schedule_rounded),
-        label: value,
+        label: RemyaFormats.of(context).clockValue(value),
         onPressed: onChanged == null
             ? null
             : () async {
                 final picked = await showTimePicker(
                   context: context,
                   initialTime: TimeOfDay(hour: hours, minute: minutes),
-                  builder: (context, child) => MediaQuery(
-                    data: MediaQuery.of(context)
-                        .copyWith(alwaysUse24HourFormat: true),
-                    child: child!,
-                  ),
                 );
                 if (picked == null) return;
                 String two(int value) => '$value'.padLeft(2, '0');

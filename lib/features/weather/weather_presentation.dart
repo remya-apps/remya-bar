@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:timezone/data/latest.dart' as zone_data;
 import 'package:timezone/timezone.dart' as zone;
 
@@ -118,30 +119,27 @@ class WeatherFormat {
     : this.forLocale(
         View.of(context).platformDispatcher.locale,
         settings,
-        use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+        clock: RemyaFormats.of(context),
       );
 
-  WeatherFormat.forLocale(
-    Locale locale,
-    this.settings, {
-    this.use24Hour = false,
-  }) : locale = Intl.canonicalizedLocale(locale.toLanguageTag()),
-       fahrenheit =
-           settings['temperature'] == 'f' ||
-           (settings['temperature'] == 'system' &&
-               const {
-                 'US',
-                 'BS',
-                 'BZ',
-                 'KY',
-                 'PW',
-                 'FM',
-                 'MH',
-               }.contains(locale.countryCode));
+  WeatherFormat.forLocale(Locale locale, this.settings, {required this.clock})
+    : locale = Intl.canonicalizedLocale(locale.toLanguageTag()),
+      fahrenheit =
+          settings['temperature'] == 'f' ||
+          (settings['temperature'] == 'system' &&
+              const {
+                'US',
+                'BS',
+                'BZ',
+                'KY',
+                'PW',
+                'FM',
+                'MH',
+              }.contains(locale.countryCode));
 
   final String locale;
   final Map<String, Object> settings;
-  final bool use24Hour;
+  final RemyaFormats clock;
   final bool fahrenheit;
 
   String get unit => fahrenheit ? '°F' : '°C';
@@ -206,13 +204,10 @@ class WeatherFormat {
   }
 
   String time(int seconds, String timezone) =>
-      _dateFormat(use24Hour ? 'Hm' : 'jm')
-          .format(localDateTime(seconds, timezone));
+      clock.time(localDateTime(seconds, timezone));
 
-  String forecastHour(int seconds, String timezone) => DateFormat(
-    use24Hour ? 'HH:00' : 'h a',
-    'en',
-  ).format(localDateTime(seconds, timezone));
+  String forecastHour(int seconds, String timezone) =>
+      clock.hour(localDateTime(seconds, timezone));
 
   String weekday(String date) =>
       _dateFormat('EEE').format(DateTime.parse(date));

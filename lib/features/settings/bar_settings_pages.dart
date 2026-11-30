@@ -19,6 +19,7 @@ const _pageKeys = {
     'resources',
     'folded-apps',
     'keyboard-preview',
+    'shelf-downloads',
   ],
   'osd': ['osd'],
   'calendar': ['calendar'],
@@ -145,6 +146,16 @@ class BarSettingsPage extends StatelessWidget {
         controller.busy('clock-seconds')
             ? null
             : (value) => controller.write('clock-seconds', value),
+      ),
+    ],
+    'shelf' when controller.values['shelf-downloads'] is bool => [
+      settingSwitch(
+        'Stage new downloads',
+        'They leave when used, or after a day.',
+        controller.values['shelf-downloads'] as bool,
+        controller.busy('shelf-downloads')
+            ? null
+            : (value) => controller.write('shelf-downloads', value),
       ),
     ],
     'workspaces' => [

@@ -32,7 +32,10 @@ add_executable(${BINARY_NAME}
   "my_application.cc"
   "bar_popup.cc"
   "bar_popup_keyboard.cc"
+  "bar_drag.cc"
   "bar_icons.cc"
+  "bar_recent.cc"
+  "bar_shelf.cc"
   "bar_views.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )

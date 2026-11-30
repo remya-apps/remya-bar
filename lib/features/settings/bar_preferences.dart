@@ -11,6 +11,7 @@ export 'bar_preference_models.dart';
 const barPositionSettingId = 'remya-bar.position';
 const barClockSecondsSettingId = 'remya-bar.clock-seconds';
 const barWeatherLocationKey = 'weather-location';
+const barShelfDownloadsSettingId = 'remya-bar.shelf-downloads';
 const barKeyboardPreviewSettingId = 'remya-bar.keyboard-preview';
 const barFoldedAppsSettingId = 'remya-bar.folded-apps';
 const barSidebarLayoutSettingId = 'remya-bar.sidebar-layout';
@@ -36,6 +37,7 @@ const sidebarTileIds = [
   'keyboard',
   'clipboard',
   'mic-mute',
+  'shelf',
 ];
 
 /// Bar owns validation and presentation; Core owns persistence and revisions.
@@ -113,6 +115,8 @@ class BarPreferences {
   Future<bool> readClockSeconds() async => await read('clock-seconds') as bool;
   Future<bool> readKeyboardPreview() async =>
       await read('keyboard-preview') as bool;
+  Future<bool> readShelfDownloads() async =>
+      await read('shelf-downloads') as bool;
   Future<List<String>> readSidebarLayout() async =>
       List<String>.from(await read('sidebar-layout') as List);
   Future<Set<String>> readFoldedApps() async =>
@@ -194,7 +198,7 @@ class BarPreferences {
     switch (key) {
       case 'position':
         valid = value == 'top' || value == 'bottom';
-      case 'clock-seconds' || 'keyboard-preview':
+      case 'clock-seconds' || 'keyboard-preview' || 'shelf-downloads':
         valid = value is bool;
       case 'calendar-last-view':
         valid = const {'month', 'week'}.contains(value);

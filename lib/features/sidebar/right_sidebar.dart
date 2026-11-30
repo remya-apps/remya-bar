@@ -152,6 +152,7 @@ class _RightSidebarState extends State<RightSidebar> {
     'clipboard': ('Clipboard', Icons.content_paste_rounded),
     'mic-mute': ('Mic mute', Icons.mic_off_rounded),
     'keyboard': ('On-screen keyboard', Icons.keyboard_rounded),
+    'shelf': ('Shelf', Icons.inbox_rounded),
   };
 
   static const _powerActions = {
@@ -966,6 +967,7 @@ class _RightSidebarState extends State<RightSidebar> {
       'screenshot',
       'picker',
       'clipboard',
+      'shelf',
     }.contains(id);
     final available = actionTile || selected != null;
     final tile = _SmallTile(
@@ -981,6 +983,7 @@ class _RightSidebarState extends State<RightSidebar> {
                 target: id,
               ),
               'clipboard' when !_busy => () => _send('sidebar.clipboard'),
+              'shelf' when !_busy => () => _send('sidebar.shelf'),
               'caffeine' when selected != null => () => _send(
                 'sidebar.keep-awake',
                 value: !selected,

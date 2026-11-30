@@ -647,3 +647,102 @@ pub async fn stopwatch_action(action: String) -> Result<(), String> {
 pub async fn time_pin(target: Option<u32>) -> Result<(), String> {
     crate::time::pin(target).await
 }
+
+#[derive(Clone, Debug)]
+pub struct ShelfItem {
+    pub id: u32,
+    pub kind: String,
+    pub title: String,
+    pub path: String,
+    pub size: i64,
+    pub lines: i32,
+    pub added_ms: i64,
+    pub auto_staged: bool,
+    pub kept: bool,
+    pub is_new: bool,
+    pub used: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ShelfSnapshot {
+    pub items: Vec<ShelfItem>,
+    pub can_undo: bool,
+    pub show_requests: u32,
+    pub error: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct ShelfThumbnail {
+    pub width: u32,
+    pub height: u32,
+    pub png: Vec<u8>,
+}
+
+pub async fn subscribe_shelf(sink: crate::frb_generated::StreamSink<ShelfSnapshot>) {
+    crate::cli::start();
+    crate::shelf::subscribe(sink).await;
+}
+
+pub async fn shelf_auto_stage(enabled: bool) {
+    crate::shelf::set_auto_stage(enabled).await;
+}
+
+pub async fn shelf_add_files(paths: Vec<String>) -> Result<u32, String> {
+    let paths = paths.into_iter().map(std::path::PathBuf::from).collect();
+    crate::shelf::add_files(paths)
+        .await
+        .map(|ids| ids.len() as u32)
+}
+
+pub async fn shelf_add_text(text: String) -> Result<(), String> {
+    crate::shelf::add_text(text).await.map(|_| ())
+}
+
+pub async fn shelf_paste() -> Result<u32, String> {
+    crate::shelf::paste().await
+}
+
+pub async fn shelf_copy(ids: Vec<u32>) -> Result<(), String> {
+    crate::shelf::copy(ids).await
+}
+
+pub async fn shelf_open(id: u32) -> Result<(), String> {
+    crate::shelf::open(id).await
+}
+
+pub async fn shelf_remove(ids: Vec<u32>) -> Result<(), String> {
+    crate::shelf::remove(ids).await
+}
+
+pub async fn shelf_undo() -> Result<(), String> {
+    crate::shelf::undo().await
+}
+
+pub async fn shelf_keep(id: u32, keep: bool) -> Result<(), String> {
+    crate::shelf::keep(id, keep).await
+}
+
+pub async fn shelf_used(ids: Vec<u32>) {
+    crate::shelf::used(ids).await;
+}
+
+pub async fn shelf_seen() {
+    crate::shelf::seen().await;
+}
+
+pub async fn shelf_closed() {
+    crate::shelf::closed().await;
+}
+
+pub async fn shelf_thumbnail(id: u32) -> Result<ShelfThumbnail, String> {
+    crate::shelf::thumbnail(id).await
+}
+
+pub async fn shelf_text_preview(id: u32) -> Result<String, String> {
+    crate::shelf::text_preview(id).await
+}
+
+/// The full text of the text items among `ids`, one per line.
+pub async fn shelf_text(ids: Vec<u32>) -> Result<String, String> {
+    crate::shelf::text(ids).await
+}

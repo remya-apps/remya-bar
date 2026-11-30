@@ -35,6 +35,8 @@ extension _PopupActions on _RemyaBarAppState {
           widget.system?.releaseHardware(this);
         }
       }
+    } else if (action is String && action.startsWith('shelf.')) {
+      await _shelfAction(action, args);
     } else if (action == 'osd.drag') {
       final type = OsdType.fromName(args['type']);
       final value = args['value'];
@@ -51,6 +53,8 @@ extension _PopupActions on _RemyaBarAppState {
     } else if (action == 'notifications.closed') {
       _notificationsOpen = false;
       unawaited(_syncToasts());
+    } else if (action == 'sidebar.shelf') {
+      await _openShelf(activated: true);
     } else if (action == 'sidebar.capture' || action == 'sidebar.clipboard') {
       if (action == 'sidebar.clipboard') {
         try {

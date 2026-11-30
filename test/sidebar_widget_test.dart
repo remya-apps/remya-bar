@@ -227,6 +227,7 @@ void main() {
     final actions = <Map<String, Object?>>[];
     const layout = [
       'time',
+      'audio',
       'caffeine',
       'record',
       'screenshot',

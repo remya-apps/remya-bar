@@ -12,6 +12,7 @@ const barSettingsKeys = [
   'clock-seconds',
   'resources',
   'keyboard-preview',
+  'shelf-downloads',
   'folded-apps',
   'osd',
   'calendar',

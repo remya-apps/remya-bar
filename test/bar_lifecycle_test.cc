@@ -2,6 +2,9 @@
 #include "../linux/runner/my_application.cc"
 #include "../linux/runner/bar_popup.cc"
 #include "../linux/runner/bar_popup_keyboard.cc"
+#include "../linux/runner/bar_drag.cc"
+#include "../linux/runner/bar_shelf.cc"
+#include "../linux/runner/bar_recent.cc"
 
 static guint released_bars = 0;
 static guint output_restart_requests = 0;

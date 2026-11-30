@@ -10,6 +10,7 @@ import '../clock/bar_clock.dart';
 import '../hyprland/hyprland_backend.dart';
 import '../notifications/notification_backend.dart';
 import '../popups/bar_popup.dart';
+import '../shelf/shelf_backend.dart';
 import '../sidebar/right_sidebar.dart';
 import '../system/system_backend.dart';
 import '../time/time_backend.dart';
@@ -26,6 +27,7 @@ const barPillNames = {
   'workspaces': 'Workspaces',
   'clock': 'Clock',
   'time': 'Timer and stopwatch',
+  'shelf': 'Shelf',
   'weather': 'Weather',
   'tray': 'App tray',
   'ai-usage': 'AI Usage',
@@ -41,6 +43,7 @@ const _pillIcons = {
   'workspaces': Icons.space_dashboard_rounded,
   'clock': Icons.schedule_rounded,
   'time': Icons.hourglass_bottom_rounded,
+  'shelf': Icons.inbox_rounded,
   'weather': Icons.cloud_outlined,
   'tray': Icons.apps_rounded,
   'ai-usage': Icons.auto_awesome_rounded,
@@ -55,6 +58,7 @@ const _idleLabels = {
   'media': 'Not playing',
   'workspaces': 'Unavailable',
   'time': 'Not running',
+  'shelf': 'Empty',
   'tray': 'No apps',
   'ai-usage': 'No providers',
   'battery': 'No battery',
@@ -72,6 +76,7 @@ class BarLiveServices extends InheritedWidget {
     required this.notifications,
     required this.aiUsage,
     required this.time,
+    required this.shelf,
     required this.tray,
     required super.child,
   });
@@ -83,6 +88,7 @@ class BarLiveServices extends InheritedWidget {
   final NotificationBackend notifications;
   final AiUsageBackend aiUsage;
   final TimeBackend time;
+  final ShelfBackend shelf;
   final TrayBackend tray;
 
   static BarLiveServices? maybeOf(BuildContext context) =>
@@ -175,6 +181,7 @@ class _BarLivePillsState extends State<BarLivePills> {
       notifications: services.notifications,
       aiUsage: services.aiUsage,
       time: services.time,
+      shelf: services.shelf,
       tray: BarTray(backend: services.tray),
       pillSnapshot: services.system.resourcePill.value,
       onToggleNotifications: _noToggle,
@@ -195,6 +202,7 @@ class _BarLivePillsState extends State<BarLivePills> {
         services.notifications,
         services.aiUsage,
         services.time,
+        services.shelf,
         services.weather,
         _hyprland,
       ]),

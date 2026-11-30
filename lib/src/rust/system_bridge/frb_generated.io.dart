@@ -39,6 +39,11 @@ abstract class SystemRustLibApiImplPlatform
   dco_decode_StreamSink_notification_center_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<ShelfSnapshot> dco_decode_StreamSink_shelf_snapshot_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<TimeSnapshot> dco_decode_StreamSink_time_snapshot_Sse(
     dynamic raw,
   );
@@ -106,6 +111,9 @@ abstract class SystemRustLibApiImplPlatform
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
   List<BatterySnapshot> dco_decode_list_battery_snapshot(dynamic raw);
 
   @protected
@@ -138,10 +146,16 @@ abstract class SystemRustLibApiImplPlatform
   Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw);
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<ShelfItem> dco_decode_list_shelf_item(dynamic raw);
 
   @protected
   List<TrayItem> dco_decode_list_tray_item(dynamic raw);
@@ -222,6 +236,15 @@ abstract class SystemRustLibApiImplPlatform
   ResourceDetails dco_decode_resource_details(dynamic raw);
 
   @protected
+  ShelfItem dco_decode_shelf_item(dynamic raw);
+
+  @protected
+  ShelfSnapshot dco_decode_shelf_snapshot(dynamic raw);
+
+  @protected
+  ShelfThumbnail dco_decode_shelf_thumbnail(dynamic raw);
+
+  @protected
   StopwatchState dco_decode_stopwatch_state(dynamic raw);
 
   @protected
@@ -289,6 +312,11 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   RustStreamSink<NotificationCenter>
   sse_decode_StreamSink_notification_center_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<ShelfSnapshot> sse_decode_StreamSink_shelf_snapshot_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RustStreamSink<TimeSnapshot> sse_decode_StreamSink_time_snapshot_Sse(
@@ -368,6 +396,9 @@ abstract class SystemRustLibApiImplPlatform
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
   List<BatterySnapshot> sse_decode_list_battery_snapshot(
     SseDeserializer deserializer,
   );
@@ -414,10 +445,16 @@ abstract class SystemRustLibApiImplPlatform
   Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer);
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<ShelfItem> sse_decode_list_shelf_item(SseDeserializer deserializer);
 
   @protected
   List<TrayItem> sse_decode_list_tray_item(SseDeserializer deserializer);
@@ -524,6 +561,15 @@ abstract class SystemRustLibApiImplPlatform
   ResourceDetails sse_decode_resource_details(SseDeserializer deserializer);
 
   @protected
+  ShelfItem sse_decode_shelf_item(SseDeserializer deserializer);
+
+  @protected
+  ShelfSnapshot sse_decode_shelf_snapshot(SseDeserializer deserializer);
+
+  @protected
+  ShelfThumbnail sse_decode_shelf_thumbnail(SseDeserializer deserializer);
+
+  @protected
   StopwatchState sse_decode_stopwatch_state(SseDeserializer deserializer);
 
   @protected
@@ -595,6 +641,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_StreamSink_notification_center_Sse(
     RustStreamSink<NotificationCenter> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_shelf_snapshot_Sse(
+    RustStreamSink<ShelfSnapshot> self,
     SseSerializer serializer,
   );
 
@@ -689,6 +741,9 @@ abstract class SystemRustLibApiImplPlatform
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_battery_snapshot(
     List<BatterySnapshot> self,
     SseSerializer serializer,
@@ -749,6 +804,12 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_prim_u_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_32_strict(
     Uint32List self,
     SseSerializer serializer,
@@ -757,6 +818,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_shelf_item(
+    List<ShelfItem> self,
     SseSerializer serializer,
   );
 
@@ -892,6 +959,18 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_resource_details(
     ResourceDetails self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_shelf_item(ShelfItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shelf_snapshot(ShelfSnapshot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shelf_thumbnail(
+    ShelfThumbnail self,
     SseSerializer serializer,
   );
 

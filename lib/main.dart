@@ -21,6 +21,7 @@ import 'features/notifications/notification_settings.dart';
 import 'features/osd/osd_controller.dart';
 import 'features/popups/bar_popup.dart';
 import 'features/settings/bar_theme_controller.dart';
+import 'features/shelf/shelf_backend.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
 import 'features/system/system_backend.dart';
 import 'features/tasks/tasks_integration.dart';
@@ -102,6 +103,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _system.start();
     _aiUsage.start();
     TimeBackend.instance.start();
+    ShelfBackend.instance.start();
     _account.start();
     _notifications.start();
     _notificationSettings.start();
@@ -119,6 +121,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _tray.dispose();
     _account.dispose();
     TimeBackend.instance.dispose();
+    ShelfBackend.instance.dispose();
     _aiUsage.dispose();
     _system.dispose();
     _hyprland.dispose();
@@ -136,6 +139,7 @@ class _BarApplicationState extends State<_BarApplication> {
     notifications: _notifications,
     aiUsage: _aiUsage,
     time: TimeBackend.instance,
+    shelf: ShelfBackend.instance,
     tray: _tray,
     child: BarViewHost(
       preferences: widget.preferences,
@@ -192,6 +196,7 @@ class _BarOutputState extends State<_BarOutput> {
       system: app._system,
       aiUsage: app._aiUsage,
       time: TimeBackend.instance,
+      shelf: ShelfBackend.instance,
       account: app._account,
       notifications: app._notifications,
       osd: _osd,

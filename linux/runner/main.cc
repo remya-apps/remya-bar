@@ -23,6 +23,7 @@ static void prepare_for_sleep(GDBusConnection*, const gchar*, const gchar*,
 }
 
 int main(int argc, char** argv) {
+  if (argc == 2 && g_strcmp0(argv[1], "--preview-image") == 0) return run_image_preview();
   if (is_bar_cli(argc, argv)) return run_bar_cli(argc, argv);
   g_autoptr(MyApplication) app = my_application_new(restart_bar, argv);
   g_autoptr(GError) error = nullptr;

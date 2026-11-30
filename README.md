@@ -34,7 +34,7 @@ A modern, fluid desktop status bar for **Linux Hyprland**, built with **Flutter*
 
 ## 🚀 Installation
 
-### 1a. Install via AUR (Recommended)
+### 1a. Arch Linux via AUR (Recommended)
 
 Install `remya-bar` using your preferred AUR helper:
 
@@ -42,17 +42,27 @@ Install `remya-bar` using your preferred AUR helper:
 paru -S remya-bar || yay -S remya-bar
 ```
 
-### 1b. Install from Release Archive (Linux x86_64)
+### 1b. NixOS x86_64 via flake
 
-After downloading the Linux x86_64 release archive from [Releases](https://github.com/remyhuang03/remya-bar/releases), you can install it using the bundled `tool/install.py`:
+Add the release flake to your NixOS flake inputs.
+
+```nix
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+```
+
+Add `inputs.remya-bar.nixosModules.default` to your system’s `modules` list and rebuild. The module includes Remya Core 0.3.0.
+
+### 1c. Manual Arch Linux installation from the release archive (x86_64)
+
+Install Remya Core 0.3.0 first. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remyhuang03/remya-bar/releases). Verify the archive and run the bundled `tool/install.py`.
 
 ```bash
 # Verify file checksum
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_bar-0.2.0-linux-x86_64.tar.zst
-cd remya_bar-0.2.0-linux-x86_64
+tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
+cd remya_bar-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -148,12 +158,12 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
       <img src="docs/images/demo-card-resources.svg" alt="System resource monitor panel" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/images/demo-card-datetime.svg" alt="Date and time panel" width="100%">
+      <img src="showcase/clock-card.png" alt="Clock card with Calendar and Tasks" width="100%">
     </td>
   </tr>
   <tr>
     <td align="center"><sub><b>System Monitor</b>: CPU, GPU, memory allocation, and 60-second network traffic graphs</sub></td>
-    <td align="center"><sub><b>Date &amp; Time</b>: Large clock, world time, week of year, and interactive monthly calendar</sub></td>
+    <td align="center"><sub><b>Clock Card</b>: Local time, Google Calendar, and Google Tasks with a local Working on list</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">

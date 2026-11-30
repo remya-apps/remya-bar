@@ -34,7 +34,7 @@
 
 ## 🚀 Установка
 
-### 1a. Установка через AUR (рекомендуется)
+### 1a. Arch Linux через AUR (рекомендуется)
 
 Установите `remya-bar` с помощью вашего любимого AUR-помощника:
 
@@ -42,17 +42,27 @@
 paru -S remya-bar || yay -S remya-bar
 ```
 
-### 1b. Установка из релизного архива (Linux x86_64)
+### 1b. NixOS x86_64 через flake
 
-После загрузки релизного архива Linux x86_64 со страницы [Releases](https://github.com/remyhuang03/remya-bar/releases) вы можете установить его с помощью встроенного скрипта `tool/install.py`:
+Добавьте flake релиза в список входов вашего flake NixOS.
+
+```nix
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+```
+
+Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему. Модуль включает Remya Core 0.3.0.
+
+### 1c. Ручная установка в Arch Linux из релизного архива (x86_64)
+
+Сначала установите Remya Core 0.3.0. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-bar/releases). Проверьте архив и запустите скрипт `tool/install.py` из архива.
 
 ```bash
 # Проверка контрольной суммы
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковка и установка
-tar --zstd -xf remya_bar-0.2.0-linux-x86_64.tar.zst
-cd remya_bar-0.2.0-linux-x86_64
+tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
+cd remya_bar-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -142,12 +152,12 @@ hl.bind(
       <img src="images/demo-card-resources.svg" alt="Панель мониторинга ресурсов" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-datetime.svg" alt="Панель даты и времени" width="100%">
+      <img src="../showcase/clock-card.png" alt="Карточка часов с календарём и задачами" width="100%">
     </td>
   </tr>
   <tr>
     <td align="center"><sub><b>Мониторинг системы</b>: CPU, GPU, распределение памяти и 60-секундные графики сети</sub></td>
-    <td align="center"><sub><b>Дата и время</b>: крупные часы, мировое время, номер недели и интерактивный календарь</sub></td>
+    <td align="center"><sub><b>Карточка часов</b>: местное время, Google Календарь и Google Задачи с локальным списком задач в работе</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">

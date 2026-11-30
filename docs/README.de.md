@@ -34,7 +34,7 @@ Eine moderne, flüssige Desktop-Statusleiste für **Linux Hyprland**, entwickelt
 
 ## 🚀 Installation
 
-### 1a. Installation über AUR (Empfohlen)
+### 1a. Arch Linux über AUR (empfohlen)
 
 Installiere `remya-bar` mit deinem bevorzugten AUR-Helper:
 
@@ -42,17 +42,27 @@ Installiere `remya-bar` mit deinem bevorzugten AUR-Helper:
 paru -S remya-bar || yay -S remya-bar
 ```
 
-### 1b. Installation aus dem Release-Archiv (Linux x86_64)
+### 1b. NixOS x86_64 über Flake
 
-Nach dem Herunterladen des Linux-x86_64-Release-Archivs von [Releases](https://github.com/remyhuang03/remya-bar/releases) kannst du es mit dem mitgelieferten `tool/install.py` installieren:
+Füge den Release-Flake zu den Eingaben deines NixOS-Flakes hinzu.
+
+```nix
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+```
+
+Füge `inputs.remya-bar.nixosModules.default` zur `modules`-Liste deiner Systemkonfiguration hinzu und baue das System neu. Das Modul enthält Remya Core 0.3.0.
+
+### 1c. Manuelle Installation unter Arch Linux aus dem Release-Archiv (x86_64)
+
+Installiere zuerst Remya Core 0.3.0. Lade das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remyhuang03/remya-bar/releases) herunter. Prüfe das Archiv und führe das mitgelieferte `tool/install.py` aus.
 
 ```bash
 # Datei-Prüfsumme verifizieren
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_bar-0.2.0-linux-x86_64.tar.zst
-cd remya_bar-0.2.0-linux-x86_64
+tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
+cd remya_bar-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -142,12 +152,12 @@ hl.bind(
       <img src="images/demo-card-resources.svg" alt="Systemressourcen-Panel" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-datetime.svg" alt="Datums- und Zeit-Panel" width="100%">
+      <img src="../showcase/clock-card.png" alt="Uhrkarte mit Kalender und Aufgaben" width="100%">
     </td>
   </tr>
   <tr>
     <td align="center"><sub><b>Systemmonitor</b>: CPU, GPU, Speicherbelegung und 60-Sekunden-Netzwerkverlaufsdiagramme</sub></td>
-    <td align="center"><sub><b>Datum &amp; Uhrzeit</b>: Große Uhr, Weltzeit, Kalenderwoche und interaktiver Monatskalender</sub></td>
+    <td align="center"><sub><b>Uhrkarte</b>: Ortszeit, Google Kalender und Google Tasks mit einer lokalen Liste für laufende Aufgaben</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">

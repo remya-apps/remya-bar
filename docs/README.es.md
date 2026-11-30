@@ -34,7 +34,7 @@ Una barra de estado de escritorio moderna y fluida para **Linux Hyprland**, crea
 
 ## 🚀 Instalación
 
-### 1a. Instalar mediante AUR (Recomendado)
+### 1a. Arch Linux mediante AUR (recomendado)
 
 Instala `remya-bar` con tu asistente de AUR preferido:
 
@@ -42,17 +42,27 @@ Instala `remya-bar` con tu asistente de AUR preferido:
 paru -S remya-bar || yay -S remya-bar
 ```
 
-### 1b. Instalar desde el archivo de lanzamiento (Linux x86_64)
+### 1b. NixOS x86_64 mediante flake
 
-Tras descargar el archivo de lanzamiento para Linux x86_64 desde [Releases](https://github.com/remyhuang03/remya-bar/releases), puedes instalarlo usando el script incluido `tool/install.py`:
+Añade el flake de la versión a las entradas de tu flake de NixOS.
+
+```nix
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+```
+
+Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema. El módulo incluye Remya Core 0.3.0.
+
+### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
+
+Instala primero Remya Core 0.3.0. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_bar-0.2.0-linux-x86_64.tar.zst
-cd remya_bar-0.2.0-linux-x86_64
+tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
+cd remya_bar-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -142,12 +152,12 @@ hl.bind(
       <img src="images/demo-card-resources.svg" alt="Panel de monitorización de recursos" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-datetime.svg" alt="Panel de fecha y hora" width="100%">
+      <img src="../showcase/clock-card.png" alt="Tarjeta del reloj con calendario y tareas" width="100%">
     </td>
   </tr>
   <tr>
     <td align="center"><sub><b>Monitor del sistema</b>: CPU, GPU, asignación de memoria y gráficas de red de 60 segundos</sub></td>
-    <td align="center"><sub><b>Fecha y hora</b>: reloj grande, hora mundial, número de semana y calendario mensual interactivo</sub></td>
+    <td align="center"><sub><b>Tarjeta del reloj</b>: hora local, Google Calendar y Google Tasks con una lista local de tareas en curso</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">

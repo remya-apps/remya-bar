@@ -34,7 +34,7 @@
 
 ## 🚀 安裝
 
-### 1a. 透過 AUR 安裝（推薦）
+### 1a. 在 Arch Linux 上透過 AUR 安裝（推薦）
 
 使用您偏好的 AUR 助手安裝 `remya-bar`：
 
@@ -42,17 +42,27 @@
 paru -S remya-bar || yay -S remya-bar
 ```
 
-### 1b. 從發行版壓縮檔安裝（Linux x86_64）
+### 1b. 在 NixOS x86_64 上透過 flake 安裝
 
-從 [Releases](https://github.com/remyhuang03/remya-bar/releases) 下載 Linux x86_64 發行版壓縮檔後，可使用隨附的 `tool/install.py` 進行安裝：
+將發行版 flake 加入 NixOS 設定的 flake 輸入。
+
+```nix
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+```
+
+將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。這個模組包含 Remya Core 0.3.0。
+
+### 1c. 在 Arch Linux 上使用發行壓縮檔手動安裝（x86_64）
+
+先安裝 Remya Core 0.3.0。從 [Releases](https://github.com/remyhuang03/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
 
 ```bash
 # 校驗檔案雜湊
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_bar-0.2.0-linux-x86_64.tar.zst
-cd remya_bar-0.2.0-linux-x86_64
+tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
+cd remya_bar-0.3.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -142,12 +152,12 @@ hl.bind(
       <img src="images/demo-card-resources.svg" alt="系統資源監控面板" width="100%">
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-datetime.svg" alt="日期時間面板" width="100%">
+      <img src="../showcase/clock-card.png" alt="顯示日曆與任務的時鐘卡片" width="100%">
     </td>
   </tr>
   <tr>
     <td align="center"><sub><b>系統監控</b>：CPU、GPU、記憶體分配與 60 秒網路波動曲線</sub></td>
-    <td align="center"><sub><b>日期時間</b>：大字時鐘、世界時間、全年週數與互動式月曆</sub></td>
+    <td align="center"><sub><b>時鐘卡片</b>：本地時間、Google 日曆、Google Tasks，以及本地的進行中任務清單</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">

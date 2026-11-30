@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -478,6 +479,13 @@ void main() {
       _popup.openCard.value = aiUsageKind;
       await tester.pumpAndSettle();
       expect(find.textContaining('AGY'), findsOneWidget);
+      final values = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(BarAiQuota),
+          matching: find.textContaining('%', findRichText: true),
+        ),
+      );
+      expect(values.size.width, values.getMaxIntrinsicWidth(.infinity));
       expect(find.textContaining('ANTIGRAVITY'), findsNothing);
       expect(find.textContaining('70%', findRichText: true), findsOneWidget);
       final ring = tester.widget<AiQuotaRing>(find.byType(AiQuotaRing));

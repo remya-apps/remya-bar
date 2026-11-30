@@ -112,14 +112,15 @@ class _Segment extends StatelessWidget {
           spacing: 6,
           children: [
             ring,
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 114),
-              child: Column(
-                mainAxisSize: .min,
-                crossAxisAlignment: .start,
-                children: [
-                  if (state.expanded)
-                    Text(
+            Column(
+              mainAxisSize: .min,
+              crossAxisAlignment: .start,
+              children: [
+                if (state.expanded)
+                  // Only the name is cut; values and reset times stay whole.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Text(
                       label,
                       maxLines: 1,
                       overflow: .ellipsis,
@@ -129,58 +130,58 @@ class _Segment extends StatelessWidget {
                         letterSpacing: .4,
                       ),
                     ),
-                  ClipRect(
-                    child: AnimatedSwitcher(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 150),
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: .centerLeft,
-                        children: [
-                          for (final child in previous)
-                            Positioned.fill(child: child),
-                          ?current,
-                        ],
-                      ),
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween(
-                            begin: const Offset(0, .6),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
-                      child: Text.rich(
-                        key: ValueKey((text, state.expanded)),
-                        TextSpan(
-                          children: [
-                            if (values.isEmpty) const TextSpan(text: '—'),
-                            for (final (index, window) in values.indexed) ...[
-                              if (index > 0) const TextSpan(text: ' / '),
-                              PercentText.span(
-                                context,
-                                '${window.percentValue(showUsed: showUsed)}',
-                                style: valueStyle.copyWith(
-                                  color: window.low
-                                      ? colors.error
-                                      : valueStyle.color,
-                                ),
-                              ),
-                            ],
-                            if (reset != null)
-                              TextSpan(text: '  $reset', style: dim),
-                          ],
-                        ),
-                        maxLines: 1,
-                        overflow: .ellipsis,
-                        style: valueStyle,
+                  ),
+                ClipRect(
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 150),
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: .centerLeft,
+                      children: [
+                        for (final child in previous)
+                          Positioned.fill(child: child),
+                        ?current,
+                      ],
+                    ),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(
+                          begin: const Offset(0, .6),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
                       ),
                     ),
+                    child: Text.rich(
+                      key: ValueKey((text, state.expanded)),
+                      TextSpan(
+                        children: [
+                          if (values.isEmpty) const TextSpan(text: '—'),
+                          for (final (index, window) in values.indexed) ...[
+                            if (index > 0) const TextSpan(text: ' / '),
+                            PercentText.span(
+                              context,
+                              '${window.percentValue(showUsed: showUsed)}',
+                              style: valueStyle.copyWith(
+                                color: window.low
+                                    ? colors.error
+                                    : valueStyle.color,
+                              ),
+                            ),
+                          ],
+                          if (reset != null)
+                            TextSpan(text: '  $reset', style: dim),
+                        ],
+                      ),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: valueStyle,
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),

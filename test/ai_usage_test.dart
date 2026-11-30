@@ -336,14 +336,8 @@ void main() {
       expect(find.text('Empty in ~28m'), findsOneWidget);
       expect(find.text('Vertex AI'), findsNothing);
       expect(find.text('Credits'), findsNothing);
-      expect(find.text('Banked resets'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
       final pace = find.text('Empty in ~28m');
       expect(tester.widget<Text>(pace).textAlign, TextAlign.end);
-      expect(
-        tester.getTopRight(pace).dx,
-        closeTo(tester.getTopRight(find.text('2')).dx, 1),
-      );
 
       expect(
         find.text('Code review  weekly', findRichText: true),
@@ -367,6 +361,73 @@ void main() {
     },
   );
 
+  testWidgets('card orders quotas outside in and unfolds banked resets', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    String at(Duration offset) => now.add(offset).toIso8601String();
+    Map<String, Object?> reset(String title, Duration expires) => {
+      'status': 'available',
+      'title': title,
+      'expires_at': at(expires),
+    };
+    final row = _usage(now);
+    Widget card(String ringOrder, {List<Object?> credits = const []}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: BarDetailCard(
+              kind: aiUsageKind,
+              data: {
+                'ringOrder': ringOrder,
+                'providers': [
+                  aiProviderData(_codex, {
+                    ...row,
+                    'usage': {
+                      ...aiMap(row['usage']),
+                      'codexResetCredits': {'credits': credits},
+                    },
+                  }),
+                ],
+              },
+              onAction: (_) {},
+            ),
+          ),
+        );
+    double top(String text) => tester
+        .getTopLeft(find.textContaining(text, findRichText: true).first)
+        .dy;
+
+    await tester.pumpWidget(card('5h-inner'));
+    expect(top('Weekly  all models'), lessThan(top('Session  ')));
+    expect(top('Session  '), lessThan(top('Code review')));
+    // Without individual cards only the count is known.
+    expect(find.text('2'), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
+
+    await tester.pumpWidget(
+      card(
+        '5h-outer',
+        credits: [
+          reset('Later', const Duration(days: 12)),
+          reset('Soon', const Duration(hours: 30, minutes: 30)),
+          reset('Lapsed', const Duration(hours: -1)),
+          {...reset('Used', const Duration(days: 3)), 'status': 'redeemed'},
+        ],
+      ),
+    );
+    expect(top('Session  '), lessThan(top('Weekly  all models')));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('1d 6h left'), findsOneWidget);
+    expect(find.text('Soon'), findsNothing);
+    await tester.ensureVisible(find.text('Banked resets'));
+    await tester.tap(find.text('Banked resets'));
+    await tester.pumpAndSettle();
+    expect(find.text('1d 6h left'), findsNWidgets(2));
+    expect(top('Soon'), lessThan(top('Later')));
+    expect(find.text('Lapsed'), findsNothing);
+    expect(find.text('Used'), findsNothing);
+  });
+
   test('a single quota window always uses the outer ring', () {
     for (final slot in quotaSlots) {
       for (final ringOrder in ['5h-outer', '5h-inner']) {
@@ -377,11 +438,7 @@ void main() {
           now,
           20,
         );
-        final (:outer, :inner) = AiQuotaRing(
-          provider,
-          showUsed: false,
-          ringOrder: ringOrder,
-        ).resolveWindows();
+        final (:outer, :inner) = provider.ringWindows(ringOrder);
         expect(outer?.slot, slot);
         expect(inner, isNull);
       }
@@ -426,7 +483,7 @@ void main() {
       final ring = tester.widget<AiQuotaRing>(find.byType(AiQuotaRing));
       expect(ring.showUsed, isTrue);
       expect(ring.ringOrder, '5h-inner');
-      final (:outer, :inner) = ring.resolveWindows();
+      final (:outer, :inner) = ring.provider.ringWindows(ring.ringOrder);
       expect(outer?.slot, 'secondary');
       expect(inner?.slot, 'primary');
       expect(inner?.percentValue(showUsed: true), 70);

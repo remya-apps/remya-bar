@@ -85,6 +85,60 @@ class AiQuotaProvider {
     return windows.isEmpty ? [?window('tertiary')] : windows;
   }
 
+  /// Assigns up to two quota windows to the outer and inner rings.
+  ({AiQuotaWindow? outer, AiQuotaWindow? inner}) ringWindows(String ringOrder) {
+    final windows = pillWindows;
+    if (windows.length < 2) return (outer: windows.firstOrNull, inner: null);
+    final [first, second] = windows;
+    final shortFirst = switch ((first.cadence, second.cadence)) {
+      ('5H', _) || (_, '1W') => true,
+      (_, '5H') || ('1W', _) => false,
+      _ =>
+        (aiNumber(first.data['minutes']) ?? double.infinity) <=
+            (aiNumber(second.data['minutes']) ?? double.infinity),
+    };
+    return shortFirst == (ringOrder != '5h-inner')
+        ? (outer: first, inner: second)
+        : (outer: second, inner: first);
+  }
+
+  /// The ring windows from the outside in.
+  List<AiQuotaWindow> orderedWindows(String ringOrder) {
+    final (:outer, :inner) = ringWindows(ringOrder);
+    return [?outer, ?inner];
+  }
+
+  /// Unexpired banked resets, soonest first. Cards are listed when CodexBar
+  /// reports them individually.
+  ({int count, DateTime? next, List<AiBankedReset> cards}) get bankedResets {
+    final data = aiMap(this.data['bankedResets']);
+    final rows = aiRows(data['cards']);
+    final cards =
+        [for (final row in rows) AiBankedReset(row)]
+            .where((card) => card.expires?.isAfter(now) ?? true)
+            .toList()
+          ..sort(
+            (a, b) => switch ((a.expires, b.expires)) {
+              (final a?, final b?) => a.compareTo(b),
+              (null, null) => 0,
+              (null, _) => 1,
+              (_, null) => -1,
+            },
+          );
+    final next = aiDate(data['next']);
+    return (
+      count: rows.isEmpty
+          ? (aiNumber(data['count']) ?? 0).round()
+          : cards.length,
+      next: rows.isNotEmpty
+          ? cards.firstOrNull?.expires
+          : next != null && next.isAfter(now)
+          ? next
+          : null,
+      cards: cards,
+    );
+  }
+
   AiQuotaWindow? get tightest => pillWindows.fold<AiQuotaWindow?>(
     null,
     (tightest, window) =>
@@ -207,14 +261,25 @@ class AiQuotaWindow {
   }
 }
 
+class AiBankedReset {
+  const AiBankedReset(this.data);
+
+  final Map<String, Object?> data;
+
+  String get title => aiText(data['title']) ?? 'Reset';
+  DateTime? get expires => aiDate(data['expires']);
+}
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 String aiDuration(Duration duration) {
   final minutes = math.max(1, (duration.inSeconds / 60).ceil());
-  final hours = minutes ~/ 60;
+  final days = minutes ~/ (24 * 60);
+  final hours = minutes ~/ 60 % 24;
   return [
+    if (days > 0) '${days}d',
     if (hours > 0) '${hours}h',
-    if (minutes % 60 > 0) '${minutes % 60}m',
+    if (days == 0 && minutes % 60 > 0) '${minutes % 60}m',
   ].join(' ');
 }
 
@@ -271,6 +336,7 @@ Map<String, Object?> aiProviderData(
   final pace = aiMap(row['pace']);
   final status = aiMap(row['status']);
   final credits = aiMap(row['credits']);
+  final resets = aiMap(row['resetCredits']);
   return {
     'id': provider['id'],
     'name': provider['name'],
@@ -287,9 +353,21 @@ Map<String, Object?> aiProviderData(
     'credits': credits['balanceReadSucceeded'] == false
         ? aiNumber(aiMap(credits['codexCreditLimit'])['remaining'])
         : aiNumber(credits['remaining']),
-    if (aiMap(row['resetCredits'])['available'] case final int count
-        when count > 0)
-      'bankedResets': count,
+    if (resets['available'] case final int count when count > 0)
+      'bankedResets': {
+        'count': count,
+        'next': aiText(resets['nextExpiresAt']),
+        'cards': [
+          for (final card in aiRows(
+            aiMap(usage['codexResetCredits'])['credits'],
+          ))
+            if (card['status'] == 'available')
+              {
+                'title': aiText(card['title']),
+                'expires': aiText(card['expires_at']),
+              },
+        ],
+      },
     'error':
         aiText(aiMap(row['error'])['message']) ??
         (_hasQuota(usage) ? null : 'Usage unavailable'),

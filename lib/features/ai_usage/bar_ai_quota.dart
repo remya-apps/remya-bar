@@ -77,8 +77,7 @@ class _Segment extends StatelessWidget {
       ringOrder: ringOrder,
       index: index,
     );
-    final (:outer, :inner) = ring.resolveWindows();
-    final windows = [?outer, ?inner];
+    final windows = provider.orderedWindows(ringOrder);
     final tightest = provider.tightest;
     final values = state.expanded ? windows : [?tightest];
     final reset = state.expanded || tightest?.low == true

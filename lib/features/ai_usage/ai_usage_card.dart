@@ -11,6 +11,8 @@ import '../../widgets/percent_text.dart';
 import 'ai_quota_ring.dart';
 import 'ai_usage_data.dart';
 
+part 'ai_banked_resets.dart';
+
 class AiUsageCard extends StatelessWidget {
   const AiUsageCard({super.key, required this.data, required this.onRefresh});
 
@@ -65,9 +67,11 @@ class AiUsageCard extends StatelessWidget {
       children: [
         for (final (index, provider) in aiVisibleProviders(data, now).indexed)
           _ProviderTile(
+            key: ValueKey(provider.id),
             provider: provider,
             accent: aiProviderAccent(provider.id, colors, index: index),
             showUsed: data['showUsed'] == true,
+            ringOrder: data['ringOrder'] as String? ?? '5h-inner',
           ),
         _SpendTile(rows: aiRows(data['cost']), now: now),
         if (age != null)
@@ -123,19 +127,24 @@ class _Tile extends StatelessWidget {
 
 class _ProviderTile extends StatelessWidget {
   const _ProviderTile({
+    super.key,
     required this.provider,
     required this.accent,
     required this.showUsed,
+    required this.ringOrder,
   });
 
   final AiQuotaProvider provider;
   final Color accent;
   final bool showUsed;
+  final String ringOrder;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final data = provider.data;
+    final windows = provider.orderedWindows(ringOrder);
+    final resets = provider.bankedResets;
     final nameStyle = _style(
       context,
       14,
@@ -180,16 +189,26 @@ class _ProviderTile extends StatelessWidget {
               }, style: _style(context, 12)),
           ],
         ),
-        for (final slot in quotaSlots)
-          if (provider.window(slot) case final window?)
-            _WindowRow(window, accent: accent, showUsed: showUsed),
+        // Outer ring first, then the windows that no ring shows.
+        for (final window in [
+          ...windows,
+          for (final slot in quotaSlots)
+            if (!windows.any((window) => window.slot == slot))
+              ?provider.window(slot),
+        ])
+          _WindowRow(window, accent: accent, showUsed: showUsed),
         if (aiNumber(data['credits']) case final credits? when credits > 0)
           _BalanceRow(
             'Credits',
             '${credits.toStringAsFixed(credits == credits.round() ? 0 : 1)} left',
           ),
-        if (data['bankedResets'] case final int count when count > 0)
-          _BalanceRow('Banked resets', '$count'),
+        if (resets.count > 0)
+          _BankedResets(
+            count: resets.count,
+            next: resets.next,
+            cards: resets.cards,
+            now: provider.now,
+          ),
       ],
     );
   }

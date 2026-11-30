@@ -7,6 +7,8 @@ import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'features/ai_usage/ai_usage_backend.dart';
 import 'features/ai_usage/ai_usage_data.dart';
 import 'features/ai_usage/bar_ai_quota.dart';
+import 'features/shelf/bar_shelf.dart';
+import 'features/shelf/shelf_backend.dart';
 import 'features/sidebar/right_sidebar.dart';
 import 'features/battery/bar_battery.dart';
 import 'features/media/bar_media.dart';
@@ -40,6 +42,11 @@ class BarContent extends StatelessWidget {
     this.weather,
     this.notifications,
     this.aiUsage,
+    this.shelf,
+    this.shelfKey,
+    this.shelfOpen = false,
+    this.shelfDragging = false,
+    this.onToggleShelf,
     this.tray,
   });
 
@@ -50,6 +57,11 @@ class BarContent extends StatelessWidget {
   final WeatherController? weather;
   final NotificationBackend? notifications;
   final AiUsageBackend? aiUsage;
+  final ShelfBackend? shelf;
+  final GlobalKey<BarShelfState>? shelfKey;
+  final bool shelfOpen;
+  final bool shelfDragging;
+  final void Function(Rect, double)? onToggleShelf;
   final Widget? tray;
   final bool sidebarOpen;
   final bool notificationsOpen;
@@ -112,6 +124,11 @@ class BarContent extends StatelessWidget {
         weather: weather,
         notifications: notifications,
         aiUsage: aiUsage,
+        shelf: shelf,
+        shelfKey: shelfKey,
+        shelfOpen: shelfOpen,
+        shelfDragging: shelfDragging,
+        onToggleShelf: onToggleShelf,
         tray: tray,
         pillSnapshot: pillSnapshot,
         notificationsOpen: notificationsOpen,
@@ -179,6 +196,11 @@ class BarPills {
     this.weather,
     this.notifications,
     this.aiUsage,
+    this.shelf,
+    this.shelfKey,
+    this.shelfOpen = false,
+    this.shelfDragging = false,
+    this.onToggleShelf,
     this.tray,
     this.pillSnapshot,
     this.notificationsOpen = false,
@@ -192,6 +214,11 @@ class BarPills {
   final WeatherController? weather;
   final NotificationBackend? notifications;
   final AiUsageBackend? aiUsage;
+  final ShelfBackend? shelf;
+  final GlobalKey<BarShelfState>? shelfKey;
+  final bool shelfOpen;
+  final bool shelfDragging;
+  final void Function(Rect, double)? onToggleShelf;
   final Widget? tray;
   final SystemSnapshot? pillSnapshot;
   final bool notificationsOpen;
@@ -253,6 +280,16 @@ class BarPills {
               hyprland!.workspaceSlots.isNotEmpty =>
         BarWorkspaces(backend: hyprland),
       'clock' => clock,
+      shelfKind
+          when shelf != null &&
+              (shelf!.items.isNotEmpty || shelfOpen || shelfDragging) =>
+        BarShelf(
+          key: shelfKey,
+          backend: shelf!,
+          open: shelfOpen,
+          dragging: shelfDragging,
+          onToggle: onToggleShelf ?? (_, _) {},
+        ),
       'weather' when weather != null => BarWeather(weather: weather!),
       'notifications' when notifications != null => BarNotifications(
         backend: notifications!,

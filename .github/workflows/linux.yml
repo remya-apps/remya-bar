@@ -27,7 +27,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
-      CORE_REVISION: 811dcb66d87a391560dc7b8c690040539ec145dc
+      CORE_REVISION: 8e0a7c2d79bb81701238a2105d929137f01b0133
     steps:
       - name: Restrict candidate builds to main
         if: github.event_name == 'workflow_dispatch'

@@ -15,7 +15,7 @@ metadata = json.loads(subprocess.check_output([
 packages = {package["id"]: package for package in metadata["packages"]}
 nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
 backends = {package["id"] for package in packages.values()
-            if package["name"] in {"remya_bar_hyprland", "remya_bar_system"}}
+            if package["name"] in {"remya_bar_hyprland", "remya_bar_system", "remya_preview"}}
 pending, included = list(backends), set()
 while pending:
     package_id = pending.pop()

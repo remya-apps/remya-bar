@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `batteries`, `percentage`, `read_number`, `remaining_seconds`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<MediaPlayerSnapshot>> mediaPlayers() =>
     SystemRustLib.instance.api.crateApiMediaPlayers();
@@ -171,6 +171,51 @@ Future<WeatherResult> weatherCached({
   latitude: latitude,
   longitude: longitude,
 );
+
+Stream<ShelfSnapshot> subscribeShelf() =>
+    SystemRustLib.instance.api.crateApiSubscribeShelf();
+
+Future<void> shelfAutoStage({required bool enabled}) =>
+    SystemRustLib.instance.api.crateApiShelfAutoStage(enabled: enabled);
+
+Future<int> shelfAddFiles({required List<String> paths}) =>
+    SystemRustLib.instance.api.crateApiShelfAddFiles(paths: paths);
+
+Future<void> shelfAddText({required String text}) =>
+    SystemRustLib.instance.api.crateApiShelfAddText(text: text);
+
+Future<int> shelfPaste() => SystemRustLib.instance.api.crateApiShelfPaste();
+
+Future<void> shelfCopy({required List<int> ids}) =>
+    SystemRustLib.instance.api.crateApiShelfCopy(ids: ids);
+
+Future<void> shelfOpen({required int id}) =>
+    SystemRustLib.instance.api.crateApiShelfOpen(id: id);
+
+Future<void> shelfRemove({required List<int> ids}) =>
+    SystemRustLib.instance.api.crateApiShelfRemove(ids: ids);
+
+Future<void> shelfUndo() => SystemRustLib.instance.api.crateApiShelfUndo();
+
+Future<void> shelfKeep({required int id, required bool keep}) =>
+    SystemRustLib.instance.api.crateApiShelfKeep(id: id, keep: keep);
+
+Future<void> shelfUsed({required List<int> ids}) =>
+    SystemRustLib.instance.api.crateApiShelfUsed(ids: ids);
+
+Future<void> shelfSeen() => SystemRustLib.instance.api.crateApiShelfSeen();
+
+Future<void> shelfClosed() => SystemRustLib.instance.api.crateApiShelfClosed();
+
+Future<ShelfThumbnail> shelfThumbnail({required int id}) =>
+    SystemRustLib.instance.api.crateApiShelfThumbnail(id: id);
+
+Future<String> shelfTextPreview({required int id}) =>
+    SystemRustLib.instance.api.crateApiShelfTextPreview(id: id);
+
+/// The full text of the text items among `ids`, one per line.
+Future<String> shelfText({required List<int> ids}) =>
+    SystemRustLib.instance.api.crateApiShelfText(ids: ids);
 
 class BatterySnapshot {
   final String name;
@@ -720,6 +765,123 @@ class ResourceDetails {
           gpuHistory == other.gpuHistory &&
           downloadHistory == other.downloadHistory &&
           uploadHistory == other.uploadHistory;
+}
+
+class ShelfItem {
+  final int id;
+  final String kind;
+  final String title;
+  final String path;
+  final PlatformInt64 size;
+  final int lines;
+  final PlatformInt64 addedMs;
+  final bool autoStaged;
+  final bool kept;
+  final bool isNew;
+  final bool used;
+
+  const ShelfItem({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.path,
+    required this.size,
+    required this.lines,
+    required this.addedMs,
+    required this.autoStaged,
+    required this.kept,
+    required this.isNew,
+    required this.used,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      kind.hashCode ^
+      title.hashCode ^
+      path.hashCode ^
+      size.hashCode ^
+      lines.hashCode ^
+      addedMs.hashCode ^
+      autoStaged.hashCode ^
+      kept.hashCode ^
+      isNew.hashCode ^
+      used.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShelfItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          title == other.title &&
+          path == other.path &&
+          size == other.size &&
+          lines == other.lines &&
+          addedMs == other.addedMs &&
+          autoStaged == other.autoStaged &&
+          kept == other.kept &&
+          isNew == other.isNew &&
+          used == other.used;
+}
+
+class ShelfSnapshot {
+  final List<ShelfItem> items;
+  final bool canUndo;
+  final int showRequests;
+  final String error;
+
+  const ShelfSnapshot({
+    required this.items,
+    required this.canUndo,
+    required this.showRequests,
+    required this.error,
+  });
+
+  static Future<ShelfSnapshot> default_() =>
+      SystemRustLib.instance.api.crateApiShelfSnapshotDefault();
+
+  @override
+  int get hashCode =>
+      items.hashCode ^
+      canUndo.hashCode ^
+      showRequests.hashCode ^
+      error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShelfSnapshot &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          canUndo == other.canUndo &&
+          showRequests == other.showRequests &&
+          error == other.error;
+}
+
+class ShelfThumbnail {
+  final int width;
+  final int height;
+  final Uint8List png;
+
+  const ShelfThumbnail({
+    required this.width,
+    required this.height,
+    required this.png,
+  });
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ png.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ShelfThumbnail &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          png == other.png;
 }
 
 class SystemSnapshot {

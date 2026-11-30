@@ -7,6 +7,7 @@
 #include <memory>
 #include <vector>
 
+#include "bar_drag.h"
 #include "bar_popup_state.h"
 #include "virtual_keyboard.h"
 
@@ -133,7 +134,7 @@ void send_content(BarPopup* state) {
 
 void schedule_hide(BarPopup* state) {
   if (state->is_panel() || state->tray || state->toast || state->osd ||
-      state->is_keyboard || state->dismissing) return;
+      state->is_keyboard || state->shelf || state->dismissing) return;
   state->cancel_hide();
   state->hide_timer = g_timeout_add(180, [](gpointer data) -> gboolean {
     auto* state = static_cast<BarPopup*>(data);
@@ -208,6 +209,12 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       fl_method_call_respond_error(call, "view-closed", "Popup closed", nullptr, nullptr);
       return;
     }
+    if (state->shelf && g_strcmp0(fl_value_get_string(action), "shelf.drag-out") == 0) {
+      g_autoptr(FlValue) started = fl_value_new_bool(
+          bar_drag_begin(state->window, fl_value_lookup_string(args, "items")));
+      fl_method_call_respond_success(call, started, nullptr);
+      return;
+    }
     if (keyboard_action(state, call, args, fl_value_get_string(action))) return;
     if (state->is_keyboard && !state->visible) {
       fl_method_call_respond_error(call, "keyboard-hidden", "Keyboard is hidden", nullptr, nullptr);
@@ -243,8 +250,7 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
 }
 
 void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool toast,
-                  bool keyboard = false, bool osd = false,
-                  bool notifications = false) {
+                  bool keyboard, bool osd, bool notifications) {
   const bool panel = sidebar || notifications;
   const bool card = !panel && !tray && !tooltip && !toast && !keyboard && !osd;
   const bool interactive = !tooltip && !keyboard && !osd;
@@ -416,6 +422,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool toast = g_strcmp0(kind, "notification-toasts") == 0;
   const bool osd = g_strcmp0(kind, "osd") == 0;
   const bool keyboard = g_strcmp0(kind, "keyboard") == 0;
+  const bool shelf = g_strcmp0(kind, "shelf") == 0;
   if (g_strcmp0(method, "keyboardVisible") == 0) {
     g_autoptr(FlValue) visible = fl_value_new_bool(open_keyboard != nullptr);
     fl_method_call_respond_success(call, visible, nullptr);
@@ -438,12 +445,13 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
-  if (panel || tray || tooltip || toast || osd || keyboard) {
+  if (panel || tray || tooltip || toast || osd || keyboard || shelf) {
     auto*& child = sidebar ? root->sidebar_popup
         : notifications ? root->notifications_popup
         : tray ? root->tray_popup
         : toast ? root->toast_popup : osd ? root->osd_popup
-        : keyboard ? root->keyboard_popup : root->tooltip_popup;
+        : keyboard ? root->keyboard_popup
+        : shelf ? root->shelf_popup : root->tooltip_popup;
     if (child == nullptr && !show) {
       fl_method_call_respond_success(call, nullptr, nullptr);
       return;
@@ -453,7 +461,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool panel_open =
       (root->sidebar_popup != nullptr && root->sidebar_popup->visible) ||
       (root->notifications_popup != nullptr && root->notifications_popup->visible);
-  if (show && !panel && !toast && !osd && !keyboard && panel_open) {
+  if (show && !panel && !toast && !osd && !keyboard && !shelf && panel_open) {
     if (tray) {
       fl_method_call_respond_error(call, "popup-busy", "Sidebar is open", nullptr, nullptr);
     } else {
@@ -461,7 +469,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     }
     return;
   }
-  if (show && !panel && !tray && !toast && !osd && !keyboard &&
+  if (show && !panel && !tray && !toast && !osd && !keyboard && !shelf &&
       (root->tray_popup != nullptr && root->tray_popup->visible)) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
@@ -503,7 +511,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     return;
   }
   if (!toast && !osd && !gtk_widget_get_visible(gtk_widget_get_toplevel(GTK_WIDGET(state->owner)))) {
-    if (tray || panel || keyboard) fl_method_call_respond_error(call, "popup-hidden", "Bar is hidden", nullptr, nullptr);
+    if (tray || panel || keyboard || shelf) fl_method_call_respond_error(call, "popup-hidden", "Bar is hidden", nullptr, nullptr);
     else fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
@@ -522,6 +530,16 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       !int_at(anchor, 3, 1, G_MAXINT / 2, &rect.height) ||
       !int_at(size, 0, 1, 2048, &width) || !int_at(size, 1, 1, 2048, &height)) {
     fl_method_call_respond_error(call, "invalid-arguments", "Invalid popup bounds", nullptr, nullptr);
+    return;
+  }
+  if (shelf) {
+    auto* details = fl_value_lookup_string(args, "data");
+    auto* activated = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
+        ? fl_value_lookup_string(details, "activated") : nullptr;
+    show_shelf(state, root, args, rect, width, height,
+               activated != nullptr && fl_value_get_type(activated) == FL_VALUE_TYPE_BOOL &&
+                   fl_value_get_bool(activated));
+    fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
   if (keyboard) {
@@ -724,6 +742,7 @@ void register_bar_popup(FlView* owner, BarViews* views) {
       fl_engine_get_binary_messenger(fl_view_get_engine(owner)),
       name, FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(state->owner_channel, owner_method, state, nullptr);
+  bar_drag_accept(GTK_WIDGET(owner), state->owner_channel, "bar");
 }
 
 void unregister_bar_popup(FlView* owner) {
@@ -737,6 +756,7 @@ void hide_bar_popup(FlView* owner) {
   auto* state = static_cast<BarPopup*>(g_object_get_data(G_OBJECT(owner), "remya-popup"));
   if (state != nullptr) {
     state->hide();
+    if (state->shelf_popup != nullptr) state->shelf_popup->hide();
     if (state->sidebar_popup != nullptr) state->sidebar_popup->hide();
     if (state->notifications_popup != nullptr) state->notifications_popup->hide();
     if (state->tray_popup != nullptr) state->tray_popup->hide();

@@ -44,6 +44,7 @@ struct BarPopup {
   BarPopup* toast_popup = nullptr;
   BarPopup* osd_popup = nullptr;
   BarPopup* keyboard_popup = nullptr;
+  BarPopup* shelf_popup = nullptr;
   std::unique_ptr<VirtualKeyboard> keyboard = nullptr;
   bool is_keyboard = false;
   bool docked = false;
@@ -64,6 +65,7 @@ struct BarPopup {
   bool tooltip = false;
   bool toast = false;
   bool osd = false;
+  bool shelf = false;
   bool is_panel() const { return sidebar || notifications; }
   bool retains_view() const { return is_panel() || toast; }
   // Gap from the bar edge; tooltips compute their own from the pill.
@@ -135,6 +137,11 @@ struct BarPopup {
       fl_value_set_string_take(args, "action", fl_value_new_string("notifications.closed"));
       fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
     }
+    if (visible && shelf) {
+      g_autoptr(FlValue) args = fl_value_new_map();
+      fl_value_set_string_take(args, "action", fl_value_new_string("shelf.closed"));
+      fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
+    }
     visible = false;
     if (open_keyboard == this) {
       open_keyboard = nullptr;
@@ -203,12 +210,20 @@ struct BarPopup {
     delete toast_popup;
     delete osd_popup;
     delete keyboard_popup;
+    delete shelf_popup;
     destroy_window();
     g_clear_object(&owner_channel);
     g_clear_pointer(&content, fl_value_unref);
   }
 };
 
+void show_shelf(BarPopup* state, BarPopup* root, FlValue* args, const GdkRectangle& anchor,
+                int width, int height, bool focus);
+void place_vertical(BarPopup* state, int margin);
+void replace_content(BarPopup* state, FlValue* args, bool opening);
+void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool toast,
+                  bool keyboard = false, bool osd = false,
+                  bool notifications = false);
 gchar* keyboard_state_path();
 GdkRectangle monitor_geometry(GdkMonitor* monitor);
 void size_keyboard(BarPopup* state, const GdkRectangle& monitor);

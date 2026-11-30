@@ -10,6 +10,7 @@ const barPillIds = [
   'media',
   'workspaces',
   'clock',
+  'shelf',
   'tray',
   'ai-usage',
   'weather',
@@ -47,7 +48,7 @@ class BarLayout {
     groups: [
       ['notifications', 'window', 'resources'],
       ['workspaces', 'clock'],
-      ['tray'],
+      ['shelf', 'tray'],
       ['ai-usage', 'weather', 'battery', 'sidebar'],
     ],
     resources: ['cpu', 'memory', 'network'],

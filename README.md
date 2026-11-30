@@ -127,6 +127,10 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td><strong>Clock &amp; Date</strong>: Accurately displays the current time and date; click or hover to expand the calendar.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar shelf</code></td>
+    <td><strong>Shelf</strong>: Keeps files, text and new downloads at hand. Drag them to the bar, paste with Ctrl+V, or use <code>remya_bar shelf add</code>; see <code>remya_bar shelf --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/images/pill-workspaces.svg" alt="Workspaces pill" height="34"></td>
     <td><strong>Workspace Switcher</strong>: Displays app icons, focused windows, and urgency indicators across workspaces.</td>
   </tr>
@@ -250,6 +254,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell surfaces, input handling, and `wayland-scanner` |
 | `sqlite`                                                          | Persistent notification history                                     |
 | `inter-font`, `noto-fonts-cjk` *(optional)*                       | System typography and CJK fallback                                  |
+| `wl-clipboard` *(optional)*                                       | Copying from and pasting into the shelf                             |
 | `networkmanager`, `bluez`                                         | Network and Bluetooth Quick Settings toggles                        |
 | `nvidia-utils` *(optional)*                                       | Provides `libnvidia-ml.so.1` for NVIDIA GPU metrics                 |
 | `codexbar-cli` *(optional)*                                       | Provides `codexbar` executable for AI quota                         |

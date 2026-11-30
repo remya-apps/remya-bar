@@ -4,6 +4,7 @@
 #include <gtk-layer-shell.h>
 
 #include "bar_popup.h"
+#include "bar_recent.h"
 #include "bar_icons.h"
 #include "bar_views.h"
 #include "flutter/generated_plugin_registrant.h"
@@ -371,6 +372,8 @@ static void create_app_engine(MyApplication* self) {
   self->views = new BarViews(implicit);
   self->settings_channel = settings_channel(self, self->engine);
   g_object_set_data_full(G_OBJECT(implicit), "paths-channel", paths_channel(self->engine), g_object_unref);
+  g_object_set_data_full(G_OBJECT(implicit), "recent-channel",
+                         bar_recent_channel(self->engine), g_object_unref);
   register_bar_icons(implicit);
   fl_register_plugins(FL_PLUGIN_REGISTRY(implicit));
 

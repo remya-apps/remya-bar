@@ -155,6 +155,34 @@ including scrolling. Reduced motion jumps to animation endpoints.
 Tooltips wait 500 ms and close on exit/disposal. Removing an output releases its
 windows, views and channels without cooling the shared engine.
 
+## Shelf
+
+The shelf holds references to files, and text up to 256 KiB each. It never moves,
+changes or deletes a file. State is saved atomically in
+`$XDG_STATE_HOME/remya/bar/shelf.json` (0600), 50 items at most. Downloads and text
+leave after 24 hours, other files after 7 days, kept items never. A missing or
+replaced file leaves when the panel opens.
+
+With `shelf-downloads` on, one non-recursive inotify watch covers
+`XDG_DOWNLOAD_DIR`; off means no watch. Finished files are staged 500 ms after their
+last change. Hidden, partial and empty files are skipped, and more than 20 new
+names within two seconds count as unpacking. A download is used once it is opened,
+copied or dragged from the shelf, changed, or recorded by `GtkRecentManager` at
+least three seconds after staging. Used downloads leave when the panel closes.
+
+Every bar and the panel accept dragged files and text as copies. A drag resting
+on a bar for 300 ms opens the panel there, without click-catching windows, and it
+closes again after the drag. Otherwise the panel stays until Escape, its close
+button or the pill, so items can be dragged both ways. `remya_bar shelf show`
+focuses it. Dragging out makes its surface ignore input until the drop.
+
+The clipboard is read only by an explicit paste, through `wl-paste`; text its owner
+marks as a password is refused. Launcher keeps owning clipboard history.
+Image previews are decoded by `remya_bar --preview-image`, a child limited in CPU,
+memory, pixels and time by Core's `remya_preview` crate, at most two at once, and
+kept only while the panel is open. Preview widgets come from
+`package:remya_ui/preview_ui.dart`.
+
 ## Notifications and tray
 
 `remya_bar_system` owns `org.freedesktop.Notifications` process-wide. It requests

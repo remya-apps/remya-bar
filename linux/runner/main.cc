@@ -2,6 +2,7 @@
 #include <glib-unix.h>
 #include <unistd.h>
 
+#include "bar_cli.h"
 #include "my_application.h"
 
 static void restart_bar(const char* reason, gpointer data) {
@@ -22,6 +23,7 @@ static void prepare_for_sleep(GDBusConnection*, const gchar*, const gchar*,
 }
 
 int main(int argc, char** argv) {
+  if (is_bar_cli(argc, argv)) return run_bar_cli(argc, argv);
   g_autoptr(MyApplication) app = my_application_new(restart_bar, argv);
   g_autoptr(GError) error = nullptr;
   g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);

@@ -28,6 +28,7 @@ apply_standard_settings(bar_virtual_keyboard)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME}
   "main.cc"
+  "bar_cli.cc"
   "my_application.cc"
   "bar_popup.cc"
   "bar_popup_keyboard.cc"

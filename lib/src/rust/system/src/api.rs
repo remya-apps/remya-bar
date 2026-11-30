@@ -394,6 +394,7 @@ pub struct NotificationCenter {
 
 /// Starts the shared notification server and streams its state.
 pub async fn subscribe_notifications(sink: crate::frb_generated::StreamSink<NotificationCenter>) {
+    crate::cli::start();
     crate::notifications::subscribe(sink).await;
 }
 

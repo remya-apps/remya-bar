@@ -10,6 +10,14 @@ pub(crate) struct CliReply {
 }
 
 impl CliReply {
+    pub(crate) fn ok(text: impl Into<String>) -> Self {
+        Self {
+            code: 0,
+            stdout: text.into().into_bytes(),
+            stderr: vec![],
+        }
+    }
+
     pub(crate) fn fail(code: i32, text: impl Into<String>) -> Self {
         Self {
             code,
@@ -68,9 +76,11 @@ impl Cli {
     }
 }
 
-async fn dispatch(_args: Vec<String>, _cwd: String, _stdin: Vec<u8>) -> CliReply {
-    CliReply::fail(2, "Unknown command
-")
+async fn dispatch(args: Vec<String>, _cwd: String, _stdin: Vec<u8>) -> CliReply {
+    match args.first().map(String::as_str) {
+        Some("timer" | "stopwatch") => crate::time::cli(&args).await,
+        _ => CliReply::fail(2, "Unknown command\n"),
+    }
 }
 
 #[cfg(test)]

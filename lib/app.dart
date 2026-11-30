@@ -18,6 +18,7 @@ import 'features/ai_usage/ai_usage_data.dart';
 import 'features/sidebar/right_sidebar.dart';
 import 'features/sidebar/sidebar_backend.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
+import 'features/notifications/fullscreen_alerts.dart';
 import 'features/notifications/notification_backend.dart';
 import 'features/notifications/notification_flow.dart';
 import 'features/notifications/notification_toasts.dart';
@@ -29,11 +30,15 @@ import 'features/keyboard/keyboard_device.dart';
 import 'features/keyboard/keyboard_panel.dart';
 import 'features/popups/bar_popup.dart';
 import 'features/resources/resource_data.dart';
+import 'features/time/bar_time.dart';
+import 'features/time/time_backend.dart';
+import 'features/time/time_pinned.dart';
 import 'features/tray/bar_tray.dart';
 import 'features/tray/tray_backend.dart';
 import 'features/workspaces/bar_workspaces.dart';
 
 part 'app_popup_actions.dart';
+part 'app_time.dart';
 
 Future<void> _openPowerSettings() => openRemyaSettings(page: 'power');
 Future<void> _defaultLaunchScreenCapture(List<String> arguments) =>
@@ -50,6 +55,7 @@ class RemyaBarApp extends StatefulWidget {
     this.weather,
     this.account,
     this.aiUsage,
+    this.time,
     this.notifications,
     this.osd,
     this.onOpenSettingsPage,
@@ -68,6 +74,7 @@ class RemyaBarApp extends StatefulWidget {
   final WeatherController? weather;
   final AccountProfileController? account;
   final AiUsageBackend? aiUsage;
+  final TimeBackend? time;
   final NotificationBackend? notifications;
   final OsdController? osd;
   final Future<void> Function(String page)? onOpenSettingsPage;
@@ -158,6 +165,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     }
     if (outputChanged || focusedChanged) {
       unawaited(_syncToasts());
+      _syncPinned();
     }
   }
 
@@ -195,7 +203,15 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   String? _sidebarOutput;
   String? _sidebarFocus;
 
+  String? _sidebarDetail;
+  int _sidebarDetailRequest = 0;
+
   Map<String, Object?> get _sidebarData => {
+    if (_sidebarDetail case final detail?) ...{
+      'detail': detail,
+      'detailRequest': _sidebarDetailRequest,
+      'activated': true,
+    },
     'account': widget.account?.data ?? const {},
     ...?_sidebar?.data,
   };
@@ -204,10 +220,17 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     Rect anchor,
     double scale, {
     String? focusedOutput,
+    String? detail,
   }) async {
     if (_fullscreen ||
         (focusedOutput != null &&
             widget.hyprland?.output?.name != focusedOutput)) {
+      return;
+    }
+    if (detail != null) _sidebarDetailRequest++;
+    if (_sidebarOpen && detail != null) {
+      _sidebarDetail = detail;
+      _updateSidebar();
       return;
     }
     final request = ++_panelRequest;
@@ -219,6 +242,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     }
     _notificationsOpen = false;
     unawaited(_syncToasts());
+    _sidebarDetail = detail;
     _sidebar ??= SidebarBackend()..addListener(_updateSidebar);
     _sidebarOpen = true;
     try {
@@ -405,6 +429,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     _updateSidebar();
     _updateNotifications();
     if (_showingOsd) unawaited(_syncOsd());
+    if (_pinnedOwner == this) unawaited(_sendPinned(_popup.update));
     unawaited(
       _popup
           .update(
@@ -457,23 +482,36 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
         return;
       }
       if (call.method != 'toggleSidebar') throw MissingPluginException();
-      final hyprland = widget.hyprland;
-      if (hyprland == null) return;
-      final output = await hyprland.focusedOutput();
-      if (mounted && output != null) {
-        await _toggleSidebar(
-          const Rect.fromLTWH(0, 0, 1, 1),
-          MediaQueryData.fromView(View.of(context)).textScaler.scale(1),
-          focusedOutput: output,
-        );
-      }
+      await _toggleFocusedSidebar();
     });
+    widget.time?.showRequests.addListener(_showTime);
+    widget.time?.addListener(_syncPinned);
     _popup.channel.setMethodCallHandler(_popupAction);
     if (widget.hyprland != null) unawaited(_loadOutput());
   }
 
+  // One pinned surface per session, opened from the focused output.
+  static _RemyaBarAppState? _pinnedOwner;
+
+  /// Every output gets the request; only the focused one acts on it.
+  Future<void> _toggleFocusedSidebar({String? detail}) async {
+    final hyprland = widget.hyprland;
+    if (hyprland == null) return;
+    final output = await hyprland.focusedOutput();
+    if (mounted && output != null) {
+      await _toggleSidebar(
+        const Rect.fromLTWH(0, 0, 1, 1),
+        MediaQueryData.fromView(View.of(context)).textScaler.scale(1),
+        focusedOutput: output,
+        detail: detail,
+      );
+    }
+  }
+
   bool _showingToasts = false;
   Timer? _toastExit;
+  final _fullscreenAlerts = FullscreenAlerts();
+  Timer? _fullscreenAlertsTimer;
   bool _syncingToasts = false;
   bool _toastsDirty = false;
   bool _showingOsd = false;
@@ -545,23 +583,26 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     }
     _syncingToasts = true;
     try {
-      final popups = backend.popups;
-      if (popups.isNotEmpty &&
-          backend.popupHost == null &&
-          output != null &&
-          !_fullscreen) {
+      final now = DateTime.now();
+      _fullscreenAlertsTimer?.cancel();
+      if (!_fullscreen) _fullscreenAlerts.clear();
+      final popups = _fullscreen
+          ? _fullscreenAlerts.visible(backend.popups, now)
+          : backend.popups;
+      if (_fullscreen) {
+        if (_fullscreenAlerts.nextExpiry(now) case final delay?) {
+          _fullscreenAlertsTimer = Timer(delay, () => unawaited(_syncToasts()));
+        }
+      }
+      if (popups.isNotEmpty && backend.popupHost == null && output != null) {
         final focused = await widget.hyprland!.focusedOutput();
         if (!mounted) return;
-        if (!_fullscreen && focused == widget.hyprland?.output?.name) {
+        if (focused == widget.hyprland?.output?.name) {
           backend.claimPopups(this);
         }
       }
-      final ownsStack =
-          backend.popupHost == this && !_notificationsOpen && !_fullscreen;
-      if (popups.isEmpty &&
-          _showingToasts &&
-          !_notificationsOpen &&
-          !_fullscreen) {
+      final ownsStack = backend.popupHost == this && !_notificationsOpen;
+      if (popups.isEmpty && _showingToasts && !_notificationsOpen) {
         if (_toastExit?.isActive == true) return;
         if (_toastExit == null) {
           _toastExit = Timer(
@@ -643,6 +684,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   void dispose() {
     _fullscreenRetry?.cancel();
     _toastExit?.cancel();
+    _fullscreenAlertsTimer?.cancel();
     widget.notifications?.removeListener(_onNotificationsChanged);
     widget.osd?.removeListener(_syncOsd);
     widget.notifications?.releaseOutput(this);
@@ -651,6 +693,9 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     widget.system?.releaseHardware(this);
     _sidebar?.dispose();
     unawaited(_keyboardDevice.close());
+    widget.time?.showRequests.removeListener(_showTime);
+    widget.time?.removeListener(_syncPinned);
+    if (_pinnedOwner == this) _pinnedOwner = null;
     widget.account?.removeListener(_updateSidebar);
     widget.preferences.removeListener(_updatePopupThemes);
     _window?.setMethodCallHandler(null);
@@ -684,6 +729,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
               widget.system,
               widget.notifications,
               widget.aiUsage,
+              widget.time,
               widget.system?.resourcePill,
             ]),
             builder: (context, _) => BarPopupScope(
@@ -697,6 +743,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                 weather: widget.weather,
                 notifications: widget.notifications,
                 aiUsage: widget.aiUsage,
+                time: widget.time,
                 pillSnapshot: widget.system?.resourcePill.value,
                 sidebarOpen: _sidebarOpen,
                 notificationsOpen: _notificationsOpen,

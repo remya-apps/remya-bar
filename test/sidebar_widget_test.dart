@@ -226,6 +226,7 @@ void main() {
   testWidgets('drop a hidden tool after two filled rows', (tester) async {
     final actions = <Map<String, Object?>>[];
     const layout = [
+      'time',
       'caffeine',
       'record',
       'screenshot',

@@ -51,7 +51,8 @@ bool connection_lost(const GError* error) {
 }  // namespace
 
 bool is_bar_cli(int argc, char** argv) {
-  return false;
+  return argc > 1 && (g_strcmp0(argv[1], "timer") == 0 ||
+                      g_strcmp0(argv[1], "stopwatch") == 0);
 }
 
 int run_bar_cli(int argc, char** argv) {

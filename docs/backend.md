@@ -155,6 +155,38 @@ including scrolling. Reduced motion jumps to animation endpoints.
 Tooltips wait 500 ms and close on exit/disposal. Removing an output releases its
 windows, views and channels without cooling the shared engine.
 
+## Command line
+
+`remya_bar timer` and `remya_bar stopwatch` are clients, handled in `main()` before
+the application exists. They never start a bar, and a re-exec never replays them.
+Each makes one call to `Run(as args, s cwd, ay stdin) -> (i code, ay stdout, ay
+stderr)` on `top.remya.bar.Cli`, path `/top/remya/bar/cli`, interface
+`top.remya.bar.Cli1`. Rust parses the arguments and formats the reply. Exit codes
+are 0 done, 1 failed or cancelled, 2 usage and 3 when Bar is not running. Calls
+run concurrently, retry for a second while Bar re-execs, and `timer wait`
+reconnects for six seconds. `-` reads up to 1 MiB of standard input.
+
+## Countdowns and stopwatch
+
+A timer and an alarm are one countdown: a duration makes a timer that notifies
+once, a clock time makes an alarm that rings. `--ring` and `--notify` override
+that. Alarms cannot be paused. A clock time that has passed means tomorrow.
+Rust owns the state, saved atomically with absolute deadlines in
+`$XDG_STATE_HOME/remya/bar/time.json` (0600), so a re-exec or suspend loses nothing.
+It sleeps until the next deadline, at most 60 seconds while one is pending, and
+does not wake otherwise. An alarm more than 60 seconds late is reported as missed.
+An unreadable file is moved to `time.json.invalid`.
+
+Ringing and missed countdowns send a Critical transient notification with
+Dismiss and Snooze, and repeat `alarm-clock-elapsed` for up to 60 seconds. A
+finished timer sends a Normal one with Repeat and +5 min.
+The pill, its card and the sidebar's Time page share `TimeBackend.instance`.
+`remya_bar timer show` opens the Time page on the focused output with keyboard
+focus. Views tick on the shared clock only while visible and changing.
+The pinned surface is one per session. It shares the floating on-screen
+keyboard's placement and dragging, never takes focus, stays above fullscreen
+windows, and saves its position in `$XDG_STATE_HOME/remya/bar/pinned.ini`.
+
 ## Notifications and tray
 
 `remya_bar_system` owns `org.freedesktop.Notifications` process-wide. It requests
@@ -198,7 +230,9 @@ alerts and an overflow link on the configured side, left by default. The gap is
 16 px below a top bar or 24 px above a bottom bar. Changing Popup position in
 Settings → Notifications moves an active stack immediately. The stack is hidden
 while that output's notification card is open. Closing either panel or the toast
-stack unmaps its surface and clears the Flutter content. Each output retains
+stack unmaps its surface and clears the Flutter content. Above a fullscreen
+window only the newest alert that bypasses suppression shows, for ten seconds;
+Bar's own alarms stay until answered. The rest return when fullscreen ends. Each output retains
 those native views so in-flight GTK keyboard callbacks can finish safely.
 
 The tray registers a StatusNotifierHost and supplies a watcher only if absent.

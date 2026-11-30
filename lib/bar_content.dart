@@ -16,6 +16,8 @@ import 'features/system/system_backend.dart';
 import 'features/clock/bar_clock.dart';
 import 'features/hyprland/hyprland_backend.dart';
 import 'features/resources/bar_resources.dart';
+import 'features/time/bar_time.dart';
+import 'features/time/time_backend.dart';
 import 'features/window/bar_active_window.dart';
 import 'features/weather/bar_weather.dart';
 import 'features/weather/weather_controller.dart';
@@ -40,6 +42,7 @@ class BarContent extends StatelessWidget {
     this.weather,
     this.notifications,
     this.aiUsage,
+    this.time,
     this.tray,
   });
 
@@ -50,6 +53,7 @@ class BarContent extends StatelessWidget {
   final WeatherController? weather;
   final NotificationBackend? notifications;
   final AiUsageBackend? aiUsage;
+  final TimeBackend? time;
   final Widget? tray;
   final bool sidebarOpen;
   final bool notificationsOpen;
@@ -112,6 +116,7 @@ class BarContent extends StatelessWidget {
         weather: weather,
         notifications: notifications,
         aiUsage: aiUsage,
+        time: time,
         tray: tray,
         pillSnapshot: pillSnapshot,
         notificationsOpen: notificationsOpen,
@@ -179,6 +184,7 @@ class BarPills {
     this.weather,
     this.notifications,
     this.aiUsage,
+    this.time,
     this.tray,
     this.pillSnapshot,
     this.notificationsOpen = false,
@@ -192,6 +198,7 @@ class BarPills {
   final WeatherController? weather;
   final NotificationBackend? notifications;
   final AiUsageBackend? aiUsage;
+  final TimeBackend? time;
   final Widget? tray;
   final SystemSnapshot? pillSnapshot;
   final bool notificationsOpen;
@@ -253,6 +260,7 @@ class BarPills {
               hyprland!.workspaceSlots.isNotEmpty =>
         BarWorkspaces(backend: hyprland),
       'clock' => clock,
+      timeKind when time?.active == true => BarTime(backend: time!),
       'weather' when weather != null => BarWeather(weather: weather!),
       'notifications' when notifications != null => BarNotifications(
         backend: notifications!,

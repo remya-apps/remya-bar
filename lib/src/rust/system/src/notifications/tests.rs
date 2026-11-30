@@ -76,6 +76,7 @@ fn entry(id: u32, urgency: u8, transient: bool) -> Entry {
             image_path: String::new(),
             progress: None,
             popup: false,
+            breakthrough: false,
             popup_sequence: 0,
             transient,
             resident: false,
@@ -205,6 +206,29 @@ fn popups_expire_pause_and_respect_do_not_disturb() {
     daemon.update_popup(1, true);
     assert!(!daemon.entries[0].snapshot.popup);
     assert!(daemon.entries[1].snapshot.popup, "critical bypasses DND");
+}
+
+#[test]
+fn breakthrough_tracks_urgency_and_priority_apps() {
+    let mut daemon = Daemon::new();
+    let mut chat = entry(3, 1, false);
+    chat.snapshot.desktop_entry = "org.telegram.desktop".into();
+    daemon.entries = vec![entry(1, 1, false), entry(2, 2, false), chat];
+    for index in 0..daemon.entries.len() {
+        daemon.update_popup(index, true);
+    }
+    assert!(!daemon.entries[0].snapshot.breakthrough);
+    assert!(daemon.entries[1].snapshot.breakthrough);
+    assert!(!daemon.entries[2].snapshot.breakthrough);
+
+    daemon.preferences.priority_apps = vec![crate::api::NotificationPriorityApp {
+        id: "org.telegram.desktop".into(),
+        name: "Telegram".into(),
+    }];
+    daemon.refresh_quiet(now());
+    assert!(!daemon.entries[0].snapshot.breakthrough);
+    assert!(daemon.entries[1].snapshot.breakthrough);
+    assert!(daemon.entries[2].snapshot.breakthrough);
 }
 
 #[test]

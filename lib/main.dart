@@ -24,6 +24,7 @@ import 'features/settings/bar_theme_controller.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
 import 'features/system/system_backend.dart';
 import 'features/tasks/tasks_integration.dart';
+import 'features/time/time_backend.dart';
 import 'features/tray/tray_backend.dart';
 import 'features/weather/weather_controller.dart';
 
@@ -100,6 +101,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _hyprland.start();
     _system.start();
     _aiUsage.start();
+    TimeBackend.instance.start();
     _account.start();
     _notifications.start();
     _notificationSettings.start();
@@ -116,6 +118,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _notifications.dispose();
     _tray.dispose();
     _account.dispose();
+    TimeBackend.instance.dispose();
     _aiUsage.dispose();
     _system.dispose();
     _hyprland.dispose();
@@ -132,6 +135,7 @@ class _BarApplicationState extends State<_BarApplication> {
     weather: WeatherController.instance,
     notifications: _notifications,
     aiUsage: _aiUsage,
+    time: TimeBackend.instance,
     tray: _tray,
     child: BarViewHost(
       preferences: widget.preferences,
@@ -187,6 +191,7 @@ class _BarOutputState extends State<_BarOutput> {
       hyprland: _hyprland,
       system: app._system,
       aiUsage: app._aiUsage,
+      time: TimeBackend.instance,
       account: app._account,
       notifications: app._notifications,
       osd: _osd,

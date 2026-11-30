@@ -22,6 +22,7 @@ const sidebarTileIds = [
   'bluetooth',
   'audio',
   'night-light',
+  'time',
   'dnd', // Retired tile retained for validation of saved layouts.
   'power', // Retired tile retained for validation of saved layouts.
   'caffeine',

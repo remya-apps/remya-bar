@@ -10,6 +10,8 @@ import '../clock/datetime_card.dart';
 import '../media/media_preview.dart';
 import '../notifications/notification_view.dart';
 import '../resources/resource_card.dart';
+import '../time/bar_time.dart';
+import '../time/time_panel.dart';
 import '../weather/weather_card.dart';
 import 'bar_card_surface.dart';
 
@@ -80,6 +82,9 @@ class BarDetailCard extends StatelessWidget {
         ),
         'weather' => WeatherCard(
           onSettings: () => onAction(const {'action': 'weather.settings'}),
+        ),
+        timeKind => TimeCard(
+          onClose: () => onAction(const {'action': 'close'}),
         ),
         'battery' => BatteryCard(data: data, onAction: onAction),
         'notifications' => BarCardSections(

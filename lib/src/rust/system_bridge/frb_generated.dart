@@ -73,7 +73,7 @@ class SystemRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1455412574;
+  int get rustContentHash => -583565599;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -146,11 +146,29 @@ abstract class SystemRustLibApi extends BaseApi {
 
   Future<double?> crateApiSidebarUptime();
 
+  Future<void> crateApiStopwatchAction({required String action});
+
+  Future<StopwatchState> crateApiStopwatchStateDefault();
+
   Stream<List<MediaPlayerSnapshot>> crateApiSubscribeMedia();
 
   Stream<NotificationCenter> crateApiSubscribeNotifications();
 
+  Stream<TimeSnapshot> crateApiSubscribeTime();
+
   Stream<List<TrayItem>> crateApiSubscribeTray();
+
+  Future<void> crateApiTimeAction({required int id, required String action});
+
+  Future<int> crateApiTimeAdd({required String text, bool? ring});
+
+  Future<void> crateApiTimePin({int? target});
+
+  Future<TimePreview> crateApiTimePreview({required String text});
+
+  Future<TimeSnapshot> crateApiTimeSnapshotDefault();
+
+  Future<void> crateApiTimeUndo();
 
   Future<void> crateApiTrayAction({
     required String id,
@@ -767,6 +785,61 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       const TaskConstMeta(debugName: "sidebar_uptime", argNames: []);
 
   @override
+  Future<void> crateApiStopwatchAction({required String action}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(action, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStopwatchActionConstMeta,
+        argValues: [action],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStopwatchActionConstMeta =>
+      const TaskConstMeta(debugName: "stopwatch_action", argNames: ["action"]);
+
+  @override
+  Future<StopwatchState> crateApiStopwatchStateDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_stopwatch_state,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStopwatchStateDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStopwatchStateDefaultConstMeta =>
+      const TaskConstMeta(debugName: "stopwatch_state_default", argNames: []);
+
+  @override
   Stream<List<MediaPlayerSnapshot>> crateApiSubscribeMedia() {
     final sink = RustStreamSink<List<MediaPlayerSnapshot>>();
     unawaited(
@@ -781,7 +854,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 19,
+              funcId: 21,
               port: port_,
             );
           },
@@ -813,7 +886,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 20,
+              funcId: 22,
               port: port_,
             );
           },
@@ -837,6 +910,38 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       );
 
   @override
+  Stream<TimeSnapshot> crateApiSubscribeTime() {
+    final sink = RustStreamSink<TimeSnapshot>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_time_snapshot_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 23,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiSubscribeTimeConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiSubscribeTimeConstMeta =>
+      const TaskConstMeta(debugName: "subscribe_time", argNames: ["sink"]);
+
+  @override
   Stream<List<TrayItem>> crateApiSubscribeTray() {
     final sink = RustStreamSink<List<TrayItem>>();
     unawaited(
@@ -848,7 +953,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 21,
+              funcId: 24,
               port: port_,
             );
           },
@@ -869,6 +974,174 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       const TaskConstMeta(debugName: "subscribe_tray", argNames: ["sink"]);
 
   @override
+  Future<void> crateApiTimeAction({required int id, required String action}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(id, serializer);
+          sse_encode_String(action, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiTimeActionConstMeta,
+        argValues: [id, action],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimeActionConstMeta =>
+      const TaskConstMeta(debugName: "time_action", argNames: ["id", "action"]);
+
+  @override
+  Future<int> crateApiTimeAdd({required String text, bool? ring}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(text, serializer);
+          sse_encode_opt_box_autoadd_bool(ring, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiTimeAddConstMeta,
+        argValues: [text, ring],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimeAddConstMeta =>
+      const TaskConstMeta(debugName: "time_add", argNames: ["text", "ring"]);
+
+  @override
+  Future<void> crateApiTimePin({int? target}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_box_autoadd_u_32(target, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiTimePinConstMeta,
+        argValues: [target],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimePinConstMeta =>
+      const TaskConstMeta(debugName: "time_pin", argNames: ["target"]);
+
+  @override
+  Future<TimePreview> crateApiTimePreview({required String text}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(text, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_time_preview,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiTimePreviewConstMeta,
+        argValues: [text],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimePreviewConstMeta =>
+      const TaskConstMeta(debugName: "time_preview", argNames: ["text"]);
+
+  @override
+  Future<TimeSnapshot> crateApiTimeSnapshotDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_time_snapshot,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTimeSnapshotDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimeSnapshotDefaultConstMeta =>
+      const TaskConstMeta(debugName: "time_snapshot_default", argNames: []);
+
+  @override
+  Future<void> crateApiTimeUndo() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiTimeUndoConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTimeUndoConstMeta =>
+      const TaskConstMeta(debugName: "time_undo", argNames: []);
+
+  @override
   Future<void> crateApiTrayAction({
     required String id,
     required String action,
@@ -884,7 +1157,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 31,
             port: port_,
           );
         },
@@ -913,7 +1186,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 32,
             port: port_,
           );
         },
@@ -945,7 +1218,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 33,
             port: port_,
           );
         },
@@ -979,7 +1252,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1013,7 +1286,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1049,7 +1322,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1085,7 +1358,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1129,6 +1402,14 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   @protected
   RustStreamSink<NotificationCenter>
   dco_decode_StreamSink_notification_center_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<TimeSnapshot> dco_decode_StreamSink_time_snapshot_Sse(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -1237,6 +1518,24 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  CountdownItem dco_decode_countdown_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return CountdownItem(
+      id: dco_decode_u_32(arr[0]),
+      label: dco_decode_String(arr[1]),
+      alarm: dco_decode_bool(arr[2]),
+      ring: dco_decode_bool(arr[3]),
+      status: dco_decode_String(arr[4]),
+      dueMs: dco_decode_i_64(arr[5]),
+      leftMs: dco_decode_i_64(arr[6]),
+      totalMs: dco_decode_i_64(arr[7]),
+    );
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -1274,6 +1573,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   List<BatterySnapshot> dco_decode_list_battery_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_battery_snapshot).toList();
+  }
+
+  @protected
+  List<CountdownItem> dco_decode_list_countdown_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_countdown_item).toList();
   }
 
   @protected
@@ -1326,6 +1631,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_opt_box_autoadd_f_64).toList();
+  }
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeInt64List(raw);
   }
 
   @protected
@@ -1473,8 +1784,8 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   NotificationSnapshot dco_decode_notification_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 20)
-      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
     return NotificationSnapshot(
       id: dco_decode_u_32(arr[0]),
       appName: dco_decode_String(arr[1]),
@@ -1492,10 +1803,11 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       imagePath: dco_decode_String(arr[13]),
       progress: dco_decode_opt_box_autoadd_i_32(arr[14]),
       popup: dco_decode_bool(arr[15]),
-      popupSequence: dco_decode_u_32(arr[16]),
-      transient: dco_decode_bool(arr[17]),
-      resident: dco_decode_bool(arr[18]),
-      category: dco_decode_String(arr[19]),
+      breakthrough: dco_decode_bool(arr[16]),
+      popupSequence: dco_decode_u_32(arr[17]),
+      transient: dco_decode_bool(arr[18]),
+      resident: dco_decode_bool(arr[19]),
+      category: dco_decode_String(arr[20]),
     );
   }
 
@@ -1611,6 +1923,19 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  StopwatchState dco_decode_stopwatch_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return StopwatchState(
+      accumulatedMs: dco_decode_i_64(arr[0]),
+      startedMs: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      lapsMs: dco_decode_list_prim_i_64_strict(arr[2]),
+    );
+  }
+
+  @protected
   SystemSnapshot dco_decode_system_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1626,6 +1951,35 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       gpus: dco_decode_list_gpu_snapshot(arr[6]),
       networkOverview: dco_decode_opt_box_autoadd_network_overview(arr[7]),
       resources: dco_decode_opt_box_autoadd_resource_details(arr[8]),
+    );
+  }
+
+  @protected
+  TimePreview dco_decode_time_preview(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TimePreview(
+      alarm: dco_decode_bool(arr[0]),
+      dueMs: dco_decode_i_64(arr[1]),
+      label: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  TimeSnapshot dco_decode_time_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TimeSnapshot(
+      items: dco_decode_list_countdown_item(arr[0]),
+      stopwatch: dco_decode_stopwatch_state(arr[1]),
+      primary: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      pinned: dco_decode_opt_box_autoadd_u_32(arr[3]),
+      showRequests: dco_decode_u_32(arr[4]),
+      canUndo: dco_decode_bool(arr[5]),
     );
   }
 
@@ -1830,6 +2184,14 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  RustStreamSink<TimeSnapshot> sse_decode_StreamSink_time_snapshot_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
@@ -1948,6 +2310,29 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  CountdownItem sse_decode_countdown_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_label = sse_decode_String(deserializer);
+    var var_alarm = sse_decode_bool(deserializer);
+    var var_ring = sse_decode_bool(deserializer);
+    var var_status = sse_decode_String(deserializer);
+    var var_dueMs = sse_decode_i_64(deserializer);
+    var var_leftMs = sse_decode_i_64(deserializer);
+    var var_totalMs = sse_decode_i_64(deserializer);
+    return CountdownItem(
+      id: var_id,
+      label: var_label,
+      alarm: var_alarm,
+      ring: var_ring,
+      status: var_status,
+      dueMs: var_dueMs,
+      leftMs: var_leftMs,
+      totalMs: var_totalMs,
+    );
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
@@ -1994,6 +2379,20 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     var ans_ = <BatterySnapshot>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_battery_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CountdownItem> sse_decode_list_countdown_item(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CountdownItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_countdown_item(deserializer));
     }
     return ans_;
   }
@@ -2092,6 +2491,13 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       ans_.add(sse_decode_opt_box_autoadd_f_64(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt64List(len_);
   }
 
   @protected
@@ -2323,6 +2729,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     var var_imagePath = sse_decode_String(deserializer);
     var var_progress = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_popup = sse_decode_bool(deserializer);
+    var var_breakthrough = sse_decode_bool(deserializer);
     var var_popupSequence = sse_decode_u_32(deserializer);
     var var_transient = sse_decode_bool(deserializer);
     var var_resident = sse_decode_bool(deserializer);
@@ -2344,6 +2751,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       imagePath: var_imagePath,
       progress: var_progress,
       popup: var_popup,
+      breakthrough: var_breakthrough,
       popupSequence: var_popupSequence,
       transient: var_transient,
       resident: var_resident,
@@ -2554,6 +2962,19 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  StopwatchState sse_decode_stopwatch_state(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_accumulatedMs = sse_decode_i_64(deserializer);
+    var var_startedMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_lapsMs = sse_decode_list_prim_i_64_strict(deserializer);
+    return StopwatchState(
+      accumulatedMs: var_accumulatedMs,
+      startedMs: var_startedMs,
+      lapsMs: var_lapsMs,
+    );
+  }
+
+  @protected
   SystemSnapshot sse_decode_system_snapshot(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_batteries = sse_decode_list_battery_snapshot(deserializer);
@@ -2579,6 +3000,34 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       gpus: var_gpus,
       networkOverview: var_networkOverview,
       resources: var_resources,
+    );
+  }
+
+  @protected
+  TimePreview sse_decode_time_preview(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_alarm = sse_decode_bool(deserializer);
+    var var_dueMs = sse_decode_i_64(deserializer);
+    var var_label = sse_decode_String(deserializer);
+    return TimePreview(alarm: var_alarm, dueMs: var_dueMs, label: var_label);
+  }
+
+  @protected
+  TimeSnapshot sse_decode_time_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_items = sse_decode_list_countdown_item(deserializer);
+    var var_stopwatch = sse_decode_stopwatch_state(deserializer);
+    var var_primary = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_pinned = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_showRequests = sse_decode_u_32(deserializer);
+    var var_canUndo = sse_decode_bool(deserializer);
+    return TimeSnapshot(
+      items: var_items,
+      stopwatch: var_stopwatch,
+      primary: var_primary,
+      pinned: var_pinned,
+      showRequests: var_showRequests,
+      canUndo: var_canUndo,
     );
   }
 
@@ -2862,6 +3311,23 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_StreamSink_time_snapshot_Sse(
+    RustStreamSink<TimeSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_time_snapshot,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
@@ -2982,6 +3448,19 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_countdown_item(CountdownItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_String(self.label, serializer);
+    sse_encode_bool(self.alarm, serializer);
+    sse_encode_bool(self.ring, serializer);
+    sse_encode_String(self.status, serializer);
+    sse_encode_i_64(self.dueMs, serializer);
+    sse_encode_i_64(self.leftMs, serializer);
+    sse_encode_i_64(self.totalMs, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
@@ -3019,6 +3498,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_battery_snapshot(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_countdown_item(
+    List<CountdownItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_countdown_item(item, serializer);
     }
   }
 
@@ -3104,6 +3595,16 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     for (final item in self) {
       sse_encode_opt_box_autoadd_f_64(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt64List(self);
   }
 
   @protected
@@ -3295,6 +3796,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     sse_encode_String(self.imagePath, serializer);
     sse_encode_opt_box_autoadd_i_32(self.progress, serializer);
     sse_encode_bool(self.popup, serializer);
+    sse_encode_bool(self.breakthrough, serializer);
     sse_encode_u_32(self.popupSequence, serializer);
     sse_encode_bool(self.transient, serializer);
     sse_encode_bool(self.resident, serializer);
@@ -3475,6 +3977,17 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_stopwatch_state(
+    StopwatchState self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.accumulatedMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.startedMs, serializer);
+    sse_encode_list_prim_i_64_strict(self.lapsMs, serializer);
+  }
+
+  @protected
   void sse_encode_system_snapshot(
     SystemSnapshot self,
     SseSerializer serializer,
@@ -3492,6 +4005,25 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       serializer,
     );
     sse_encode_opt_box_autoadd_resource_details(self.resources, serializer);
+  }
+
+  @protected
+  void sse_encode_time_preview(TimePreview self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.alarm, serializer);
+    sse_encode_i_64(self.dueMs, serializer);
+    sse_encode_String(self.label, serializer);
+  }
+
+  @protected
+  void sse_encode_time_snapshot(TimeSnapshot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_countdown_item(self.items, serializer);
+    sse_encode_stopwatch_state(self.stopwatch, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.primary, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.pinned, serializer);
+    sse_encode_u_32(self.showRequests, serializer);
+    sse_encode_bool(self.canUndo, serializer);
   }
 
   @protected

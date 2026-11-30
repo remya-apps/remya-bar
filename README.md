@@ -127,6 +127,10 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td><strong>Clock &amp; Date</strong>: Accurately displays the current time and date; click or hover to expand the calendar.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>Timer, Alarm &amp; Stopwatch</strong>: Shows the next countdown; start one with <code>remya_bar timer 25m tea</code> or <code>remya_bar timer 15:30 standup</code>, and see <code>remya_bar timer --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/images/pill-workspaces.svg" alt="Workspaces pill" height="34"></td>
     <td><strong>Workspace Switcher</strong>: Displays app icons, focused windows, and urgency indicators across workspaces.</td>
   </tr>

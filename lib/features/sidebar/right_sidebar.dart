@@ -21,10 +21,14 @@ import '../osd/osd_slider.dart';
 import '../popups/bar_popup_button.dart';
 import '../popups/popup_measure.dart';
 import '../settings/remya_settings_installed.dart';
+import '../time/bar_time.dart';
+import '../time/time_backend.dart';
+import '../time/time_panel.dart';
 
 part 'sidebar_controls.dart';
 part 'sidebar_detail.dart';
 part 'sidebar_slider.dart';
+part 'sidebar_time.dart';
 
 const sidebarSize = Size(420, 663);
 
@@ -133,6 +137,7 @@ class _RightSidebarState extends State<RightSidebar> {
     'bluetooth': ('Bluetooth', Icons.bluetooth_rounded),
     'audio': ('Audio', Icons.headphones_rounded),
     'night-light': ('Night Light', Icons.dark_mode_rounded),
+    timeKind: ('Time', Icons.hourglass_bottom_rounded),
   };
 
   static const _small = {
@@ -161,9 +166,10 @@ class _RightSidebarState extends State<RightSidebar> {
     'internet': 'Wi-Fi',
     'bluetooth': 'Bluetooth',
     'audio': 'Audio',
+    timeKind: 'Time',
   };
 
-  String? _detail;
+  late String? _detail = widget.data['detail'] as String?;
   bool _power = false;
   int _pendingActions = 0;
   bool get _busy => _pendingActions > 0;
@@ -207,6 +213,22 @@ class _RightSidebarState extends State<RightSidebar> {
               device['direction'] == direction && device['name'] == name,
         )
         .firstOrNull;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_detail != null) widget.onHeight(sidebarSize.height);
+  }
+
+  @override
+  void didUpdateWidget(RightSidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final detail = widget.data['detail'];
+    if (detail is String &&
+        widget.data['detailRequest'] != oldWidget.data['detailRequest']) {
+      _view(detail);
+    }
   }
 
   @override
@@ -312,6 +334,15 @@ class _RightSidebarState extends State<RightSidebar> {
     });
   }
 
+  // Escape returns the way the page was opened.
+  void _closeTime() {
+    if (widget.data['detail'] == timeKind) {
+      unawaited(widget.onAction({'action': 'close'}));
+    } else {
+      _view(null);
+    }
+  }
+
   void _escape() {
     if (_draft != null) {
       unawaited(_edit());
@@ -373,6 +404,13 @@ class _RightSidebarState extends State<RightSidebar> {
                                   ],
                                 ),
                               ),
+                            )
+                          : _detail == timeKind
+                          ? _SidebarTime(
+                              pad: pad,
+                              focusRequest:
+                                  widget.data['detailRequest'] as int? ?? 0,
+                              onClose: _closeTime,
                             )
                           : _SidebarDetail(
                               key: ValueKey(_detail),
@@ -882,6 +920,11 @@ class _RightSidebarState extends State<RightSidebar> {
                 _night['conflict'] != true
             ? () => _send('sidebar.night-light', value: !night)
             : null,
+      ),
+      timeKind => (
+        TimeBackend.instance.active,
+        sidebarTimeLabel(),
+        () => _view(timeKind),
       ),
       _ => (false, 'Not implemented', null),
     };

@@ -2,6 +2,7 @@
 mod delivery;
 mod history;
 mod payload;
+pub(crate) mod send;
 
 use crate::api::{NotificationCenter, NotificationPreferences, NotificationSnapshot};
 use crate::frb_generated::StreamSink;
@@ -118,9 +119,10 @@ impl Daemon {
     fn update_popup(&mut self, index: usize, alert: bool) {
         let entry = &mut self.entries[index];
         let critical = entry.snapshot.urgency == 2;
+        entry.snapshot.breakthrough = bypasses(&self.preferences, &entry.snapshot);
         entry.snapshot.popup = (alert || entry.snapshot.popup)
             && entry.snapshot.urgency != 0
-            && (self.quiet.is_none() || bypasses(&self.preferences, &entry.snapshot));
+            && (self.quiet.is_none() || entry.snapshot.breakthrough);
         if entry.snapshot.popup && alert {
             self.popup_sequence = self.popup_sequence.wrapping_add(1);
             entry.snapshot.popup_sequence = self.popup_sequence;
@@ -276,17 +278,18 @@ impl Daemon {
         };
         let started = quiet.is_some() && self.quiet.is_none();
         self.quiet = quiet;
-        if !started {
-            return Vec::new();
-        }
         let mut closed = Vec::new();
         for entry in &mut self.entries {
-            if entry.snapshot.popup && !bypasses(&self.preferences, &entry.snapshot) {
+            entry.snapshot.breakthrough = bypasses(preferences, &entry.snapshot);
+            if started && entry.snapshot.popup && !entry.snapshot.breakthrough {
                 entry.hide_popup();
                 if entry.snapshot.transient {
                     closed.push(entry.snapshot.id);
                 }
             }
+        }
+        if closed.is_empty() {
+            return closed;
         }
         self.entries
             .retain(|entry| !closed.contains(&entry.snapshot.id));
@@ -419,6 +422,7 @@ impl Server {
                 .unwrap_or_default(),
             progress: hint_int(&hints, "value").map(|value| value.clamp(0, 100)),
             popup: false,
+            breakthrough: false,
             popup_sequence: 0,
             transient: hint_bool(&hints, "transient"),
             resident: hint_bool(&hints, "resident"),

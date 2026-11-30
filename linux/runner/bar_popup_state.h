@@ -14,12 +14,13 @@
 namespace bar_popup_internal {
 
 inline constexpr int kSidebarRightMargin = 6;
-inline constexpr int kKeyboardShadow = 20;
+inline constexpr int kFloatingShadow = 20;
 
 const char* kind_of(FlValue* content);
 bool is_card(const char* kind);
 struct BarPopup;
 extern BarPopup* open_keyboard;
+extern BarPopup* open_pinned;
 void send_content(BarPopup* state);
 void report_keyboard_visibility(FlView* owner);
 bool int_at(FlValue* list, size_t index, int64_t minimum, int64_t maximum, int* output);
@@ -44,14 +45,16 @@ struct BarPopup {
   BarPopup* toast_popup = nullptr;
   BarPopup* osd_popup = nullptr;
   BarPopup* keyboard_popup = nullptr;
+  BarPopup* pinned_popup = nullptr;
   std::unique_ptr<VirtualKeyboard> keyboard = nullptr;
   bool is_keyboard = false;
+  bool pinned = false;
   bool docked = false;
-  int keyboard_requested_width = 1;
-  int keyboard_requested_height = 1;
-  int keyboard_height = 1;
-  int keyboard_left = 0;
-  int keyboard_bottom = 24;
+  int floating_requested_width = 1;
+  int floating_requested_height = 1;
+  int floating_height = 1;
+  int floating_left = 0;
+  int floating_bottom = 24;
   int drag_left = 0;
   int drag_bottom = 0;
   guint hide_timer = 0;
@@ -140,6 +143,7 @@ struct BarPopup {
       open_keyboard = nullptr;
       report_keyboard_visibility(owner);
     }
+    if (open_pinned == this) open_pinned = nullptr;
     keyboard.reset();
     if (window != nullptr && retains_view()) {
       clear_dismiss_windows();
@@ -195,6 +199,7 @@ struct BarPopup {
   }
   ~BarPopup() {
     if (open_keyboard == this) open_keyboard = nullptr;
+    if (open_pinned == this) open_pinned = nullptr;
     delete sidebar_popup;
     delete notifications_popup;
     delete tray_popup;
@@ -203,17 +208,25 @@ struct BarPopup {
     delete toast_popup;
     delete osd_popup;
     delete keyboard_popup;
+    delete pinned_popup;
     destroy_window();
     g_clear_object(&owner_channel);
     g_clear_pointer(&content, fl_value_unref);
   }
 };
 
-gchar* keyboard_state_path();
+gchar* floating_state_path(BarPopup* state);
+void restore_floating_position(BarPopup* state, int left);
+int pinned_left(BarPopup* state, const GdkRectangle& monitor);
 GdkRectangle monitor_geometry(GdkMonitor* monitor);
-void size_keyboard(BarPopup* state, const GdkRectangle& monitor);
-void place_keyboard(BarPopup* state, const GdkRectangle& monitor, bool resize = false);
-bool keyboard_action(BarPopup* state, FlMethodCall* call, FlValue* args, const char* action);
+void size_floating(BarPopup* state, const GdkRectangle& monitor);
+void place_floating(BarPopup* state, const GdkRectangle& monitor, bool resize = false);
+bool floating_action(BarPopup* state, FlMethodCall* call, FlValue* args, const char* action);
+void show_pinned(BarPopup* state, BarPopup* root, FlValue* args, int width, int height);
+void replace_content(BarPopup* state, FlValue* args, bool opening);
+void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool toast,
+                  bool keyboard = false, bool osd = false,
+                  bool notifications = false, bool pinned = false);
 
 }  // namespace bar_popup_internal
 

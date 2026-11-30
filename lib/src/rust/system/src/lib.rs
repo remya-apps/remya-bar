@@ -12,5 +12,6 @@ mod nvml;
 mod resources;
 
 mod session;
+mod time;
 
 mod weather;

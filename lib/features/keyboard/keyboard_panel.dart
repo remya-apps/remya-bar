@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show mapEquals;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../popups/bar_popup_button.dart';
+import '../popups/floating_drag.dart';
 import '../sidebar/sidebar_app_launcher.dart';
 
 part 'keyboard_key.dart';
@@ -519,10 +519,25 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
                   if (!_docked)
                     Align(
                       alignment: .topCenter,
-                      child: _DragHandle(
+                      child: FloatingDrag(
                         action: _action,
                         readCursor: () => _call('cursor'),
-                        color: colors.onSurfaceVariant,
+                        child: SizedBox(
+                          width: 88,
+                          height: 24,
+                          child: Align(
+                            alignment: .topCenter,
+                            child: Container(
+                              margin: const .only(top: 9),
+                              width: 32,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: colors.onSurfaceVariant,
+                                borderRadius: .circular(2),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   if (_preview case (final label, final position))

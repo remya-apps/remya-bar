@@ -24,11 +24,8 @@ class _ForecastTabs extends StatelessWidget {
                   padding: const .symmetric(horizontal: 8, vertical: 10),
                   tapTargetSize: .shrinkWrap,
                   visualDensity: .standard,
-                  textStyle: const TextStyle(
-                    fontFamily: barFontFamily,
-                    fontSize: 13,
-                    fontWeight: .w400,
-                  ),
+                  textStyle: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontSize: 13, fontWeight: .w400),
                   minimumSize: const Size(0, 40),
                   foregroundColor: value == daily
                       ? colors.onPrimary

@@ -243,7 +243,7 @@ hl.bind(
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell 表面、输入处理及 `wayland-scanner` |
 | `sqlite` | 持久化通知历史记录 |
-| `inter-font`, `noto-fonts-cjk` | 系统排版字体与中日韩字符回退 |
+| `inter-font`, `noto-fonts-cjk` *（可选）* | 系统排版字体与中日韩字符回退 |
 | `networkmanager`, `bluez` | 网络与蓝牙快捷设置开关 |
 | `nvidia-utils` *（可选）* | 提供 `libnvidia-ml.so.1` 以采集 NVIDIA GPU 指标 |
 | `codexbar-cli` *（可选）* | 提供 `codexbar` 可执行文件以获取 AI 配额 |

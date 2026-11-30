@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../bar_theme.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
 import '../popups/bar_card_surface.dart';
@@ -105,8 +104,6 @@ class BarWeather extends StatelessWidget {
                         overflow: .visible,
                         textAlign: .left,
                         style: TextStyle(
-                          fontFamily: barFontFamily,
-                          fontFamilyFallback: barFontFamilyFallback,
                           fontWeight: .w400,
                           fontSize: 14,
                           color: state.foreground,

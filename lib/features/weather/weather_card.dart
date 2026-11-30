@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../popups/bar_card_surface.dart';
 
-import '../../bar_theme.dart';
 import '../settings/bar_settings_entry.dart';
 import 'weather_backend.dart';
 import 'weather_controller.dart';
@@ -404,7 +403,6 @@ class _WeatherHero extends StatelessWidget {
                             temperature,
                             style: theme.textTheme.displayLarge?.copyWith(
                               color: colors.onPrimaryContainer,
-                              fontFamily: barFontFamily,
                               fontWeight: .w400,
                               fontSize: 64,
                               height: 1,

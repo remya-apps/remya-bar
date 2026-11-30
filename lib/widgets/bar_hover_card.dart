@@ -89,6 +89,7 @@ class _BarHoverCardState extends State<BarHoverCard> {
         theme.styleVariant,
         theme.mode,
         theme.contrast,
+        theme.typography,
       ),
     };
     final anchorChanged = _lastAnchor != anchor;

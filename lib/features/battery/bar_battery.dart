@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../bar_theme.dart';
 import '../../widgets/bar_pill.dart';
 import '../system/system_backend.dart';
 
@@ -76,8 +75,6 @@ class BarBattery extends StatelessWidget {
             Text(
               '$percent',
               style: baseStyle.copyWith(
-                fontFamily: barFontFamily,
-                fontFamilyFallback: barFontFamilyFallback,
                 fontSize: 15,
                 height: 1,
                 fontFeatures: const [],

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../bar_theme.dart';
@@ -170,8 +171,16 @@ class _BarPopupAppState extends State<BarPopupApp>
           message: 'Invalid popup content',
         );
       }
-      final baseTheme = RemyaTheme.fromMap(
-        Map<String, dynamic>.from(arguments['theme'] as Map),
+      final baseTheme = RemyaTheme.fromConfig(
+        ThemeConfig.fromMap(
+          Map<String, dynamic>.from(arguments['theme'] as Map),
+        ),
+        typography: switch (arguments['typography']) {
+          final Map map => TypographyConfig.fromMap(
+            Map<String, dynamic>.from(map),
+          ),
+          _ => const TypographyConfig(),
+        },
       );
       final seed = _seedColor(arguments['seed']);
       final theme = seed == null
@@ -181,6 +190,7 @@ class _BarPopupAppState extends State<BarPopupApp>
               mode: baseTheme.mode,
               contrast: baseTheme.contrast,
               seedColor: seed,
+              typography: baseTheme.typography,
             );
       final data = Map<String, Object?>.from(arguments['data'] as Map);
       if (arguments['kind'] == 'tooltip' &&

@@ -277,7 +277,6 @@ class OsdCapsuleSlider extends StatelessWidget {
                       child: Builder(
                         builder: (_) {
                           final style = TextStyle(
-                            fontFamily: 'Inter',
                             fontSize: 14,
                             fontWeight: .w500,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -381,8 +380,10 @@ class _OsdTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final font = Theme.of(context).textTheme.labelSmall;
     final style = TextStyle(
-      fontFamily: 'Inter',
+      fontFamily: font?.fontFamily,
+      fontFamilyFallback: font?.fontFamilyFallback,
       fontSize: 11,
       fontWeight: .w500,
       color: foreground,

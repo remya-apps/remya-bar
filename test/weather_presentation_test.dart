@@ -91,7 +91,6 @@ void main() {
       );
       final originalWidth = tester.getSize(box).width;
       final text = tester.widget<Text>(original);
-      expect(text.style?.fontFamily, 'Inter');
       expect(text.style?.fontWeight, FontWeight.w400);
       expect(text.textAlign, TextAlign.left);
       expect(text.overflow, TextOverflow.visible);

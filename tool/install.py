@@ -50,17 +50,7 @@ def systemctl(*arguments, check=True):
     return subprocess.run(["systemctl", "--user", *arguments], check=check, capture_output=not check)
 
 
-def require_inter_font():
-    try:
-        result = subprocess.run(['fc-match', '--format=%{family}', 'Inter'], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
-        raise RuntimeError("Install fontconfig and the Inter system font first (Arch: sudo pacman -S inter-font)") from error
-    if 'Inter' not in result.stdout.strip().split(','):
-        raise RuntimeError("Install the Inter system font first (Arch: sudo pacman -S inter-font)")
-
-
 def install(root, environment):
-    require_inter_font()
     data = data_home(environment).resolve()
     source = root / "build/linux/x64/release/bundle"
     if not (source / APP_ID).is_file():

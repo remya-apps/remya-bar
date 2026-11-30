@@ -249,7 +249,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 |:----------------------------------------------------------------- |:------------------------------------------------------------------- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell surfaces, input handling, and `wayland-scanner` |
 | `sqlite`                                                          | Persistent notification history                                     |
-| `inter-font`, `noto-fonts-cjk`                                    | System typography and CJK fallback                                  |
+| `inter-font`, `noto-fonts-cjk` *(optional)*                       | System typography and CJK fallback                                  |
 | `networkmanager`, `bluez`                                         | Network and Bluetooth Quick Settings toggles                        |
 | `nvidia-utils` *(optional)*                                       | Provides `libnvidia-ml.so.1` for NVIDIA GPU metrics                 |
 | `codexbar-cli` *(optional)*                                       | Provides `codexbar` executable for AI quota                         |

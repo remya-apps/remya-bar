@@ -23,7 +23,7 @@ class InstallTest(unittest.TestCase):
             (root / 'linux').symlink_to(ROOT / 'linux', target_is_directory=True)
             (root / 'assets').symlink_to(ROOT / 'assets', target_is_directory=True)
             env = {'HOME': str(home), 'XDG_DATA_HOME': str(data), 'XDG_DATA_DIRS': 'relative'}
-            with patch.object(installer, 'require_inter_font'), patch.object(installer.shutil, 'which', return_value=None):
+            with patch.object(installer.shutil, 'which', return_value=None):
                 with self.assertRaisesRegex(RuntimeError, 'Remya Core'):
                     installer.install(root, env)
                 self.assertFalse((data / 'remya').exists())

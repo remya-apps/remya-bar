@@ -243,7 +243,7 @@ hl.bind(
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Поверхности Wayland layer-shell, обработка ввода и `wayland-scanner` |
 | `sqlite` | Хранение истории уведомлений |
-| `inter-font`, `noto-fonts-cjk` | Системная типографика и запасные шрифты CJK |
+| `inter-font`, `noto-fonts-cjk` *(необязательно)* | Системная типографика и запасные шрифты CJK |
 | `networkmanager`, `bluez` | Переключатели сети и Bluetooth в быстрых настройках |
 | `nvidia-utils` *(необязательно)* | Библиотека `libnvidia-ml.so.1` для метрик NVIDIA GPU |
 | `codexbar-cli` *(необязательно)* | Исполняемый файл `codexbar` для получения квот ИИ |

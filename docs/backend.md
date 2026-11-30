@@ -57,7 +57,7 @@ Release uses `SettingsThemeController.service`. Debug theme priority is Bar's
 `config/config.local.toml`, Core's `config/shared/theme.toml`, then installed shared
 theme. The runner supplies an absolute repository root independently of cwd,
 through the application-wide `top.remya.paths` channel. Invalid themes retain
-the last valid theme. The installer checks system Inter (`inter-font` on Arch).
+the last valid theme. Fonts are optional (Arch optional dependencies).
 
 ## Hyprland IPC and output lifetime
 

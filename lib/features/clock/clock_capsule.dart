@@ -21,12 +21,10 @@ class ClockCapsule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = foreground ?? Theme.of(context).colorScheme.primary;
+    final font = Theme.of(context).textTheme.labelLarge;
     final style = TextStyle(
-      fontFamily: 'Inter',
-      fontFamilyFallback: Theme.of(context)
-          .textTheme
-          .labelLarge
-          ?.fontFamilyFallback,
+      fontFamily: font?.fontFamily,
+      fontFamilyFallback: font?.fontFamilyFallback,
       fontSize: 15,
       fontWeight: .w500,
       height: 1.25,

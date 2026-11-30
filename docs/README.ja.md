@@ -243,7 +243,7 @@ hl.bind(
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell サーフェス、入力処理、および `wayland-scanner` |
 | `sqlite` | 通知履歴の永続化 |
-| `inter-font`, `noto-fonts-cjk` | システムタイポグラフィおよび CJK フォールバック |
+| `inter-font`, `noto-fonts-cjk` *（オプション）* | システムタイポグラフィおよび CJK フォールバック |
 | `networkmanager`, `bluez` | ネットワークおよび Bluetooth のクイック設定トグル |
 | `nvidia-utils` *（オプション）* | NVIDIA GPU メトリクス取得用の `libnvidia-ml.so.1` を提供 |
 | `codexbar-cli` *（オプション）* | AI クォータ取得用の `codexbar` 実行ファイルを提供 |

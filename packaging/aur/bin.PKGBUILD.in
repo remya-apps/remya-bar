@@ -1,0 +1,9 @@
+# Maintainer: Remy Huang <me@remya.top>
+pkgname=remya-bar-bin
+pkgdesc="A Material Design 3 Expressive desktop bar for Hyprland on Linux"
+@COMMON@
+provides=("remya-bar=${pkgver}")
+conflicts=('remya-bar' 'remya-bar-git')
+source=("${_app_id}-${_upstream_ver}-linux-x86_64.tar.zst::${url}/releases/download/v${_upstream_ver}/${_app_id}-${_upstream_ver}-linux-x86_64.tar.zst")
+sha256sums=('@SHA256@')
+_srcdir="${_app_id}-${_upstream_ver}-linux-x86_64"

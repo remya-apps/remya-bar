@@ -6,13 +6,16 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/bar_preference_models.dart' show BarOsdPreferences;
 
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
+import '../../widgets/level_track.dart';
 import '../../widgets/percent_text.dart';
+import '../../widgets/status_icons.dart';
 
 import '../osd/osd_slider.dart';
 import '../popups/bar_popup_button.dart';
@@ -21,10 +24,11 @@ import '../settings/remya_settings_installed.dart';
 
 part 'sidebar_controls.dart';
 part 'sidebar_detail.dart';
+part 'sidebar_slider.dart';
 
 const sidebarSize = Size(420, 663);
 
-/// The quick settings toggle: live Wi-Fi, Bluetooth and volume status icons.
+/// The quick settings toggle: live network, Bluetooth and volume status icons.
 /// States whose value is unknown are omitted rather than guessed.
 class BarSidebarButton extends StatefulWidget {
   const BarSidebarButton({
@@ -32,17 +36,25 @@ class BarSidebarButton extends StatefulWidget {
     required this.onToggle,
     this.open = false,
     this.wifi,
+    this.wired = false,
     this.bluetooth,
     this.volume,
     this.muted,
+    this.outputKind,
   });
 
   final Future<void> Function(Rect anchor, double scale) onToggle;
   final bool open;
   final bool? wifi;
+
+  /// The connection in use is wired, whatever the Wi-Fi radio does.
+  final bool wired;
   final bool? bluetooth;
   final double? volume;
   final bool? muted;
+
+  /// Core's `kind` of the default sound output.
+  final String? outputKind;
 
   @override
   State<BarSidebarButton> createState() => _BarSidebarButtonState();
@@ -65,14 +77,18 @@ class _BarSidebarButtonState extends State<BarSidebarButton> {
   @override
   Widget build(BuildContext context) {
     final icons = [
-      if (widget.wifi case final on?)
+      if (widget.wired)
+        Icons.lan_rounded
+      else if (widget.wifi case final on?)
         on ? Icons.wifi_rounded : Icons.wifi_off_rounded,
       if (widget.bluetooth case final on?)
         on ? Icons.bluetooth_rounded : Icons.bluetooth_disabled_rounded,
-      if (widget.muted == true || widget.volume == 0)
-        Icons.volume_off_rounded
-      else if (widget.volume case final volume?)
-        volume < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded,
+      if (widget.muted == true || widget.volume != null)
+        soundOutputIcon(
+          widget.outputKind,
+          muted: widget.muted == true || widget.volume == 0,
+          percent: widget.volume,
+        ),
     ];
     return BarTooltip(
       message: 'Quick settings',
@@ -587,8 +603,8 @@ class _RightSidebarState extends State<RightSidebar> {
             _soundSlider(
               'output',
               _output,
-              Icons.volume_up_rounded,
-              Icons.volume_off_rounded,
+              soundOutputIcon(_output?['kind']),
+              soundOutputIcon(_output?['kind'], muted: true),
               'Output volume',
             ),
             _soundSlider(
@@ -672,12 +688,16 @@ class _RightSidebarState extends State<RightSidebar> {
       icon: Icons.brightness_6_rounded,
       label: 'Brightness',
       percent: position,
+      // One continuous 1:1 scale: software dimming sits below the hardware
+      // floor, or below 100% alone.
       min: gamma == null ? 0 : (minimum - offset).toDouble(),
-      // Software dimming sits below the hardware floor, or below 100% alone.
       threshold: gamma == null ? null : 100.0 - offset,
       zone: .software,
       valueLabel: (value) {
-        if (software(value)) return '${value.round() + offset}%';
+        if (software(value)) {
+          final level = value.round() + offset;
+          return level < 100 ? 'Software $level%' : '$level%';
+        }
         return value.round() == 0 ? 'Minimum backlight' : '${value.round()}%';
       },
       onChange: edit || position == null || brightness['output'] == null
@@ -792,7 +812,12 @@ class _RightSidebarState extends State<RightSidebar> {
   );
 
   Widget _largeTile(String id) {
-    final (title, icon) = _large[id]!;
+    final (title, defaultIcon) = _large[id]!;
+    final icon = switch (id) {
+      'internet' when networkWired(_network) => Icons.lan_rounded,
+      'audio' when _output != null => soundDeviceIcon(_output?['kind']),
+      _ => defaultIcon,
+    };
     final wifi = _network['wifi_enabled'] == true;
     final bluetooth = _adapter?['powered'] == true;
     final audio =

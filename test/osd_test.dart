@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/bar_theme.dart';
@@ -35,7 +36,7 @@ void main() {
       );
       final origin = tester.getTopLeft(find.byType(OsdCapsuleSlider));
       final mouse = await tester.startGesture(
-        origin + const Offset(119, 52),
+        origin + const Offset(100, 52),
         kind: .mouse,
       );
       await mouse.moveTo(origin + const Offset(220, 52));
@@ -50,85 +51,56 @@ void main() {
     });
 
     testWidgets(
-      'renders Volume Normal, Muted, and Boost regimes with spec geometry',
+      'the whole track is the scale and full levels drop the handle',
       (tester) async {
-        // 1. Volume Normal 65%: no range tag, 100% dot marker visible, text in Inactive track
-        await tester.pumpWidget(
-          wrap(const OsdCapsuleSlider(type: .volume, value: 65)),
-        );
-        expect(find.text('65%'), findsOneWidget);
-        expect(find.text('Boost'), findsNothing);
-        expect(find.text('Gamma'), findsNothing);
-        expect(tester.getSize(find.byType(OsdCapsuleSlider)), osdSize);
-
-        // 2. Volume Muted (pre-mute 65%): shows 'Muted' in Inactive track
-        await tester.pumpWidget(
-          wrap(
-            const OsdCapsuleSlider(
-              type: .volume,
-              value: 65,
-              muted: true,
-              preMuteValue: 65,
-            ),
-          ),
-        );
-        expect(find.text('Muted'), findsOneWidget);
-        expect(find.text('65%'), findsNothing);
-        expect(find.text('Boost'), findsNothing);
-
-        // 3. Volume Boost 130%: shows 'Boost' range tag and '130%'
-        await tester.pumpWidget(
-          wrap(const OsdCapsuleSlider(type: .volume, value: 130)),
-        );
-        expect(find.text('130%'), findsOneWidget);
-        expect(find.text('Boost'), findsOneWidget);
-
-        // 4. Volume Boost 150% has a full boost track and no handle.
+        final handle = find.byKey(const ValueKey('osd-handle'));
+        for (final (percent, x) in [(1, 7.88), (24, 51.12), (50, 100)]) {
+          await tester.pumpWidget(
+            wrap(OsdCapsuleSlider(type: .brightness, value: percent)),
+          );
+          await tester.pumpAndSettle();
+          final origin = tester.getTopLeft(find.byType(OsdCapsuleSlider)).dx;
+          expect(tester.getCenter(handle).dx - origin, closeTo(x, .01));
+          // The icon leaves a fill that is too short for it.
+          final icon = tester.getRect(find.byType(SvgPicture));
+          expect(icon.left > tester.getRect(handle).right, percent == 1);
+          expect(icon.overlaps(tester.getRect(handle)), isFalse);
+        }
         await tester.pumpWidget(
           wrap(const OsdCapsuleSlider(type: .volume, value: 150)),
         );
-        expect(find.text('150%'), findsOneWidget);
-        expect(find.text('Boost'), findsOneWidget);
-        expect(find.byKey(const ValueKey('osd-handle')), findsNothing);
+        await tester.pumpAndSettle();
+        expect(handle, findsNothing);
+        await tester.pumpWidget(
+          wrap(
+            OsdCapsuleSlider.fromData(
+              const OsdState(
+                type: .volume,
+                value: 60,
+                kind: 'headset',
+              ).toData(),
+            ),
+          ),
+        );
+        expect(find.byIcon(Icons.headphones_rounded), findsOneWidget);
       },
     );
 
-    testWidgets('renders Brightness and Gamma regimes with range tag clamping', (
-      tester,
-    ) async {
-      // Brightness 85%: no range tag, text in Active track
-      await tester.pumpWidget(
-        wrap(const OsdCapsuleSlider(type: .brightness, value: 85)),
-      );
-      expect(find.text('85%'), findsOneWidget);
-      expect(find.text('Software brightness'), findsNothing);
-      final readoutRight = tester.getTopRight(find.text('85%')).dx;
-
-      await tester.pumpWidget(
-        wrap(const OsdCapsuleSlider(type: .brightness, value: 0)),
-      );
-      expect(find.text('Minimum backlight'), findsOneWidget);
-      expect(find.text('0%'), findsOneWidget);
-      expect(find.text('Muted'), findsNothing);
-      expect(find.text('Boost'), findsNothing);
-
-      // Software brightness uses its own label and keeps the same readout edge.
-      await tester.pumpWidget(
-        wrap(const OsdCapsuleSlider(type: .gamma, value: 65)),
-      );
-      expect(find.text('65%'), findsOneWidget);
-      expect(find.text('Software brightness'), findsOneWidget);
-      expect(
-        tester.getTopRight(find.text('65%')).dx,
-        closeTo(readoutRight, .01),
-      );
-
-      // Gamma 100% means the software dimming filter is off.
-      await tester.pumpWidget(
-        wrap(const OsdCapsuleSlider(type: .gamma, value: 100)),
-      );
-      expect(find.text('100%'), findsOneWidget);
-      expect(find.text('Dimming off'), findsOneWidget);
+    testWidgets('tags name the range being adjusted', (tester) async {
+      for (final (OsdType type, value, tag) in [
+        (.volume, 100, null),
+        (.volume, 130, 'Boost'),
+        (.brightness, 0, 'Minimum backlight'),
+        (.gamma, 65, 'Software brightness'),
+        (.gamma, 100, 'Dimming off'),
+      ]) {
+        await tester.pumpWidget(
+          wrap(OsdCapsuleSlider(type: type, value: value)),
+        );
+        expect(find.text('$value%'), findsOneWidget);
+        expect(find.byType(Text), findsNWidgets(tag == null ? 1 : 2));
+        if (tag != null) expect(find.text(tag), findsOneWidget);
+      }
     });
   });
 
@@ -136,7 +108,6 @@ void main() {
     'volume handle and readout stay aligned across the boost boundary and mute',
     (tester) async {
       final handle = find.byKey(const ValueKey('osd-handle'));
-      double? markerX;
       double? previousX;
       double? readoutRight;
       for (final percent in [60, 99, 100, 101, 130]) {
@@ -155,12 +126,6 @@ void main() {
         expect(right, closeTo(readoutRight, .01));
         if (previousX != null) expect(x, greaterThan(previousX));
         previousX = x;
-        if (percent == 60) {
-          markerX = tester
-              .getCenter(find.byKey(const ValueKey('osd-100-marker')))
-              .dx;
-        }
-        if (percent == 100) expect(x, closeTo(markerX!, .01));
       }
       await tester.pumpWidget(
         const MaterialApp(
@@ -262,7 +227,12 @@ void main() {
         await tester.pump();
         expect(
           localController.state,
-          const OsdState(type: .volume, value: 75, preMuteValue: 75),
+          const OsdState(
+            kind: 'headset',
+            type: .volume,
+            value: 75,
+            preMuteValue: 75,
+          ),
         );
 
         await tester.pump(const Duration(milliseconds: 80));
@@ -285,20 +255,36 @@ void main() {
       await controller.handleShortcut('VolumeUp');
       expect(
         controller.state,
-        const OsdState(type: .volume, value: 60, preMuteValue: 60),
+        const OsdState(
+          kind: 'headset',
+          type: .volume,
+          value: 60,
+          preMuteValue: 60,
+        ),
       );
 
       await controller.handleShortcut('VolumeMute');
       expect(
         controller.state,
-        const OsdState(type: .volume, value: 60, muted: true, preMuteValue: 60),
+        const OsdState(
+          kind: 'headset',
+          type: .volume,
+          value: 60,
+          muted: true,
+          preMuteValue: 60,
+        ),
       );
 
       // VolumeUp while muted unmutes and steps up
       await controller.handleShortcut('VolumeUp');
       expect(
         controller.state,
-        const OsdState(type: .volume, value: 70, preMuteValue: 70),
+        const OsdState(
+          kind: 'headset',
+          type: .volume,
+          value: 70,
+          preMuteValue: 70,
+        ),
       );
     });
 
@@ -319,7 +305,13 @@ void main() {
       expect(settings.volumePercent, 110);
       expect(
         controller.state,
-        const OsdState(type: .volume, value: 110, preMuteValue: 110, max: 110),
+        const OsdState(
+          kind: 'headset',
+          type: .volume,
+          value: 110,
+          preMuteValue: 110,
+          max: 110,
+        ),
       );
     });
 
@@ -637,6 +629,7 @@ class _FakeSettingsClient extends SettingsClient {
         {
           'name': 'speaker',
           'direction': 'output',
+          'kind': 'headset',
           'preferences': {
             'channels': [(volumePercent * 65536 / 100).round()],
             'muted': volumeMuted,

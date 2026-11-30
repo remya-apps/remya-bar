@@ -7,6 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 
+import '../../widgets/status_icons.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../src/rust/system_bridge/frb_generated.dart';
 
@@ -57,7 +58,11 @@ class SystemBackend extends ChangeNotifier {
 
   /// Wi-Fi radio and Bluetooth power for the quick settings toggle; null when
   /// Settings cannot report them.
-  ({bool? wifi, bool? bluetooth}) quickStatus = (wifi: null, bluetooth: null);
+  ({bool? wifi, bool wired, bool? bluetooth}) quickStatus = (
+    wifi: null,
+    wired: false,
+    bluetooth: null,
+  );
   Map<String, Object?> batteryPower = const {};
   bool isPowerSaver = false;
   api.BatterySnapshot? get battery => resourceSnapshot?.batteries.firstOrNull;
@@ -301,6 +306,7 @@ class SystemBackend extends ChangeNotifier {
       final adapters = bluetooth?['adapters'];
       final next = (
         wifi: network?['wifi_enabled'] as bool?,
+        wired: networkWired(network ?? const {}),
         bluetooth: adapters is List && adapters.isNotEmpty
             ? adapters.any(
                 (adapter) => adapter is Map && adapter['powered'] == true,
@@ -520,6 +526,7 @@ class SystemBackend extends ChangeNotifier {
         output = {
           'name': name,
           'description': device?['description'],
+          'kind': device?['kind'],
           'percent': percent,
           // Zero volume and mute are one state.
           'muted':

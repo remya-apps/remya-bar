@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/percent_text.dart';
+import '../../widgets/status_icons.dart';
 import '../popups/bar_card_surface.dart';
 import '../popups/bar_popup.dart';
 import 'media_artwork.dart';
@@ -514,7 +515,7 @@ class _OutputVolume extends StatelessWidget {
         child: Row(
           spacing: 12,
           children: [
-            Icon(muted ? Icons.volume_off : Icons.volume_up, size: 24),
+            Icon(soundOutputIcon(output['kind'], muted: muted), size: 24),
             Flexible(
               child: Tooltip(
                 message: description,

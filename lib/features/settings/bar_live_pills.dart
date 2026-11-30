@@ -153,9 +153,11 @@ class _BarLivePillsState extends State<BarLivePills> {
   Widget _sidebar(SystemBackend system) => BarSidebarButton(
     onToggle: _noToggle,
     wifi: system.quickStatus.wifi,
+    wired: system.quickStatus.wired,
     bluetooth: system.quickStatus.bluetooth,
     volume: (system.mediaOutput['percent'] as num?)?.toDouble(),
     muted: system.mediaOutput['muted'] as bool?,
+    outputKind: system.mediaOutput['kind'] as String?,
   );
 
   BarPills _pills(BarLayout layout) {

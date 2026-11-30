@@ -80,9 +80,11 @@ class BarContent extends StatelessWidget {
             onToggle: onToggleSidebar,
             open: sidebarOpen,
             wifi: system?.quickStatus.wifi,
+            wired: system?.quickStatus.wired ?? false,
             bluetooth: system?.quickStatus.bluetooth,
             volume: (system?.mediaOutput['percent'] as num?)?.toDouble(),
             muted: system?.mediaOutput['muted'] as bool?,
+            outputKind: system?.mediaOutput['kind'] as String?,
           ),
         ],
       );

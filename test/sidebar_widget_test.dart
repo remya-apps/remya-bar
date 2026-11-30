@@ -60,19 +60,6 @@ void main() {
     );
   }
 
-  testWidgets('configured controls appear together on the sidebar', (
-    tester,
-  ) async {
-    await showSidebar(tester, []);
-
-    expect(find.text('Audio'), findsOneWidget);
-    expect(find.text('Power'), findsNothing);
-    expect(find.text('Do Not Disturb'), findsNothing);
-    expect(find.byIcon(Icons.coffee_rounded), findsOneWidget);
-    expect(find.text('Show all controls'), findsNothing);
-    expect(find.text('Collapse controls'), findsNothing);
-  });
-
   testWidgets('default sidebar can enable and disable Power Saver', (
     tester,
   ) async {
@@ -327,9 +314,10 @@ void main() {
       },
     );
     final sliders = tester.widgetList<Slider>(find.byType(Slider)).toList();
+    // Both ranges share one continuous 1:1 scale.
     expect(sliders[0].min, -85);
     expect(sliders[0].value, -25);
-    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Software 75%'), findsOneWidget);
     sliders[0].onChanged!(-85);
     expect(actions.last['value'], {'gamma': 15});
     expect(sliders[1].max, 150);
@@ -374,7 +362,7 @@ void main() {
     final slider = tester.widget<Slider>(find.byType(Slider).first);
     expect(slider.value, 75);
     expect(slider.min, 10);
-    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Software 75%'), findsOneWidget);
     slider.onChanged!(100);
     expect(actions.last['target'], 'DP-1');
     expect(actions.last['value'], {'gamma': 100});

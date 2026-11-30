@@ -523,7 +523,7 @@ class _SidebarDetailState extends State<_SidebarDetail> {
       items: [
         for (final device in devices)
           _DetailRow(
-            icon: Icons.headphones_rounded,
+            icon: soundDeviceIcon(device['kind']),
             title: device['description'] as String? ?? device['name'] as String,
             subtitle: device['name'] == system['default_output']
                 ? 'Default output'

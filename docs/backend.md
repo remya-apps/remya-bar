@@ -100,8 +100,10 @@ queries without a subscriber or a compositor connection.
 
 Workspace and notification icon lookups share application-wide bounded LRUs
 with a 15-second retry delay for misses. GTK icon theme changes invalidate
-cached lookups. The notification icon byte cache is limited to 16 MiB. Absolute
-notification image paths are rechecked every 30 seconds while referenced.
+cached lookups. Notification icon and image bytes each have a 16 MiB cache.
+Absolute notification image paths are rechecked every 30 seconds while referenced.
+Path images keep their size up to 640 px. Elongated images of at least 256 px and
+any image over 512 px show as content; smaller ones replace the leading icon.
 
 Fullscreen clients on the active or open special workspace hide only their
 output's bar, close its popups and release its exclusive zone. Leaving fullscreen
@@ -238,7 +240,10 @@ Core's per-output `display-gamma:<output>` API for software dimming. An output
 with a usable gamma ramp can dim without hardware control. When its ramp is
 unavailable, Bar leaves only the hardware range if present. If applying gamma
 fails after a move to the hardware minimum, Bar attempts to restore the prior
-hardware brightness. Sliders throttle to 60 ms, send release values and hold them
+hardware brightness. The sidebar brightness track is one continuous 1:1 scale
+over both ranges with a tick at the hardware minimum; the OSD shows them as two
+stages that brightness keys cross. Sliders throttle to 60 ms, send release values
+and hold them
 until readback catches up or 1.5 seconds pass.
 
 OSD follows Core change signals, reloads its baseline on reconnect/output changes,

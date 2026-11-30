@@ -4,7 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/level_track.dart';
 import '../../widgets/percent_text.dart';
+import '../../widgets/status_icons.dart';
 
 const osdKind = 'osd';
 const osdSize = Size(260, 76);
@@ -53,6 +55,7 @@ class OsdCapsuleSlider extends StatelessWidget {
     this.muted = false,
     this.preMuteValue,
     this.max = osdVolumeMax,
+    this.kind,
     this.onDrag,
   });
 
@@ -71,6 +74,7 @@ class OsdCapsuleSlider extends StatelessWidget {
       muted: type == .volume && data['muted'] == true,
       preMuteValue: rawPreMute is num ? rawPreMute.round() : null,
       max: rawMax is num && rawMax >= 100 ? rawMax.round() : osdVolumeMax,
+      kind: data['kind'] as String?,
       onDrag: onDrag,
     );
   }
@@ -82,6 +86,9 @@ class OsdCapsuleSlider extends StatelessWidget {
 
   /// Volume track end; values above 100 are Boost. Ignored for brightness.
   final int max;
+
+  /// Core's `kind` of the volume's output.
+  final String? kind;
   final void Function(OsdType type, int? value, {bool start})? onDrag;
 
   static const _capsuleHeight = 48.0;
@@ -127,10 +134,10 @@ class OsdCapsuleSlider extends StatelessWidget {
     final boost = OsdAccents.boost(scheme);
     final gamma = OsdAccents.gamma(scheme);
 
-    const left = 4.0;
-    final right = 196 * width / osdSize.width;
+    final track = Rect.fromLTWH(4, 4, 192 * width / osdSize.width, 40);
+    // The whole track is the scale; the ends only keep the handle inside it.
     double position(num value) =>
-        (44 + 150 * value / maxValue) * width / osdSize.width;
+        track.left + 2 + (track.width - 4) * value / maxValue;
     int levelAt(Offset offset) =>
         ((offset.dx - position(0)) /
                 (position(maxValue) - position(0)) *
@@ -138,12 +145,8 @@ class OsdCapsuleSlider extends StatelessWidget {
             .round()
             .clamp(0, maxValue);
     final thumb = position(shown);
-    final threshold = position(100);
-    final filledEnd = isBoost
-        ? threshold - 2
-        : isMax
-        ? right
-        : thumb - 6;
+    // A full track has no handle, so its fill reaches the end.
+    final fillEnd = isMax ? track.right + levelTrackGap : thumb;
     final filledColor = isMuted
         ? scheme.onSurface.withValues(alpha: 0.12)
         : dimming
@@ -154,16 +157,14 @@ class OsdCapsuleSlider extends StatelessWidget {
         : isBoost
         ? boost.color
         : filledColor;
-    final icon = switch (type) {
-      .volume => isMuted ? 'volume-off' : 'volume-up',
-      .brightness => 'brightness',
-      .gamma => 'gamma',
-    };
     final iconColor = isMuted
         ? scheme.onSurface
         : dimming
         ? gamma.onColor
         : scheme.onPrimary;
+    final inactive = isMuted
+        ? scheme.surfaceContainerHighest
+        : scheme.secondaryContainer;
     final tag = switch (type) {
       .volume when isBoost => (
         text: 'Boost',
@@ -214,29 +215,21 @@ class OsdCapsuleSlider extends StatelessWidget {
               ),
               child: Stack(
                 children: [
-                  _OsdTrack(
-                    start: left,
-                    end: filledEnd,
-                    color: filledColor,
-                    roundStart: true,
-                    roundEnd: isMax && !isBoost,
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _OsdTrackPainter(
+                        track: track,
+                        thumb: fillEnd,
+                        split: isVolume && maxValue > 100
+                            ? position(100)
+                            : null,
+                        active: filledColor,
+                        past: isBoost ? boost.color : filledColor,
+                        inactive: inactive,
+                      ),
+                    ),
                   ),
-                  if (isBoost)
-                    _OsdTrack(
-                      start: threshold + 2,
-                      end: isMax ? right : thumb - 6,
-                      color: boost.color,
-                      roundEnd: isMax,
-                    ),
-                  if (!isMax) ...[
-                    _OsdTrack(
-                      start: thumb + 6,
-                      end: right,
-                      color: isMuted
-                          ? scheme.surfaceContainerHighest
-                          : scheme.secondaryContainer,
-                      roundEnd: true,
-                    ),
+                  if (!isMax)
                     Positioned(
                       key: const ValueKey('osd-handle'),
                       left: thumb - 2,
@@ -250,36 +243,31 @@ class OsdCapsuleSlider extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                  if (isVolume &&
-                      maxValue > 100 &&
-                      (level < 100 || isMuted) &&
-                      (thumb - threshold).abs() >= 4)
-                    Positioned(
-                      key: const ValueKey('osd-100-marker'),
-                      left: threshold - 2,
-                      top: 22,
-                      width: 4,
-                      height: 4,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: .circle,
-                          color: isMuted ? scheme.outline : scheme.primary,
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    left: 14,
-                    top: 14,
-                    width: 20,
-                    height: 20,
-                    child: SvgPicture.asset(
-                      'assets/icons/osd/$icon.svg',
-                      colorFilter: ColorFilter.mode(iconColor, .srcIn),
-                    ),
+                  InsetTrackIcon(
+                    start: track.left,
+                    handle: fillEnd,
+                    active: iconColor,
+                    inactive: isMuted
+                        ? scheme.onSurface
+                        : scheme.onSecondaryContainer,
+                    builder: (color) => isVolume
+                        ? Icon(
+                            soundOutputIcon(
+                              kind,
+                              muted: isMuted,
+                              percent: level,
+                            ),
+                            size: InsetTrackIcon.size,
+                            color: color,
+                          )
+                        : SvgPicture.asset(
+                            'assets/icons/osd/${type.name}.svg',
+                            width: InsetTrackIcon.size,
+                            colorFilter: ColorFilter.mode(color, .srcIn),
+                          ),
                   ),
                   Positioned(
-                    left: right + 4,
+                    left: track.right + 4,
                     right: 16,
                     top: 10,
                     bottom: 10,
@@ -337,39 +325,43 @@ class OsdCapsuleSlider extends StatelessWidget {
   }
 }
 
-class _OsdTrack extends StatelessWidget {
-  const _OsdTrack({
-    required this.start,
-    required this.end,
-    required this.color,
-    this.roundStart = false,
-    this.roundEnd = false,
+class _OsdTrackPainter extends CustomPainter {
+  const _OsdTrackPainter({
+    required this.track,
+    required this.thumb,
+    required this.split,
+    required this.active,
+    required this.past,
+    required this.inactive,
   });
 
-  final double start;
-  final double end;
-  final Color color;
-  final bool roundStart;
-  final bool roundEnd;
+  final Rect track;
+  final double thumb;
+  final double? split;
+  final Color active;
+  final Color past;
+  final Color inactive;
 
   @override
-  Widget build(BuildContext context) {
-    if (end <= start) return const SizedBox.shrink();
-    final left = Radius.circular(roundStart ? 20 : 4);
-    final right = Radius.circular(roundEnd ? 20 : 4);
-    return Positioned(
-      left: start,
-      top: 4,
-      width: end - start,
-      height: 40,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.horizontal(left: left, right: right),
-        ),
-      ),
-    );
-  }
+  void paint(Canvas canvas, Size size) => paintLevelTrack(
+    canvas,
+    track,
+    thumb: thumb,
+    radius: 20,
+    active: active,
+    inactive: inactive,
+    split: split,
+    activePast: past,
+  );
+
+  @override
+  bool shouldRepaint(_OsdTrackPainter oldDelegate) =>
+      track != oldDelegate.track ||
+      thumb != oldDelegate.thumb ||
+      split != oldDelegate.split ||
+      active != oldDelegate.active ||
+      past != oldDelegate.past ||
+      inactive != oldDelegate.inactive;
 }
 
 class _OsdTag extends StatelessWidget {

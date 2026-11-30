@@ -138,8 +138,7 @@ class _NotificationTileState extends State<NotificationTile> {
     ].take(3);
     final progress = data['progress'];
     final hasImage =
-        NotificationPicture.hasImage(data) &&
-        (critical || data['avatar'] != true);
+        data['picture'] == true && NotificationPicture.hasImage(data);
     final meta = theme.textTheme.bodySmall?.copyWith(
       fontSize: 12,
       height: 16 / 12,
@@ -234,12 +233,7 @@ class _NotificationTileState extends State<NotificationTile> {
                           if (hasImage)
                             Padding(
                               padding: const .only(top: 10),
-                              child: NotificationPicture(
-                                data: data,
-                                width: double.infinity,
-                                height: 152,
-                                radius: 16,
-                              ),
+                              child: NotificationPreview(data: data),
                             ),
                         ],
                       )
@@ -286,7 +280,8 @@ class _NotificationTileState extends State<NotificationTile> {
           ),
           if (widget.expanded && actions.isNotEmpty)
             Padding(
-              padding: const .only(left: 44),
+              // Labels align with the text; a filled button aligns its edge.
+              padding: .only(left: critical ? 56 : 44),
               child: Wrap(
                 spacing: 8,
                 children: [

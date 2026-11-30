@@ -5,32 +5,39 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tray/tray_icon.dart';
 
-/// Resolves a real application icon or conversation avatar for a notification.
+/// The application icon, or the notification's own artwork badged with it.
 class NotificationLeading extends StatelessWidget {
   const NotificationLeading({
     super.key,
     required this.data,
     this.background,
     this.size = 40,
+    this.appOnly = false,
   });
 
   final Map data;
   final Color? background;
   final double size;
 
+  /// Ignores artwork and shows the application itself.
+  final bool appOnly;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final critical = data['urgency'] == 2;
-    final avatar = data['avatar'] == true && !critical;
-    final hasPicture = NotificationPicture.hasImage(data);
+    final avatar = !appOnly && data['avatar'] == true;
+    final artwork =
+        !appOnly &&
+        data['picture'] != true &&
+        NotificationPicture.hasImage(data);
     final bytes = data['icon'];
     final path = data['iconPath'];
     final symbolic = data['iconSymbolic'] == true;
     final hasIcon = bytes is Uint8List || path is String;
 
     Widget appIcon(double diameter) {
-      final glyphMode = critical || symbolic || !hasIcon;
+      final glyphMode = symbolic || !hasIcon;
       final glyphSize = diameter * .6;
       final iconSize = glyphMode ? glyphSize : diameter;
       final foreground = critical
@@ -79,19 +86,20 @@ class NotificationLeading extends StatelessWidget {
       );
     }
 
-    if (!avatar) return appIcon(size);
+    if (!avatar && !artwork) return appIcon(size);
     final initials = ((data['summary'] as String?) ?? '')
         .split(RegExp(r'\s+'))
         .where((word) => word.isNotEmpty)
         .take(2)
         .map((word) => word.characters.first.toUpperCase())
         .join();
-    final portrait = hasPicture
+    final portrait = artwork
         ? NotificationPicture(
             data: data,
             width: size,
             height: size,
-            radius: size / 2,
+            // Only faces are cropped to a circle; artwork keeps its corners.
+            radius: size * (avatar ? .5 : .25),
           )
         : Container(
             width: size,
@@ -109,7 +117,7 @@ class NotificationLeading extends StatelessWidget {
               ),
             ),
           );
-    if (!hasPicture || size != 40) return portrait;
+    if (!artwork || !hasIcon || size != 40) return portrait;
     return Stack(
       clipBehavior: .none,
       children: [
@@ -133,6 +141,42 @@ class NotificationLeading extends StatelessWidget {
   }
 }
 
+/// A content image at its natural size, scaled down to fit and never cropped.
+class NotificationPreview extends StatelessWidget {
+  const NotificationPreview({super.key, required this.data});
+
+  static const maxHeight = 152.0;
+
+  final Map data;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final natural =
+          Size(
+            (data['imageWidth'] as int).toDouble(),
+            (data['imageHeight'] as int).toDouble(),
+          ) /
+          MediaQuery.devicePixelRatioOf(context);
+      final size = applyBoxFit(
+        .scaleDown,
+        natural,
+        Size(constraints.maxWidth, maxHeight),
+      ).destination;
+      return Align(
+        alignment: .centerLeft,
+        child: NotificationPicture(
+          data: data,
+          width: size.width,
+          height: size.height,
+          radius: 16,
+        ),
+      );
+    },
+  );
+}
+
+/// Artwork cropped to a fixed box.
 class NotificationPicture extends StatelessWidget {
   const NotificationPicture({
     super.key,

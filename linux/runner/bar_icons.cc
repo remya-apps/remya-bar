@@ -2,6 +2,7 @@
 
 #include <gio/gdesktopappinfo.h>
 #include <gtk/gtk.h>
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -55,7 +56,8 @@ std::string lookup_icon(const std::string& app_id, GList* applications) {
 
 void icon_method(FlMethodChannel*, FlMethodCall* call, gpointer) {
   const char* method = fl_method_call_get_name(call);
-  const bool tray = g_strcmp0(method, "lookupTray") == 0;
+  const bool picture = g_strcmp0(method, "lookupPicture") == 0;
+  const bool tray = picture || g_strcmp0(method, "lookupTray") == 0;
   const bool names = g_strcmp0(method, "lookupNames") == 0;
   if (!tray && !names && g_strcmp0(method, "lookup") != 0) {
     fl_method_call_respond_not_implemented(call, nullptr);
@@ -83,7 +85,14 @@ void icon_method(FlMethodChannel*, FlMethodCall* call, gpointer) {
           path.find_first_of("\r\n") != std::string::npos) continue;
       g_autoptr(GdkPixbuf) icon = nullptr;
       if (g_path_is_absolute(name.c_str())) {
-        icon = gdk_pixbuf_new_from_file_at_scale(name.c_str(), 64, 64, TRUE, nullptr);
+        // Pictures keep their own size, bounded for the popup transport.
+        int size = 64;
+        int width = 0;
+        int height = 0;
+        if (picture && gdk_pixbuf_get_file_info(name.c_str(), &width, &height) != nullptr) {
+          size = std::clamp(std::max(width, height), 64, 640);
+        }
+        icon = gdk_pixbuf_new_from_file_at_scale(name.c_str(), size, size, TRUE, nullptr);
       } else if (name.find('/') == std::string::npos) {
         if (g_path_is_absolute(path.c_str())) {
           g_autoptr(GtkIconTheme) custom = gtk_icon_theme_new();

@@ -1,6 +1,8 @@
 """Check the built bar's real window behavior in the current Hyprland session."""
 
+from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -9,6 +11,31 @@ import time
 
 def hyprctl(command):
     return json.loads(subprocess.check_output(['hyprctl', command, '-j']))
+
+
+# A private bus keeps the application ID free while an installed bar runs. It has
+# no service directories, so nothing is activated beside the user's services.
+BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig><type>session</type><listen>unix:tmpdir=/tmp</listen>
+<policy context="default"><allow send_destination="*" eavesdrop="true"/>
+<allow eavesdrop="true"/><allow own="*"/></policy></busconfig>
+"""
+
+
+@contextmanager
+def private_bus():
+    with tempfile.NamedTemporaryFile('w', suffix='.conf') as config:
+        config.write(BUS_CONFIG)
+        config.flush()
+        with subprocess.Popen(['dbus-daemon', f'--config-file={config.name}', '--nofork',
+                               '--print-address'], stdout=subprocess.PIPE, text=True) as daemon:
+            try:
+                address = daemon.stdout.readline().strip()
+                assert address, 'The private bus did not start'
+                yield dict(os.environ, DBUS_SESSION_BUS_ADDRESS=address)
+            finally:
+                daemon.terminate()
 
 
 def check_bars(process, before):
@@ -35,23 +62,24 @@ def check_bars(process, before):
     assert all(c['pid'] != process.pid for c in hyprctl('clients'))
 
 
-def check_settings(binary, process, before):
+def check_settings(binary, process, before, environment):
+    expected = {name: [value[0], value[1] + 40, value[2], value[3]]
+                for name, value in before.items()}
     for page in ('layout', 'calendar', 'notifications', 'tasks', 'material-theme', 'account'):
         forwarded = subprocess.run([str(binary), '--settings', page],
-                                   capture_output=True, text=True, timeout=10)
+                                   capture_output=True, text=True, timeout=10,
+                                   env=environment)
         assert forwarded.returncode == 0, forwarded.stderr
         deadline = time.monotonic() + 10
         while True:
             clients = [c for c in hyprctl('clients') if c['pid'] == process.pid]
-            if len(clients) == 1 and clients[0]['title'] == "Remy'a Bar Settings":
+            reserved = {m['name']: m['reserved'] for m in hyprctl('monitors')}
+            if (len(clients) == 1 and clients[0]['title'] == "Remy'a Bar Settings"
+                    and reserved == expected):
                 break
-            assert time.monotonic() < deadline, (page, clients)
+            assert time.monotonic() < deadline, (page, clients, reserved, expected)
             time.sleep(0.1)
         assert clients[0]['class'] == 'top.remya.bar', clients
-        assert {m['name']: m['reserved'] for m in hyprctl('monitors')} == {
-            name: [value[0], value[1] + 40, value[2], value[3]]
-            for name, value in before.items()
-        }
     address = clients[0]['address']
     subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.close({{window = "address:{address}"}})'],
                    check=True, capture_output=True)
@@ -61,14 +89,14 @@ def check_settings(binary, process, before):
         time.sleep(0.1)
     assert process.poll() is None, 'Closing settings stopped Bar'
     # Reopen via the optional-page form; the resident process must still own it.
-    result = subprocess.run([str(binary), '--settings'], timeout=10)
+    result = subprocess.run([str(binary), '--settings'], timeout=10, env=environment)
     assert result.returncode == 0
     deadline = time.monotonic() + 10
     while not any(c['pid'] == process.pid for c in hyprctl('clients')):
         assert time.monotonic() < deadline, 'Settings did not reopen'
         time.sleep(0.1)
     invalid = subprocess.run([str(binary), '--settings', '../invalid'],
-                             capture_output=True, timeout=10)
+                             capture_output=True, timeout=10, env=environment)
     assert invalid.returncode == 1
     print('PASS: forwarded settings command lines, one normal toplevel, close/reopen and invalid page')
 
@@ -78,8 +106,8 @@ def main():
     binary = root / 'build/linux/x64/debug/bundle/remya_bar'
     before = {m['name']: m['reserved'] for m in hyprctl('monitors')}
     assert before, 'No connected outputs'
-    with tempfile.TemporaryFile(mode='w+') as log:
-        process = subprocess.Popen([str(binary)], stdout=log, stderr=log)
+    with private_bus() as environment, tempfile.TemporaryFile(mode='w+') as log:
+        process = subprocess.Popen([str(binary)], stdout=log, stderr=log, env=environment)
         try:
             deadline = time.monotonic() + 20
             while True:
@@ -95,7 +123,7 @@ def main():
                     time.sleep(0.2)
             print(f'PASS: one 40-pixel top bar on each of {len(before)} outputs; '
                   'reserved space, no keyboard focus, no normal windows.')
-            check_settings(binary, process, before)
+            check_settings(binary, process, before, environment)
         except AssertionError as error:
             log.seek(0)
             raise AssertionError(f'{error}\n{log.read()}') from error

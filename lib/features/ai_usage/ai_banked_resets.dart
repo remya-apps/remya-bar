@@ -89,7 +89,7 @@ class _BankedResetsState extends State<_BankedResets> {
             ),
             if (expanded)
               Padding(
-                padding: const .fromLTRB(12, 2, 12, 12),
+                padding: const .all(12),
                 child: Column(
                   crossAxisAlignment: .stretch,
                   spacing: 12,

@@ -235,7 +235,10 @@ void main() {
         ..data = {
           'providers': [
             for (final id in ['codex', 'claude', 'antigravity', 'other'])
-              aiProviderData({'id': id, 'name': id}, _usage(DateTime.now())),
+              aiProviderData({
+                'id': id,
+                'name': id,
+              }, _usage(DateTime.now(), used: id == 'claude' ? 70 : 86)),
             aiProviderData({'id': 'pi', 'name': 'Pi'}, {'usage': {}}),
           ],
         };
@@ -254,6 +257,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AiQuotaRing), findsNWidgets(3));
       expect(find.text('OT'), findsNothing);
+      expect(
+        find.textContaining(RegExp(r'^14%\n\d+m$'), findRichText: true),
+        findsNWidgets(2),
+      );
+      expect(find.text('30%', findRichText: true), findsOneWidget);
       final images = tester.widgetList<SvgPicture>(find.byType(SvgPicture));
       final claude = images.singleWhere(
         (image) =>
@@ -267,6 +275,10 @@ void main() {
       await pointer.addPointer(location: tester.getCenter(pill));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 550));
+      expect(
+        find.textContaining(RegExp(r'^.*14%.*  \d+m$'), findRichText: true),
+        findsNWidgets(2),
+      );
       expect(
         calls
             .where((call) => call.method == 'show')

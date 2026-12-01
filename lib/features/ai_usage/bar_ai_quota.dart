@@ -83,6 +83,7 @@ class _Segment extends StatelessWidget {
     final reset = state.expanded || tightest?.low == true
         ? tightest?.resetShort
         : null;
+    final stacked = !state.expanded && reset != null;
     final providerName = provider.id == 'antigravity'
         ? 'AGY'
         : provider.name.toUpperCase();
@@ -100,6 +101,7 @@ class _Segment extends StatelessWidget {
         .copyWith(color: colors.onSurfaceVariant, fontSize: 12, height: 1.25);
     final valueStyle = dim.copyWith(
       fontSize: 14,
+      height: stacked ? 1.1 : null,
       fontWeight: .w500,
       color: state.foreground,
     );
@@ -172,10 +174,13 @@ class _Segment extends StatelessWidget {
                             ),
                           ],
                           if (reset != null)
-                            TextSpan(text: '  $reset', style: dim),
+                            TextSpan(
+                              text: stacked ? '\n$reset' : '  $reset',
+                              style: stacked ? dim.copyWith(fontSize: 10) : dim,
+                            ),
                         ],
                       ),
-                      maxLines: 1,
+                      maxLines: stacked ? 2 : 1,
                       softWrap: false,
                       style: valueStyle,
                     ),

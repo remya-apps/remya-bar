@@ -35,8 +35,9 @@ def wait_for_bar(process, log, driver, before, previous_name=None):
                 try:
                     check_bars(process, before)
                 except AssertionError:
-                    break
-                return name
+                    pass  # The notification name can be ready before surfaces settle.
+                else:
+                    return name
         time.sleep(0.1)
     log.seek(0)
     raise AssertionError(log.read() or 'Bar did not map its windows')

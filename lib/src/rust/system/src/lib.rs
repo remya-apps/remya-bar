@@ -4,6 +4,7 @@ mod frb_generated;
 mod cli;
 mod codexbar;
 mod media;
+mod media_artwork;
 mod notifications;
 mod tray;
 

@@ -14,6 +14,7 @@ MediaPlayerSnapshot _player(String status) => .new(
   artist: 'Artist',
   album: 'Album',
   artUrl: '',
+  artworkOwner: '',
   playbackStatus: status,
   canControl: true,
   canGoNext: true,

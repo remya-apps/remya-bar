@@ -1,13 +1,14 @@
 """Shared read-only helpers for the Hyprland desktop benchmarks."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -105,7 +106,7 @@ def stop(process):
 
 
 @contextmanager
-def isolated_bar(bundle, log, *, trace=False):
+def isolated_bar(bundle, log, *, trace=False, notification_preferences=False):
     with tempfile.TemporaryDirectory(prefix="remya-bar-benchmark-") as directory:
         scratch = Path(directory)
         config = scratch / "bus.conf"
@@ -121,11 +122,20 @@ def isolated_bar(bundle, log, *, trace=False):
                 env = {**os.environ, "DBUS_SESSION_BUS_ADDRESS": address,
                        "XDG_STATE_HOME": str(scratch / "state"),
                        "REMYA_BAR_BENCHMARK": "1" if trace else "0"}
-                with subprocess.Popen([bundle / "remya_bar"], env=env, stdout=log, stderr=log) as process:
-                    try:
-                        yield process, env
-                    finally:
-                        stop(process)
+                with ExitStack() as services:
+                    if notification_preferences:
+                        fixture = services.enter_context(subprocess.Popen(
+                            [sys.executable, Path(__file__).with_name("notification_preferences.py"), address],
+                            env=env, stdout=subprocess.PIPE, stderr=log, text=True,
+                        ))
+                        services.callback(stop, fixture)
+                        if fixture.stdout.readline().strip() != "ready":
+                            raise RuntimeError("Notification preferences did not start")
+                    with subprocess.Popen([bundle / "remya_bar"], env=env, stdout=log, stderr=log) as process:
+                        try:
+                            yield process, env
+                        finally:
+                            stop(process)
             finally:
                 stop(bus)
 

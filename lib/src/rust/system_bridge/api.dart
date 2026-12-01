@@ -13,6 +13,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<List<MediaPlayerSnapshot>> mediaPlayers() =>
     SystemRustLib.instance.api.crateApiMediaPlayers();
 
+Future<Uint8List?> mediaArtwork({required String url}) =>
+    SystemRustLib.instance.api.crateApiMediaArtwork(url: url);
+
 Stream<List<MediaPlayerSnapshot>> subscribeMedia() =>
     SystemRustLib.instance.api.crateApiSubscribeMedia();
 
@@ -328,6 +331,7 @@ class MediaPlayerSnapshot {
   final String artist;
   final String album;
   final String artUrl;
+  final String artworkOwner;
   final String playbackStatus;
   final bool canControl;
   final bool canGoNext;
@@ -345,6 +349,7 @@ class MediaPlayerSnapshot {
     required this.artist,
     required this.album,
     required this.artUrl,
+    required this.artworkOwner,
     required this.playbackStatus,
     required this.canControl,
     required this.canGoNext,
@@ -364,6 +369,7 @@ class MediaPlayerSnapshot {
       artist.hashCode ^
       album.hashCode ^
       artUrl.hashCode ^
+      artworkOwner.hashCode ^
       playbackStatus.hashCode ^
       canControl.hashCode ^
       canGoNext.hashCode ^
@@ -385,6 +391,7 @@ class MediaPlayerSnapshot {
           artist == other.artist &&
           album == other.album &&
           artUrl == other.artUrl &&
+          artworkOwner == other.artworkOwner &&
           playbackStatus == other.playbackStatus &&
           canControl == other.canControl &&
           canGoNext == other.canGoNext &&
@@ -599,6 +606,9 @@ class NotificationSnapshot {
   /// Whether the popup breaks through Do Not Disturb and shows over fullscreen.
   final bool breakthrough;
 
+  /// Whether this authenticated Bar countdown waits for interaction over fullscreen.
+  final bool fullscreenAlarm;
+
   /// Sequence of the most recent heads-up alert, independent of history order.
   final int popupSequence;
   final bool transient;
@@ -625,6 +635,7 @@ class NotificationSnapshot {
     this.progress,
     required this.popup,
     required this.breakthrough,
+    required this.fullscreenAlarm,
     required this.popupSequence,
     required this.transient,
     required this.resident,
@@ -650,6 +661,7 @@ class NotificationSnapshot {
       progress.hashCode ^
       popup.hashCode ^
       breakthrough.hashCode ^
+      fullscreenAlarm.hashCode ^
       popupSequence.hashCode ^
       transient.hashCode ^
       resident.hashCode ^
@@ -677,6 +689,7 @@ class NotificationSnapshot {
           progress == other.progress &&
           popup == other.popup &&
           breakthrough == other.breakthrough &&
+          fullscreenAlarm == other.fullscreenAlarm &&
           popupSequence == other.popupSequence &&
           transient == other.transient &&
           resident == other.resident &&

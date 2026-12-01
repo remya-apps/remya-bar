@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -583565599;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -206043997;
 
 // Section: executor
 
@@ -232,6 +232,42 @@ fn wire__crate__api__media_action_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::media_action(api_bus_name, api_action).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__media_artwork_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "media_artwork",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(crate::api::media_artwork(api_url).await)?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1796,6 +1832,7 @@ impl SseDecode for crate::api::MediaPlayerSnapshot {
         let mut var_artist = <String>::sse_decode(deserializer);
         let mut var_album = <String>::sse_decode(deserializer);
         let mut var_artUrl = <String>::sse_decode(deserializer);
+        let mut var_artworkOwner = <String>::sse_decode(deserializer);
         let mut var_playbackStatus = <String>::sse_decode(deserializer);
         let mut var_canControl = <bool>::sse_decode(deserializer);
         let mut var_canGoNext = <bool>::sse_decode(deserializer);
@@ -1812,6 +1849,7 @@ impl SseDecode for crate::api::MediaPlayerSnapshot {
             artist: var_artist,
             album: var_album,
             art_url: var_artUrl,
+            artwork_owner: var_artworkOwner,
             playback_status: var_playbackStatus,
             can_control: var_canControl,
             can_go_next: var_canGoNext,
@@ -1935,6 +1973,7 @@ impl SseDecode for crate::api::NotificationSnapshot {
         let mut var_progress = <Option<i32>>::sse_decode(deserializer);
         let mut var_popup = <bool>::sse_decode(deserializer);
         let mut var_breakthrough = <bool>::sse_decode(deserializer);
+        let mut var_fullscreenAlarm = <bool>::sse_decode(deserializer);
         let mut var_popupSequence = <u32>::sse_decode(deserializer);
         let mut var_transient = <bool>::sse_decode(deserializer);
         let mut var_resident = <bool>::sse_decode(deserializer);
@@ -1957,6 +1996,7 @@ impl SseDecode for crate::api::NotificationSnapshot {
             progress: var_progress,
             popup: var_popup,
             breakthrough: var_breakthrough,
+            fullscreen_alarm: var_fullscreenAlarm,
             popup_sequence: var_popupSequence,
             transient: var_transient,
             resident: var_resident,
@@ -2109,6 +2149,17 @@ impl SseDecode for Option<crate::api::WeatherSnapshot> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::WeatherSnapshot>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<u8>>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -2473,38 +2524,39 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__codexbar_server_port_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__hardware_snapshot_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__media_action_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__media_players_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__media_seek_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__notification_dismiss_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__notification_invoke_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__notifications_claim_popups_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__notifications_clear_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__notifications_configure_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__notifications_fullscreen_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__notifications_hover_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__notifications_retry_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__resource_details_default_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__stopwatch_action_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__stopwatch_state_default_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__subscribe_time_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__time_action_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__time_add_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__time_pin_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__time_preview_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__time_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__time_undo_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__media_artwork_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__media_players_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__media_seek_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__notification_dismiss_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__notification_invoke_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__notifications_claim_popups_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__notifications_clear_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__notifications_configure_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__notifications_fullscreen_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__notifications_hover_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__notifications_retry_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__resource_details_default_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__stopwatch_action_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__stopwatch_state_default_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__subscribe_time_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__time_action_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__time_add_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__time_pin_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__time_preview_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__time_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__time_undo_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2598,6 +2650,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::MediaPlayerSnapshot {
             self.artist.into_into_dart().into_dart(),
             self.album.into_into_dart().into_dart(),
             self.art_url.into_into_dart().into_dart(),
+            self.artwork_owner.into_into_dart().into_dart(),
             self.playback_status.into_into_dart().into_dart(),
             self.can_control.into_into_dart().into_dart(),
             self.can_go_next.into_into_dart().into_dart(),
@@ -2759,6 +2812,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::NotificationSnapshot {
             self.progress.into_into_dart().into_dart(),
             self.popup.into_into_dart().into_dart(),
             self.breakthrough.into_into_dart().into_dart(),
+            self.fullscreen_alarm.into_into_dart().into_dart(),
             self.popup_sequence.into_into_dart().into_dart(),
             self.transient.into_into_dart().into_dart(),
             self.resident.into_into_dart().into_dart(),
@@ -3425,6 +3479,7 @@ impl SseEncode for crate::api::MediaPlayerSnapshot {
         <String>::sse_encode(self.artist, serializer);
         <String>::sse_encode(self.album, serializer);
         <String>::sse_encode(self.art_url, serializer);
+        <String>::sse_encode(self.artwork_owner, serializer);
         <String>::sse_encode(self.playback_status, serializer);
         <bool>::sse_encode(self.can_control, serializer);
         <bool>::sse_encode(self.can_go_next, serializer);
@@ -3511,6 +3566,7 @@ impl SseEncode for crate::api::NotificationSnapshot {
         <Option<i32>>::sse_encode(self.progress, serializer);
         <bool>::sse_encode(self.popup, serializer);
         <bool>::sse_encode(self.breakthrough, serializer);
+        <bool>::sse_encode(self.fullscreen_alarm, serializer);
         <u32>::sse_encode(self.popup_sequence, serializer);
         <bool>::sse_encode(self.transient, serializer);
         <bool>::sse_encode(self.resident, serializer);
@@ -3645,6 +3701,16 @@ impl SseEncode for Option<crate::api::WeatherSnapshot> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::WeatherSnapshot>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<u8>>::sse_encode(value, serializer);
         }
     }
 }

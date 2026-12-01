@@ -8,6 +8,7 @@ import '../popups/bar_card_surface.dart';
 import '../popups/bar_popup.dart';
 import 'media_artwork.dart';
 import 'media_slider.dart';
+import 'remote_media_artwork.dart';
 
 class MediaPreview extends StatelessWidget {
   const MediaPreview({
@@ -34,14 +35,18 @@ class MediaPreview extends StatelessWidget {
     final player = players.firstOrNull;
     final error = _text(data['error']);
     final output = data['output'];
+    final source = _text(player?['artUrl']);
+    final owner = _text(player?['artworkOwner']);
     return MediaArtwork(
-      url: _text(player?['artUrl']),
+      url: source,
+      owner: owner,
       styleVariant: styleVariant,
-      builder: (context, artwork, _) {
+      builder: (context, artwork, palette) {
         final fallback = Theme.of(context);
+        final coverSeed = palette?.primary ?? seedColor;
         final scheme = BarCardSurface.colors(
           fallback,
-          seedColor,
+          coverSeed,
           styleVariant,
           contrastLevel: BarPopupScope.contrastOf(context),
         );
@@ -63,7 +68,7 @@ class MediaPreview extends StatelessWidget {
         return Theme(
           data: theme,
           child: BarCardSurface(
-            seedColor: seedColor,
+            seedColor: coverSeed,
             pill: pill,
             emergence: emergence,
             styleVariant: styleVariant,
@@ -78,6 +83,9 @@ class MediaPreview extends StatelessWidget {
                   _PlayerHero(
                     player: player,
                     artwork: artwork,
+                    approval: _artworkApproval(
+                      remoteArtworkSource(owner, source),
+                    ),
                     onAction: onAction,
                   ),
                 if (player != null)
@@ -95,6 +103,17 @@ class MediaPreview extends StatelessWidget {
 }
 
 typedef _Action = ValueChanged<Map<String, Object?>>;
+
+Widget? _artworkApproval(RemoteArtworkSource? source) =>
+    remoteMediaArtwork.needsApproval(source)
+    ? Tooltip(
+        message: 'Allow online artwork until this player disconnects',
+        child: TextButton(
+          onPressed: () => remoteMediaArtwork.approve(source),
+          child: const Text('Allow online artwork', textAlign: .center),
+        ),
+      )
+    : null;
 
 List<Map> _players(Object? value) =>
     value is List ? value.whereType<Map>().toList() : const [];
@@ -206,11 +225,13 @@ class _PlayerHero extends StatelessWidget {
   const _PlayerHero({
     required this.player,
     required this.artwork,
+    required this.approval,
     required this.onAction,
   });
 
   final Map player;
   final ImageProvider? artwork;
+  final Widget? approval;
   final _Action onAction;
 
   @override
@@ -227,7 +248,7 @@ class _PlayerHero extends StatelessWidget {
           crossAxisAlignment: .stretch,
           spacing: 16,
           children: [
-            _Track(player: player, artwork: artwork),
+            _Track(player: player, artwork: artwork, approval: approval),
             _PlaybackProgress(player: player, onAction: onAction),
             Row(
               mainAxisAlignment: .center,
@@ -298,10 +319,15 @@ class _PlayerHero extends StatelessWidget {
 }
 
 class _Track extends StatelessWidget {
-  const _Track({required this.player, required this.artwork});
+  const _Track({
+    required this.player,
+    required this.artwork,
+    required this.approval,
+  });
 
   final Map player;
   final ImageProvider? artwork;
+  final Widget? approval;
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +346,7 @@ class _Track extends StatelessWidget {
     final cover = SizedBox.square(
       dimension: 104,
       child: artwork == null
-          ? fallback
+          ? approval ?? fallback
           : ClipRRect(
               borderRadius: .circular(16),
               child: Image(

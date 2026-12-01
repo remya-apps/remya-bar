@@ -116,7 +116,7 @@ def main():
     if len(outputs) != 3:
         parser.error("Run with three displays enabled")
     hashes = bundle_hashes(bundle)
-    with tempfile.TemporaryFile() as log, isolated_bar(bundle, log) as (bar, env):
+    with tempfile.TemporaryFile() as log, isolated_bar(bundle, log, notification_preferences=True) as (bar, env):
         database = Path(env["XDG_STATE_HOME"]) / "remya/bar/notifications.sqlite3"
         with closing(dbus.bus.BusConnection(env["DBUS_SESSION_BUS_ADDRESS"], mainloop=DBusGMainLoop())) as bus:
             result = burst(bar, bus, database, outputs, hashes, options)

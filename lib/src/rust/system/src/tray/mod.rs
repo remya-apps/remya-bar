@@ -16,6 +16,7 @@ pub(crate) use menu::{menu, menu_action};
 
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 const WATCHER_PATH: &str = "/StatusNotifierWatcher";
+const MAX_TRAY_ITEMS: usize = 128;
 const ITEM: &str = "org.kde.StatusNotifierItem";
 const ITEM_SIGNALS: &[&str] = &[
     "NewTitle",
@@ -30,7 +31,6 @@ type Properties = HashMap<String, OwnedValue>;
 
 struct Host {
     connection: zbus::Connection,
-    watcher: Watcher,
     registered_with: tokio::sync::Mutex<Option<String>>,
 }
 
@@ -41,15 +41,11 @@ async fn host() -> Result<&'static Host, String> {
             let connection = zbus::Connection::session()
                 .await
                 .map_err(|e| e.to_string())?;
-            let watcher = Watcher::default();
-            connection
-                .object_server()
-                .at(WATCHER_PATH, watcher.clone())
+            Watcher::serve(&connection)
                 .await
                 .map_err(|e| e.to_string())?;
             Ok(Host {
                 connection,
-                watcher,
                 registered_with: Default::default(),
             })
         })
@@ -466,14 +462,6 @@ async fn read_entries(
                 Ok(Ok(entry)) => ReadOutcome::Loaded(id, Box::new(entry)),
                 _ => {
                     if dbus.name_has_owner(name).await == Ok(false) {
-                        if host.watcher.items.lock().await.remove(&id)
-                            && let Ok(emitter) = zbus::object_server::SignalEmitter::new(
-                                &host.connection,
-                                WATCHER_PATH,
-                            )
-                        {
-                            let _ = Watcher::status_notifier_item_unregistered(&emitter, &id).await;
-                        }
                         ReadOutcome::Removed(id)
                     } else {
                         ReadOutcome::Failed(id)
@@ -497,7 +485,7 @@ async fn bounded_registered_ids(host: &Host) -> Result<BTreeSet<String>, String>
         .into_iter()
         .collect::<BTreeSet<_>>()
         .into_iter()
-        .take(128)
+        .take(MAX_TRAY_ITEMS)
         .collect())
 }
 

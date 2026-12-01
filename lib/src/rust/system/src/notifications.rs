@@ -3,18 +3,19 @@ mod delivery;
 mod history;
 mod payload;
 pub(crate) mod send;
+mod server;
 
 use crate::api::{NotificationCenter, NotificationPreferences, NotificationSnapshot};
 use crate::frb_generated::StreamSink;
 use chrono::{Local, NaiveDateTime};
-use delivery::{bypasses, next_schedule_boundary, play_sound, scheduled};
+use delivery::{bypasses, next_schedule_boundary, scheduled};
 use history::History;
-use payload::{hint_bool, hint_byte, hint_int, hint_string, image_data, parse_actions, parse_body};
-use std::collections::{HashMap, HashSet};
+use server::{BoundedServer, Server, closed, notification_emitter};
+use std::collections::HashSet;
 use std::sync::OnceLock;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Notify, watch};
-use zbus::zvariant::OwnedValue;
+use zbus::names::{OwnedUniqueName, UniqueName};
 
 const NAME: &str = "org.freedesktop.Notifications";
 const PATH: &str = "/org/freedesktop/Notifications";
@@ -27,6 +28,7 @@ const CLOSED: u32 = 3;
 
 struct Entry {
     snapshot: NotificationSnapshot,
+    owner: Option<OwnedUniqueName>,
     order: i64,
     timeout: Option<Duration>,
     deadline: Option<Instant>,
@@ -34,11 +36,23 @@ struct Entry {
 }
 
 impl Entry {
+    fn recipient(&self) -> Recipient {
+        Recipient {
+            id: self.snapshot.id,
+            owner: self.owner.clone(),
+        }
+    }
+
     fn hide_popup(&mut self) {
         self.snapshot.popup = false;
         self.deadline = None;
         self.remaining = None;
     }
+}
+
+struct Recipient {
+    id: u32,
+    owner: Option<OwnedUniqueName>,
 }
 
 struct Daemon {
@@ -120,7 +134,8 @@ impl Daemon {
         let entry = &mut self.entries[index];
         let critical = entry.snapshot.urgency == 2;
         entry.snapshot.breakthrough = bypasses(&self.preferences, &entry.snapshot);
-        entry.snapshot.popup = (alert || entry.snapshot.popup)
+        entry.snapshot.popup = self.preferences_loaded
+            && (alert || entry.snapshot.popup)
             && entry.snapshot.urgency != 0
             && (self.quiet.is_none() || entry.snapshot.breakthrough);
         if entry.snapshot.popup && alert {
@@ -148,13 +163,10 @@ impl Daemon {
         &mut self,
         mut snapshot: NotificationSnapshot,
         replaces_id: u32,
+        sender: &UniqueName<'_>,
         timeout: Option<Duration>,
     ) -> (usize, bool) {
-        if let Some(index) = self
-            .entries
-            .iter()
-            .position(|entry| replaces_id != 0 && entry.snapshot.id == replaces_id)
-        {
+        if let Some(index) = self.owned_index(replaces_id, sender) {
             let entry = &mut self.entries[index];
             let alert = entry.snapshot.summary != snapshot.summary;
             snapshot.id = replaces_id;
@@ -171,6 +183,7 @@ impl Daemon {
             0,
             Entry {
                 snapshot,
+                owner: Some(sender.to_owned().into()),
                 order: self
                     .entries
                     .first()
@@ -184,18 +197,24 @@ impl Daemon {
         (0, true)
     }
 
-    fn remove(&mut self, id: u32) -> bool {
-        let before = self.entries.len();
-        self.entries.retain(|entry| entry.snapshot.id != id);
-        self.entries.len() != before
+    fn owned_index(&self, id: u32, sender: &UniqueName<'_>) -> Option<usize> {
+        self.entries
+            .iter()
+            .position(|entry| entry.snapshot.id == id && entry.owner.as_deref() == Some(sender))
     }
 
-    fn apply_action(&mut self, id: u32, action: &str) -> Result<bool, String> {
-        let entry = self
+    fn close_owned(&mut self, id: u32, sender: &UniqueName<'_>) -> Option<Recipient> {
+        let index = self.owned_index(id, sender)?;
+        Some(self.entries.remove(index).recipient())
+    }
+
+    fn apply_action(&mut self, id: u32, action: &str) -> Result<(Recipient, bool), String> {
+        let index = self
             .entries
-            .iter_mut()
-            .find(|entry| entry.snapshot.id == id)
+            .iter()
+            .position(|entry| entry.snapshot.id == id)
             .ok_or("Notification is gone")?;
+        let entry = &mut self.entries[index];
         let known = if action == "default" {
             entry.snapshot.default_action
         } else {
@@ -204,13 +223,14 @@ impl Daemon {
         if !known {
             return Err("Unknown notification action".into());
         }
+        let recipient = entry.recipient();
         if entry.snapshot.resident {
             entry.hide_popup();
-            return Ok(false);
+            return Ok((recipient, false));
         }
-        self.remove(id);
+        self.entries.remove(index);
         self.save_history(None, &[id]);
-        Ok(true)
+        Ok((recipient, true))
     }
 
     fn save_history(&mut self, changed: Option<u32>, removed: &[u32]) {
@@ -222,18 +242,18 @@ impl Daemon {
     }
 
     /// Ends due popups. Transient notifications leave with them.
-    fn expire(&mut self, now: Instant) -> Vec<u32> {
+    fn expire(&mut self, now: Instant) -> Vec<Recipient> {
         let mut closed = Vec::new();
-        for entry in &mut self.entries {
+        self.entries.retain_mut(|entry| {
             if entry.deadline.is_some_and(|deadline| deadline <= now) {
                 entry.hide_popup();
                 if entry.snapshot.transient {
-                    closed.push(entry.snapshot.id);
+                    closed.push(entry.recipient());
+                    return false;
                 }
             }
-        }
-        self.entries
-            .retain(|entry| !closed.contains(&entry.snapshot.id));
+            true
+        });
         closed
     }
 
@@ -265,7 +285,7 @@ impl Daemon {
 
     /// Recomputes Do Not Disturb and hides popups it now silences. Returns
     /// transient notifications that leave with their popup.
-    fn refresh_quiet(&mut self, now: NaiveDateTime) -> Vec<u32> {
+    fn refresh_quiet(&mut self, now: NaiveDateTime) -> Vec<Recipient> {
         let preferences = &self.preferences;
         let quiet = if preferences.do_not_disturb {
             Some("manual")
@@ -279,21 +299,37 @@ impl Daemon {
         let started = quiet.is_some() && self.quiet.is_none();
         self.quiet = quiet;
         let mut closed = Vec::new();
-        for entry in &mut self.entries {
+        self.entries.retain_mut(|entry| {
             entry.snapshot.breakthrough = bypasses(preferences, &entry.snapshot);
             if started && entry.snapshot.popup && !entry.snapshot.breakthrough {
                 entry.hide_popup();
                 if entry.snapshot.transient {
-                    closed.push(entry.snapshot.id);
+                    closed.push(entry.recipient());
+                    return false;
+                }
+            }
+            true
+        });
+        closed
+    }
+
+    fn apply_preferences(
+        &mut self,
+        preferences: NotificationPreferences,
+        now: NaiveDateTime,
+    ) -> Vec<Recipient> {
+        let first = !self.preferences_loaded;
+        self.preferences = preferences;
+        self.preferences_loaded = true;
+        let ended = self.refresh_quiet(now);
+        if first {
+            for index in (0..self.entries.len()).rev() {
+                if self.entries[index].snapshot.fullscreen_alarm {
+                    self.update_popup(index, true);
                 }
             }
         }
-        if closed.is_empty() {
-            return closed;
-        }
-        self.entries
-            .retain(|entry| !closed.contains(&entry.snapshot.id));
-        closed
+        ended
     }
 
     fn claim(&mut self, output: String) -> bool {
@@ -336,177 +372,6 @@ fn publish(daemon: &mut Daemon) {
     timers().notify_one();
 }
 
-async fn emit(connection: &Option<zbus::Connection>, member: &str, body: (u32, Option<&str>, u32)) {
-    let Some(connection) = connection else { return };
-    let result = match body {
-        (id, Some(action), _) => {
-            connection
-                .emit_signal(None::<&str>, PATH, NAME, member, &(id, action))
-                .await
-        }
-        (id, None, reason) => {
-            connection
-                .emit_signal(None::<&str>, PATH, NAME, member, &(id, reason))
-                .await
-        }
-    };
-    if let Err(error) = result {
-        eprintln!("Notification signal {member}: {error}");
-    }
-}
-
-async fn closed(connection: Option<zbus::Connection>, ids: Vec<u32>, reason: u32) {
-    for id in ids {
-        emit(&connection, "NotificationClosed", (id, None, reason)).await;
-    }
-}
-
-struct Server {
-    ready: watch::Receiver<bool>,
-}
-
-impl Server {
-    async fn wait_until_ready(&self) -> zbus::fdo::Result<()> {
-        self.ready
-            .clone()
-            .wait_for(|ready| *ready)
-            .await
-            .map(|_| ())
-            .map_err(|_| zbus::fdo::Error::Failed("Notification service startup failed".into()))
-    }
-}
-
-#[zbus::interface(name = "org.freedesktop.Notifications")]
-impl Server {
-    #[allow(clippy::too_many_arguments)]
-    async fn notify(
-        &self,
-        app_name: String,
-        replaces_id: u32,
-        app_icon: String,
-        summary: String,
-        body: String,
-        actions: Vec<String>,
-        hints: HashMap<String, OwnedValue>,
-        expire_timeout: i32,
-    ) -> zbus::fdo::Result<u32> {
-        self.wait_until_ready().await?;
-        let mut daemon = daemon().lock().await;
-        let urgency = hint_byte(&hints, "urgency")
-            .filter(|value| *value <= 2)
-            .unwrap_or(1);
-        let (image_argb, image_width, image_height) = ["image-data", "image_data", "icon_data"]
-            .iter()
-            .find_map(|key| hints.get(*key).and_then(image_data))
-            .unwrap_or_default();
-        let (actions, default_action) = parse_actions(actions);
-        let snapshot = NotificationSnapshot {
-            id: 0,
-            app_name,
-            app_icon,
-            desktop_entry: hint_string(&hints, "desktop-entry").unwrap_or_default(),
-            summary,
-            body: parse_body(&body),
-            actions,
-            default_action,
-            urgency,
-            received_unix_ms: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |time| time.as_millis() as i64),
-            image_argb,
-            image_width,
-            image_height,
-            image_path: ["image-path", "image_path"]
-                .iter()
-                .find_map(|key| hint_string(&hints, key))
-                .unwrap_or_default(),
-            progress: hint_int(&hints, "value").map(|value| value.clamp(0, 100)),
-            popup: false,
-            breakthrough: false,
-            popup_sequence: 0,
-            transient: hint_bool(&hints, "transient"),
-            resident: hint_bool(&hints, "resident"),
-            category: hint_string(&hints, "category").unwrap_or_default(),
-        };
-        let mut dropped = daemon.refresh_quiet(Local::now().naive_local());
-        let timeout = daemon.timeout(expire_timeout);
-        let (index, is_new) = daemon.receive(snapshot, replaces_id, timeout);
-        let id = daemon.entries[index].snapshot.id;
-        // Updates such as progress stay silent.
-        if is_new
-            && daemon.entries[index].snapshot.popup
-            && daemon.preferences.sounds
-            && !hint_bool(&hints, "suppress-sound")
-        {
-            play_sound(
-                hint_string(&hints, "sound-file"),
-                hint_string(&hints, "sound-name"),
-            );
-        }
-        // A transient notification that cannot pop up has nowhere to appear.
-        if daemon.entries[index].snapshot.transient && !daemon.entries[index].snapshot.popup {
-            dropped.push(id);
-        }
-        while daemon.entries.len() > HISTORY_LIMIT {
-            dropped.push(daemon.entries.pop().unwrap().snapshot.id);
-        }
-        daemon
-            .entries
-            .retain(|entry| !dropped.contains(&entry.snapshot.id));
-        daemon.save_history(Some(id), &dropped);
-        publish(&mut daemon);
-        let connection = daemon.connection.clone();
-        drop(daemon);
-        if !dropped.is_empty() {
-            tokio::spawn(closed(connection, dropped, EXPIRED));
-        }
-        Ok(id)
-    }
-
-    async fn close_notification(&self, id: u32) -> zbus::fdo::Result<()> {
-        self.wait_until_ready().await?;
-        let mut daemon = daemon().lock().await;
-        if daemon.remove(id) {
-            daemon.save_history(None, &[id]);
-            publish(&mut daemon);
-            let connection = daemon.connection.clone();
-            drop(daemon);
-            tokio::spawn(closed(connection, vec![id], CLOSED));
-        }
-        Ok(())
-    }
-
-    fn get_capabilities(&self) -> Vec<&'static str> {
-        vec![
-            "actions",
-            "sound",
-            "body",
-            "body-markup",
-            "body-hyperlinks",
-            "icon-static",
-            "persistence",
-        ]
-    }
-
-    fn get_server_information(&self) -> (&'static str, &'static str, &'static str, &'static str) {
-        ("Remy'a Bar", "Remy'a", env!("CARGO_PKG_VERSION"), "1.2")
-    }
-
-    #[zbus(signal)]
-    async fn notification_closed(
-        emitter: &zbus::object_server::SignalEmitter<'_>,
-        id: u32,
-        reason: u32,
-    ) -> zbus::Result<()>;
-
-    #[zbus(signal)]
-    async fn action_invoked(
-        emitter: &zbus::object_server::SignalEmitter<'_>,
-        id: u32,
-        action_key: &str,
-    ) -> zbus::Result<()>;
-}
-
 /// Starts the D-Bus server and timer once for the process.
 fn ensure_started() {
     static STARTED: OnceLock<()> = OnceLock::new();
@@ -539,7 +404,8 @@ async fn start_server(claim: impl AsyncFnOnce(Server) -> Result<zbus::Connection
         .unwrap_or_else(|_| Err("Notification D-Bus ownership timed out".into()));
     match result {
         Ok(connection) => {
-            let history = tokio::task::spawn_blocking(history::open).await;
+            let guid = connection.server_guid().to_string();
+            let history = tokio::task::spawn_blocking(move || history::open(&guid)).await;
             let mut daemon = daemon().lock().await;
             match history {
                 Ok(Ok((history, entries, next_id))) => {
@@ -575,7 +441,7 @@ async fn own_name(server: Server) -> Result<zbus::Connection, String> {
         .map_err(|e| e.to_string())?;
     connection
         .object_server()
-        .at(PATH, server)
+        .at(PATH, BoundedServer(server))
         .await
         .map_err(|e| e.to_string())?;
     let reply = connection
@@ -663,9 +529,7 @@ pub(crate) async fn subscribe(sink: StreamSink<NotificationCenter>) {
 
 pub(crate) async fn configure(preferences: NotificationPreferences) {
     let mut daemon = daemon().lock().await;
-    daemon.preferences = preferences;
-    daemon.preferences_loaded = true;
-    let ended = daemon.refresh_quiet(Local::now().naive_local());
+    let ended = daemon.apply_preferences(preferences, Local::now().naive_local());
     publish(&mut daemon);
     timers().notify_one();
     let connection = daemon.connection.clone();
@@ -726,7 +590,8 @@ async fn dismiss_matching(
             Ok(())
         };
     }
-    daemon.save_history(None, &removed);
+    let removed_ids = removed.iter().map(|item| item.id).collect::<Vec<_>>();
+    daemon.save_history(None, &removed_ids);
     publish(&mut daemon);
     let connection = daemon.connection.clone();
     drop(daemon);
@@ -740,7 +605,7 @@ fn remove_matching(
     urgency: Option<u8>,
     group: Option<&str>,
     clear_critical: bool,
-) -> Vec<u32> {
+) -> Vec<Recipient> {
     let mut removed = Vec::new();
     entries.retain(|entry| {
         let item = &entry.snapshot;
@@ -762,7 +627,7 @@ fn remove_matching(
             }
         };
         if matches {
-            removed.push(item.id);
+            removed.push(entry.recipient());
         }
         !matches
     });
@@ -772,13 +637,17 @@ fn remove_matching(
 /// Invokes an action; non-resident notifications close afterwards.
 pub(crate) async fn invoke(id: u32, action: &str) -> Result<(), String> {
     let mut daemon = daemon().lock().await;
-    let dismissed = daemon.apply_action(id, action)?;
+    let (recipient, dismissed) = daemon.apply_action(id, action)?;
     publish(&mut daemon);
     let connection = daemon.connection.clone();
     drop(daemon);
-    emit(&connection, "ActionInvoked", (id, Some(action), 0)).await;
+    if let Some(emitter) = notification_emitter(connection.as_ref(), &recipient)
+        && let Err(error) = Server::action_invoked(&emitter, id, action).await
+    {
+        eprintln!("Notification signal ActionInvoked: {error}");
+    }
     if dismissed {
-        closed(connection, vec![id], DISMISSED).await;
+        closed(connection, vec![recipient], DISMISSED).await;
     }
     Ok(())
 }

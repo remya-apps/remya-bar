@@ -219,6 +219,9 @@ abstract class SystemRustLibApiImplPlatform
   WeatherSnapshot? dco_decode_opt_box_autoadd_weather_snapshot(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   ResourceDetails dco_decode_resource_details(dynamic raw);
 
   @protected
@@ -519,6 +522,9 @@ abstract class SystemRustLibApiImplPlatform
   WeatherSnapshot? sse_decode_opt_box_autoadd_weather_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   ResourceDetails sse_decode_resource_details(SseDeserializer deserializer);
@@ -886,6 +892,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_weather_snapshot(
     WeatherSnapshot? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
     SseSerializer serializer,
   );
 

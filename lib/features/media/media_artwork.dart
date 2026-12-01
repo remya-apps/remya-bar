@@ -3,15 +3,19 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'remote_media_artwork.dart';
+
 class MediaArtwork extends StatefulWidget {
   const MediaArtwork({
     super.key,
     required this.url,
+    required this.owner,
     required this.styleVariant,
     required this.builder,
   });
 
   final String url;
+  final String owner;
   final DynamicSchemeVariant styleVariant;
   final Widget Function(BuildContext, ImageProvider?, ColorScheme?) builder;
 
@@ -21,11 +25,24 @@ class MediaArtwork extends StatefulWidget {
 
 class _MediaArtworkState extends State<MediaArtwork> {
   String? _url;
+  ImageProvider? _local;
   Brightness? _brightness;
   DynamicSchemeVariant? _variant;
   ImageProvider? _artwork;
   ColorScheme? _scheme;
   int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    remoteMediaArtwork.addListener(_artworkChanged);
+  }
+
+  @override
+  void dispose() {
+    remoteMediaArtwork.removeListener(_artworkChanged);
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -39,25 +56,36 @@ class _MediaArtworkState extends State<MediaArtwork> {
     _resolveArtwork();
   }
 
+  void _artworkChanged() {
+    if (remoteArtworkSource(widget.owner, widget.url) != null) {
+      setState(_resolveArtwork);
+    }
+  }
+
   void _resolveArtwork() {
     final url = widget.url;
+    if (_url != url) {
+      _url = url;
+      _local = _localArtwork(url);
+    }
     final brightness = Theme.of(context).brightness;
-    if (_url == url &&
+    final image =
+        _local ??
+        remoteMediaArtwork.image(remoteArtworkSource(widget.owner, url));
+    if (_artwork == image &&
         _brightness == brightness &&
         _variant == widget.styleVariant) {
       return;
     }
     _variant = widget.styleVariant;
-    _url = url;
     _brightness = brightness;
     _scheme = null;
-    _artwork = _artworkImage(url);
+    _artwork = image;
     final generation = ++_generation;
-    final artwork = _artwork;
-    if (artwork == null) return;
+    if (image == null) return;
     unawaited(
       ColorScheme.fromImageProvider(
-            provider: artwork,
+            provider: image,
             brightness: brightness,
             dynamicSchemeVariant: widget.styleVariant,
           )
@@ -80,7 +108,7 @@ class _MediaArtworkState extends State<MediaArtwork> {
       widget.builder(context, _artwork, _scheme);
 }
 
-ImageProvider? _artworkImage(String source) {
+ImageProvider? _localArtwork(String source) {
   if (source.isEmpty) return null;
   final uri = Uri.tryParse(source);
   if (uri == null || uri.userInfo.isNotEmpty) return null;
@@ -95,9 +123,6 @@ ImageProvider? _artworkImage(String source) {
     } on ArgumentError {
       return null;
     }
-  } else if ((uri.scheme == 'http' || uri.scheme == 'https') &&
-      uri.host.isNotEmpty) {
-    image = NetworkImage(uri.removeFragment().toString());
   } else {
     return null;
   }

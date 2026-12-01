@@ -34,6 +34,7 @@ class BarMedia extends StatelessWidget {
     final toggle = onAction;
     return MediaArtwork(
       url: player.artUrl,
+      owner: player.artworkOwner,
       styleVariant: BarPopupScope.themeOf(context).styleVariant,
       builder: (_, _, scheme) => _MediaPill(
         card: BarPillCard(

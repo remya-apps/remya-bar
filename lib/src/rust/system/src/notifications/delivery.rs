@@ -2,7 +2,13 @@
 
 use super::{NotificationPreferences, NotificationSnapshot};
 use chrono::{Datelike, NaiveDateTime, Timelike};
+use std::io;
 use std::time::Duration;
+use tokio::process::{Child, Command};
+use tokio::sync::Semaphore;
+
+const SOUND_DEADLINE: Duration = Duration::from_secs(10);
+static SOUND_PLAYBACK: Semaphore = Semaphore::const_new(2);
 
 /// Critical, call and priority app notifications break through Do Not Disturb.
 pub(super) fn bypasses(
@@ -80,19 +86,58 @@ pub(super) fn next_schedule_boundary(
 
 /// Plays the requested sound or the theme's message sound through libcanberra.
 pub(super) fn play_sound(file: Option<String>, name: Option<String>) {
-    let mut command = tokio::process::Command::new("canberra-gtk-play");
-    match (file, name) {
-        (Some(file), _) => command.args(["-f", &file]),
-        (None, Some(name)) => command.args(["-i", &name]),
-        (None, None) => command.args(["-i", "message-new-instant"]),
+    let Ok(permit) = SOUND_PLAYBACK.try_acquire() else {
+        return;
     };
-    command.arg("-d").arg("Notification");
-    match command.kill_on_drop(false).spawn() {
-        Ok(mut child) => {
-            tokio::spawn(async move {
-                let _ = child.wait().await;
-            });
+    tokio::spawn(async move {
+        let _permit = permit;
+        let mut command = Command::new("canberra-gtk-play");
+        match (file, name) {
+            (Some(file), _) => command.args(["-f", &file]),
+            (None, Some(name)) => command.args(["-i", &name]),
+            (None, None) => command.args(["-i", "message-new-instant"]),
+        };
+        command.args(["-d", "Notification"]).kill_on_drop(true);
+        let result = match command.spawn() {
+            Ok(mut child) => wait_for_sound(&mut child, SOUND_DEADLINE).await,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = result {
+            eprintln!("Notification sound: {error}");
         }
-        Err(error) => eprintln!("Notification sound: {error}"),
+    });
+}
+
+async fn wait_for_sound(child: &mut Child, deadline: Duration) -> io::Result<()> {
+    if let Ok(result) = tokio::time::timeout(deadline, child.wait()).await {
+        return result.map(|_| ());
+    }
+    child.kill().await?;
+    Err(io::Error::new(
+        io::ErrorKind::TimedOut,
+        "playback timed out",
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timed_out_sound_is_killed_and_reaped() {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let mut child = Command::new("/bin/sleep")
+                    .arg("60")
+                    .kill_on_drop(true)
+                    .spawn()
+                    .unwrap();
+                let result = wait_for_sound(&mut child, Duration::ZERO).await;
+                assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+                assert!(child.id().is_none());
+            });
     }
 }

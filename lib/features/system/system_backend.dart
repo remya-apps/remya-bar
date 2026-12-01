@@ -10,6 +10,7 @@ import 'package:remya_bar/features/settings/bar_preferences.dart';
 import '../../widgets/status_icons.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../src/rust/system_bridge/frb_generated.dart';
+import '../media/remote_media_artwork.dart';
 
 export '../../src/rust/system_bridge/api.dart';
 
@@ -419,6 +420,7 @@ class SystemBackend extends ChangeNotifier {
 
   void _mediaFailure(Object error) {
     if (_disposed) return;
+    remoteMediaArtwork.synchronize(null, const {});
     debugPrint('Media status: $error');
     if (mediaError != null) return;
     mediaError = 'Media status unavailable';
@@ -427,6 +429,7 @@ class SystemBackend extends ChangeNotifier {
 
   void _retryMedia() {
     if (_disposed || _mediaRetry != null) return;
+    remoteMediaArtwork.synchronize(null, const {});
     _mediaSubscription = null;
     _mediaRetry = Timer(const Duration(seconds: 1), () {
       _mediaRetry = null;
@@ -461,7 +464,16 @@ class SystemBackend extends ChangeNotifier {
     final changed =
         !listEquals(players, effective) || clearError && mediaError != null;
     players = effective;
-    if (clearError) mediaError = null;
+    if (clearError) {
+      mediaError = null;
+      final selected = next.firstOrNull;
+      remoteMediaArtwork.synchronize(
+        selected == null
+            ? null
+            : remoteArtworkSource(selected.artworkOwner, selected.artUrl),
+        {for (final player in next) player.artworkOwner},
+      );
+    }
     if (wasEmpty && players.isNotEmpty) unawaited(_refreshSound());
     _playbackExpiry?.cancel();
     if (_pendingPlayback.isNotEmpty) {
@@ -622,6 +634,7 @@ class SystemBackend extends ChangeNotifier {
     _timer?.cancel();
     _resourcePillTimer?.cancel();
     _mediaRetry?.cancel();
+    remoteMediaArtwork.synchronize(null, const {});
     _playbackExpiry?.cancel();
     unawaited(_mediaSubscription?.cancel());
     unawaited(_settingsChanges?.cancel());
@@ -643,6 +656,7 @@ api.MediaPlayerSnapshot _withPlayback(
   artist: player.artist,
   album: player.album,
   artUrl: player.artUrl,
+  artworkOwner: player.artworkOwner,
   playbackStatus: status,
   canControl: player.canControl,
   canGoNext: player.canGoNext,

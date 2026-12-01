@@ -105,6 +105,7 @@ pub struct MediaPlayerSnapshot {
     pub artist: String,
     pub album: String,
     pub art_url: String,
+    pub artwork_owner: String,
     pub playback_status: String,
     pub can_control: bool,
     pub can_go_next: bool,
@@ -118,6 +119,10 @@ pub struct MediaPlayerSnapshot {
 
 pub async fn media_players() -> Result<Vec<MediaPlayerSnapshot>, String> {
     crate::media::players().await
+}
+
+pub async fn media_artwork(url: String) -> Option<Vec<u8>> {
+    crate::media_artwork::fetch(&url).await
 }
 
 pub async fn subscribe_media(sink: crate::frb_generated::StreamSink<Vec<MediaPlayerSnapshot>>) {
@@ -366,6 +371,9 @@ pub struct NotificationSnapshot {
     /// Whether the popup breaks through Do Not Disturb and shows over fullscreen.
     #[serde(skip)]
     pub breakthrough: bool,
+    /// Whether this authenticated Bar countdown waits for interaction over fullscreen.
+    #[serde(skip)]
+    pub fullscreen_alarm: bool,
     /// Sequence of the most recent heads-up alert, independent of history order.
     #[serde(skip)]
     pub popup_sequence: u32,

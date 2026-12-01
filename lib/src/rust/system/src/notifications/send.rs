@@ -7,11 +7,14 @@ use std::sync::OnceLock;
 use std::time::Duration;
 use tokio::sync::{Mutex, OnceCell, broadcast};
 use tokio::time::{sleep, timeout};
+use zbus::names::UniqueName;
 use zbus::zvariant::Value;
-use zbus::{Connection, MatchRule, MessageStream};
+use zbus::{Connection, OwnedGuid, Proxy};
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 const DESKTOP_ENTRY: &str = "top.remya.bar";
+pub(super) const ALARM_HINT: &str = "x-remya-fullscreen-alarm";
+static CONNECTION: Mutex<OnceCell<Connection>> = Mutex::const_new(OnceCell::const_new());
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Message {
@@ -22,6 +25,7 @@ pub(crate) struct Message {
     pub sound_name: Option<String>,
     pub suppress_sound: bool,
     pub transient: bool,
+    pub fullscreen_alarm: bool,
     pub replaces: u32,
     pub timeout_ms: i32,
 }
@@ -33,12 +37,31 @@ pub(crate) enum Event {
 }
 
 async fn connection() -> zbus::Result<Connection> {
-    static CONNECTION: Mutex<OnceCell<Connection>> = Mutex::const_new(OnceCell::const_new());
     let mut cached = CONNECTION.lock().await;
     if cached.get().is_some_and(Connection::is_closed) {
         cached.take();
     }
     cached.get_or_try_init(Connection::session).await.cloned()
+}
+
+pub(super) async fn is_sender(server_guid: &OwnedGuid, sender: &UniqueName<'_>) -> bool {
+    CONNECTION
+        .lock()
+        .await
+        .get()
+        .is_some_and(|client| matches_client(client, server_guid, sender))
+}
+
+pub(super) fn matches_client(
+    client: &Connection,
+    server_guid: &OwnedGuid,
+    sender: &UniqueName<'_>,
+) -> bool {
+    !client.is_closed()
+        && client.server_guid() == server_guid
+        && client
+            .unique_name()
+            .is_some_and(|name| name.inner() == sender)
 }
 
 pub(crate) async fn send(message: Message) -> Result<u32, String> {
@@ -55,6 +78,9 @@ pub(crate) async fn send(message: Message) -> Result<u32, String> {
         }
         if message.transient {
             hints.insert("transient", Value::from(true));
+        }
+        if message.fullscreen_alarm {
+            hints.insert(ALARM_HINT, Value::from(true));
         }
         let actions: Vec<_> = message
             .actions
@@ -109,22 +135,16 @@ pub(crate) fn events() -> broadcast::Receiver<Event> {
 }
 
 async fn watch(sender: broadcast::Sender<Event>) {
-    let rule = MatchRule::builder()
-        .msg_type(zbus::message::Type::Signal)
-        .sender(NAME)
-        .unwrap()
-        .path(PATH)
-        .unwrap()
-        .interface(NAME)
-        .unwrap()
-        .build();
     loop {
         let stream = timeout(TIMEOUT, async {
-            MessageStream::for_match_rule(rule.clone(), &connection().await?, Some(64)).await
+            Proxy::new(&connection().await?, NAME, PATH, NAME)
+                .await?
+                .receive_all_signals()
+                .await
         })
         .await;
         if let Ok(Ok(mut stream)) = stream {
-            while let Some(Ok(message)) = stream.next().await {
+            while let Some(message) = stream.next().await {
                 let body = message.body();
                 let event = match message.header().member().map(|member| member.as_str()) {
                     Some("ActionInvoked") => body

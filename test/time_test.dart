@@ -203,6 +203,7 @@ void main() {
       int id, {
       bool breakthrough = true,
       String desktopEntry = '',
+      bool fullscreenAlarm = false,
       int sequence = 1,
     }) => api.NotificationSnapshot(
       id: id,
@@ -221,6 +222,7 @@ void main() {
       imagePath: '',
       popup: true,
       breakthrough: breakthrough,
+      fullscreenAlarm: fullscreenAlarm,
       popupSequence: sequence,
       transient: false,
       resident: false,
@@ -241,8 +243,11 @@ void main() {
     // A repeated alert shows again; an alarm outranks it and waits.
     final repeated = item(2, sequence: 6);
     expect(ids([repeated], 12), [2]);
-    final alarm = item(3, desktopEntry: 'top.remya.bar');
-    expect(ids([repeated, alarm], 13), [3]);
-    expect(ids([alarm], 600), [3]);
+    final appAlert = item(4, desktopEntry: 'top.remya.bar', sequence: 7);
+    expect(ids([repeated, appAlert], 13), [4]);
+    final alarm = item(3, fullscreenAlarm: true);
+    expect(ids([appAlert, alarm], 14), [3]);
+    expect(ids([appAlert, alarm], 600), [3]);
+    expect(ids([appAlert], 600), isEmpty);
   });
 }

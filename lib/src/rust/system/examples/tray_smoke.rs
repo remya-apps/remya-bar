@@ -1,10 +1,12 @@
 //! Run under `dbus-run-session -- cargo run -p remya_bar_system --example tray_smoke`.
+use flutter_rust_bridge::for_generated::futures::StreamExt;
 use remya_bar_system::api::{tray_action, tray_items, tray_menu, tray_menu_action};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicI32, Ordering},
 };
+use std::time::Duration;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
 struct Item(Arc<AtomicI32>);
@@ -88,6 +90,7 @@ impl Menu {
     }
 }
 fn main() {
+    const CLIENT_NAME: &str = "org.example.RemyaTraySmoke";
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -96,6 +99,8 @@ fn main() {
             assert!(tray_items().await.unwrap().is_empty());
             let count = Arc::new(AtomicI32::new(0));
             let connection = zbus::connection::Builder::session()
+                .unwrap()
+                .name(CLIENT_NAME)
                 .unwrap()
                 .serve_at("/StatusNotifierItem", Item(count.clone()))
                 .unwrap()
@@ -113,10 +118,10 @@ fn main() {
             .await
             .unwrap();
             watcher
-                .call::<_, _, ()>("RegisterStatusNotifierItem", &("/StatusNotifierItem",))
+                .call::<_, _, ()>("RegisterStatusNotifierItem", &(CLIENT_NAME,))
                 .await
                 .unwrap();
-            tokio::time::sleep(std::time::Duration::from_millis(800)).await;
+            tokio::time::sleep(Duration::from_millis(800)).await;
             let items = tray_items().await.unwrap();
             assert_eq!(items.len(), 1);
             let item = &items[0];
@@ -142,9 +147,43 @@ fn main() {
             tray_menu_action(item.id.clone(), 42, 43).await.unwrap();
             assert_eq!(count.load(Ordering::SeqCst), 174);
             assert!(tray_menu_action(item.id.clone(), 0, 999).await.is_err());
+
+            watcher
+                .call::<_, _, ()>("RegisterStatusNotifierItem", &("/UnexportedItem",))
+                .await
+                .unwrap();
+            let unexported = format!("{}/UnexportedItem", connection.unique_name().unwrap());
+            let observer_connection = zbus::Connection::session().await.unwrap();
+            let observer = zbus::Proxy::new(
+                &observer_connection,
+                "org.kde.StatusNotifierWatcher",
+                "/StatusNotifierWatcher",
+                "org.kde.StatusNotifierWatcher",
+            )
+            .await
+            .unwrap();
+            let mut unregistered = observer
+                .receive_signal("StatusNotifierItemUnregistered")
+                .await
+                .unwrap();
             drop(watcher);
-            drop(connection);
-            tokio::time::sleep(std::time::Duration::from_millis(800)).await;
+            connection.close().await.unwrap();
+            let removed = tokio::time::timeout(Duration::from_secs(2), async {
+                let mut removed = BTreeSet::new();
+                for _ in 0..2 {
+                    let message = unregistered.next().await.unwrap();
+                    removed.insert(message.body().deserialize::<String>().unwrap());
+                }
+                removed
+            })
+            .await
+            .unwrap();
+            assert_eq!(removed, BTreeSet::from([item.id.clone(), unexported]));
+            let ids: Vec<String> = observer
+                .get_property("RegisteredStatusNotifierItems")
+                .await
+                .unwrap();
+            assert!(ids.is_empty());
             assert!(tray_items().await.unwrap().is_empty());
             println!("SNI registration, pixmap, actions, menu dispatch and removal passed");
         });

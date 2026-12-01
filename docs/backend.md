@@ -101,6 +101,7 @@ queries without a subscriber or a compositor connection.
 Workspace and notification icon lookups share application-wide bounded LRUs
 with a 15-second retry delay for misses. GTK icon theme changes invalidate
 cached lookups. Notification icon and image bytes each have a 16 MiB cache.
+File-backed notification and tray artwork uses bounded regular-file reads and background decoding.
 Absolute notification image paths are rechecked every 30 seconds while referenced.
 Path images keep their size up to 640 px. Elongated images of at least 256 px and
 any image over 512 px show as content; smaller ones replace the leading icon.
@@ -195,10 +196,15 @@ daemon owns it. The notification card's Retry button requests an immediate
 attempt. Capabilities are `actions sound body body-markup body-hyperlinks
 icon-static persistence`.
 
-IDs skip zero and live IDs. Replacement updates in place and starts a new
+IDs skip zero and live IDs. Only the originating D-Bus connection can close or
+replace an entry. A replacement for an unknown or foreign ID creates a new
+entry. Actions and closure signals go directly to the originating connection.
+A same-owner replacement updates in place and starts a new
 heads-up alert only when the title changes. Images validate
 rowstride and are capped at 128 px. Body markup allows only bold, italic,
-underline and http/https/mailto links; malformed markup falls back to raw text.
+underline and http/https/mailto links. Malformed or excessively nested markup
+falls back to plain text. Each notification admits up to 16 KiB of body text
+and 16 action pairs.
 The nonstandard `value` hint supplies progress. Low urgency goes to Silent
 history. Timeout -1 uses Bar's configured duration (5 seconds by default,
 configurable from 1 to 600 seconds). Positive durations have a two-second
@@ -214,13 +220,16 @@ Bulk removal clears matching history entries in one transaction and preserves
 resident entries. Global clearing also preserves Critical notifications by
 default. Settings → Notifications can include Critical entries in global clear.
 Restored entries never replay popups, sounds or actions belonging to the old
-daemon. Tests use isolated state roots and buses.
-The application applies Core's notification preferences to Rust in order.
+daemon. The original sender can still close or replace its entry after a Bar
+restart on the same session bus. Older entries without verified ownership
+remain available in the notification center. Tests use isolated state roots and buses.
+Popups and notification sounds wait for the first valid Core notification
+preferences. Eligible notifications can enter history while settings load.
 All outputs observe the same applied Do Not Disturb setting. Rust sleeps until
 the next schedule boundary, recomputed when preferences change. Critical,
 priority-call and priority-app
 notifications bypass suppression. Sound uses `canberra-gtk-play` unless disabled
-or suppressed; replacements stay silent.
+or suppressed. Playback concurrency and duration are bounded. Replacements stay silent.
 
 The bell opens notification history in a card on the left. The notification
 card and right sidebar each open on one output at a time and sit 8 px from
@@ -236,6 +245,8 @@ Bar's own alarms stay until answered. The rest return when fullscreen ends. Each
 those native views so in-flight GTK keyboard callbacks can finish safely.
 
 The tray registers a StatusNotifierHost and supplies a watcher only if absent.
+Its watcher admits up to 16 paths per connection and 128 in total. It releases
+a disconnected publisher’s registrations when its unique bus name disappears.
 Visible tray widgets share one D-Bus signal subscription (`StatusNotifierItem`,
 `StatusNotifierWatcher` and `NameOwnerChanged`, debounced 50 ms with a 60 s
 full-resync safety net) and icon lookup. Rust re-reads only items whose sender
@@ -307,8 +318,14 @@ playing instead of re-reading every second.
 Player selection is shared across outputs; reconnects use bounded backoff and
 unchanged snapshots are suppressed. Optimistic playback expires after two seconds
 or rolls back on failure. Seek validates capabilities, unique owner and track ID.
-Media artwork supplies the pill/card palette. Optional marquee runs at 20 Hz and
-pauses while the keyboard is visible. Core owns output-device volume writes.
+Media artwork supplies the pill and card palette. Local artwork loads directly.
+For online artwork, the media card offers approval for the current player's
+unique session bus connection. Approval and cached images are cleared when the
+owner disconnects or the bus connection is lost. Approved tracks share a small
+in-memory cache across outputs and the card. Downloads connect directly to
+validated public addresses, including on redirects, and have a five-second
+deadline and a 5 MiB limit. Optional marquee runs at 20 Hz and pauses while the
+keyboard is visible. Core owns output-device volume writes.
 
 The application owns one AI usage poller and applies Core preference updates
 from change and service-availability signals. Normal and forced reads share the
@@ -341,7 +358,8 @@ codes use the global theme.
 All views share one Rust cache. It coalesces attempts for the same coordinates
 within 30 seconds. The most recently retrieved forecast is saved atomically
 under `$XDG_CACHE_HOME/remya/bar/weather.json` with absolute HOME fallback.
-The cache-only bridge method reads it without a provider call. With background
+The cache-only bridge method reads it without a provider call. Background
+requests wait for the saved refresh preference to load. With background
 fetching off, opening a forecast can refresh the cache and closing the last
 forecast stops automatic requests. Refresh errors retain cached data for the
 same coordinates for up to 24 hours. The controller applies retry backoff and
@@ -373,7 +391,9 @@ weather data, location search and icon sources. See
 The clock card is the only Tasks surface. It groups incomplete tasks as Working
 on, Today and Upcoming. Undated tasks appear after dated tasks in Upcoming and
 are included at every Upcoming range. Tasks and Calendar share the Google account,
-browser authorization and account selection in Google app links. Settings →
+browser authorization and account selection in Google app links. Bar sends
+calendar and task URLs directly to the desktop OpenURI portal over the session
+bus, including signed meeting links. Settings →
 Tasks requests the existing Tasks read/write grant, shows the last successful
 sync, and edits `tasks-clock` through BarPreferences. The setting owns the visible
 lists, Upcoming range, Working on switch and limit, and assigned-task

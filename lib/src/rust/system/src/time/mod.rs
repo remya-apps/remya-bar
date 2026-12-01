@@ -546,6 +546,7 @@ fn alert(item: &Countdown) -> Message {
         }
         Status::Ringing { .. } => {
             message.urgency = 2;
+            message.fullscreen_alarm = true;
             // A re-exec sends it again; saved history would keep every copy.
             message.transient = true;
             message.body = due;
@@ -554,6 +555,7 @@ fn alert(item: &Countdown) -> Message {
         }
         Status::Missed { .. } => {
             message.urgency = 2;
+            message.fullscreen_alarm = true;
             message.transient = true;
             message.body = format!("Missed at {due}");
             message.actions = actions(&[("dismiss", "Dismiss")]);
@@ -691,6 +693,30 @@ async fn play_alarm() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_ringing_and_missed_countdowns_request_a_fullscreen_alarm() {
+        let due_ms = 60_000;
+        let mut item = Countdown {
+            id: 1,
+            label: String::new(),
+            alarm: true,
+            ring: true,
+            total_ms: 60_000,
+            status: Status::Finished {
+                due_ms,
+                until_ms: 120_000,
+            },
+        };
+        assert!(!alert(&item).fullscreen_alarm);
+        item.status = Status::Ringing {
+            due_ms,
+            since_ms: due_ms,
+        };
+        assert!(alert(&item).fullscreen_alarm);
+        item.status = Status::Missed { due_ms };
+        assert!(alert(&item).fullscreen_alarm);
+    }
 
     #[test]
     fn a_snooze_action_consumes_the_notification_before_the_close_signal() {

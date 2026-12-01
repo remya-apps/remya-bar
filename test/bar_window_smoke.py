@@ -38,9 +38,16 @@ def private_bus():
                 daemon.terminate()
 
 
+def fullscreen(monitor, clients):
+    workspaces = {monitor['activeWorkspace']['id'], monitor['specialWorkspace'].get('id')}
+    return any(c['monitor'] == monitor['id'] and c['workspace'].get('id') in workspaces
+               and c['mapped'] and not c['hidden'] and c['fullscreen'] & 2 for c in clients)
+
+
 def check_bars(process, before):
     layers = hyprctl('layers')
     monitors = hyprctl('monitors')
+    clients = hyprctl('clients')
     assert {m['name'] for m in monitors} == set(before), 'Outputs changed during test'
     for monitor in monitors:
         bars = [
@@ -49,6 +56,9 @@ def check_bars(process, before):
             for layer in entries
             if layer['pid'] == process.pid
         ]
+        if fullscreen(monitor, clients):
+            assert not bars and monitor['reserved'] == before[monitor['name']], monitor['name']
+            continue
         assert len(bars) == 1, (monitor['name'], bars)
         level, bar = bars[0]
         width = monitor['height'] if monitor['transform'] % 2 else monitor['width']
@@ -59,21 +69,25 @@ def check_bars(process, before):
         assert bar['y'] == monitor['y'] + before[monitor['name']][1], bar
         assert monitor['reserved'][1] == before[monitor['name']][1] + 40
     assert hyprctl('activewindow').get('pid') != process.pid, 'Bar took focus'
-    assert all(c['pid'] != process.pid for c in hyprctl('clients'))
+    assert all(c['pid'] != process.pid for c in clients)
 
 
 def check_settings(binary, process, before, environment):
-    expected = {name: [value[0], value[1] + 40, value[2], value[3]]
-                for name, value in before.items()}
     for page in ('layout', 'calendar', 'notifications', 'tasks', 'material-theme', 'account'):
         forwarded = subprocess.run([str(binary), '--settings', page],
                                    capture_output=True, text=True, timeout=10,
                                    env=environment)
-        assert forwarded.returncode == 0, forwarded.stderr
+        assert forwarded.returncode == 0, (page, forwarded.returncode, process.poll(), forwarded.stderr)
         deadline = time.monotonic() + 10
         while True:
-            clients = [c for c in hyprctl('clients') if c['pid'] == process.pid]
-            reserved = {m['name']: m['reserved'] for m in hyprctl('monitors')}
+            all_clients = hyprctl('clients')
+            clients = [c for c in all_clients if c['pid'] == process.pid]
+            monitors = hyprctl('monitors')
+            reserved = {m['name']: m['reserved'] for m in monitors}
+            expected = {name: list(value) for name, value in before.items()}
+            for monitor in monitors:
+                if not fullscreen(monitor, all_clients):
+                    expected[monitor['name']][1] += 40
             if (len(clients) == 1 and clients[0]['title'] == "Remy'a Bar Settings"
                     and reserved == expected):
                 break
@@ -121,7 +135,7 @@ def main():
                     if time.monotonic() >= deadline:
                         raise
                     time.sleep(0.2)
-            print(f'PASS: one 40-pixel top bar on each of {len(before)} outputs; '
+            print(f'PASS: checked visible and fullscreen bar placement on {len(before)} outputs; '
                   'reserved space, no keyboard focus, no normal windows.')
             check_settings(binary, process, before, environment)
         except AssertionError as error:

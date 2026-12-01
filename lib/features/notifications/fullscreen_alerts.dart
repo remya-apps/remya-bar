@@ -18,14 +18,14 @@ class FullscreenAlerts {
       if (_shown[item.id]?.sequence != item.popupSequence) {
         _shown[item.id] = (sequence: item.popupSequence, since: now);
       }
-      if (!_waits(item) &&
+      if (!item.fullscreenAlarm &&
           !now.isBefore(_shown[item.id]!.since.add(duration))) {
         continue;
       }
       if (newest == null ||
-          (_waits(item) == _waits(newest)
+          (item.fullscreenAlarm == newest.fullscreenAlarm
               ? item.popupSequence > newest.popupSequence
-              : _waits(item))) {
+              : item.fullscreenAlarm)) {
         newest = item;
       }
     }
@@ -43,7 +43,4 @@ class FullscreenAlerts {
   }
 
   void clear() => _shown.clear();
-
-  static bool _waits(api.NotificationSnapshot item) =>
-      item.urgency == 2 && item.desktopEntry == 'top.remya.bar';
 }

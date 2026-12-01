@@ -70,8 +70,9 @@ python benchmark/notification_burst.py --run-id candidate-notify-01 \
     --bundle-dir build/linux/x64/release/bundle
 ```
 
-The private bus receives 200 calls at 20 per second, including replacements,
-one transient expiry and one explicit close. The probe checks returned IDs,
+The private bus serves the registered notification preference defaults and
+receives 200 calls at 20 per second, including replacements, one transient
+expiry and one explicit close. The probe checks returned IDs,
 closure reasons and the retained history after 60 seconds. It samples resource
 use and observes toast surfaces at checkpoints. It uses temporary history and
 sends no notifications to the installed session bus.

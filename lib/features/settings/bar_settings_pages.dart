@@ -518,11 +518,10 @@ class BarSettingsPage extends StatelessWidget {
       if (providers != null) ...[
         SettingsGroup(
           title: "Shown in Remy'a Bar",
-          trailing: Text('${pinned.length} of 3'),
           children: [
             if (pinned.isEmpty)
               settingTile(
-                'No providers pinned. The bar shows the first three '
+                'No providers pinned. The bar shows all '
                 'tracked providers that report usage.',
               )
             else
@@ -580,16 +579,12 @@ class BarSettingsPage extends StatelessWidget {
                   key: ValueKey('ai-other-$id'),
                   id: id,
                   name: tracked[id]!,
-                  subtitle: pinned.length >= 3
-                      ? 'Hide a pinned provider to show this one'
-                      : null,
                   actions: [
-                    if (pinned.length < 3)
-                      SettingsButton(
-                        onPressed: busy ? null : () => pin([...pinned, id]),
-                        icon: const Icon(Icons.push_pin_outlined),
-                        label: 'Show in bar',
-                      ),
+                    SettingsButton(
+                      onPressed: busy ? null : () => pin([...pinned, id]),
+                      icon: const Icon(Icons.push_pin_outlined),
+                      label: 'Show in bar',
+                    ),
                   ],
                 ),
             ],
@@ -654,14 +649,12 @@ class _ProviderTile extends StatelessWidget {
     required this.name,
     required this.actions,
     this.leading,
-    this.subtitle,
   });
 
   final String id;
   final String name;
   final List<Widget> actions;
   final Widget? leading;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -679,7 +672,6 @@ class _ProviderTile extends StatelessWidget {
       ],
     ),
     title: Text(name),
-    subtitle: subtitle == null ? null : Text(subtitle!),
     trailing: Row(mainAxisSize: .min, children: actions),
   );
 }

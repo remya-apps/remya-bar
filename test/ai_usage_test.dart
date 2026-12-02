@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('pill follows the pinned order and caps at three providers', () {
+  test('pill shows all eligible providers and follows the pinned order', () {
     List<Object?> pill(List<String> pinned) => aiPillProviders({
       'pinned': pinned,
       'providers': [
@@ -102,9 +102,9 @@ void main() {
       ],
     }, now).map((provider) => provider.id).toList();
 
-    expect(pill(const []), ['a', 'b', 'c']);
+    expect(pill(const []), ['a', 'b', 'c', 'd']);
     expect(pill(const ['d', 'empty', 'b']), ['d', 'b']);
-    expect(pill(const ['c', 'a', 'd', 'b']), ['c', 'a', 'd']);
+    expect(pill(const ['c', 'a', 'd', 'b']), ['c', 'a', 'd', 'b']);
   });
 
   test(
@@ -255,11 +255,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(AiQuotaRing), findsNWidgets(3));
-      expect(find.text('OT'), findsNothing);
+      expect(find.byType(AiQuotaRing), findsNWidgets(4));
+      expect(find.text('OT'), findsOneWidget);
       expect(
         find.textContaining(RegExp(r'^14%\n\d+m$'), findRichText: true),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
       expect(find.text('30%', findRichText: true), findsOneWidget);
       final images = tester.widgetList<SvgPicture>(find.byType(SvgPicture));
@@ -277,7 +277,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 550));
       expect(
         find.textContaining(RegExp(r'^.*14%.*  \d+m$'), findRichText: true),
-        findsNWidgets(2),
+        findsNWidgets(3),
       );
       expect(
         calls

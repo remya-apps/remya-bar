@@ -856,8 +856,7 @@
                 "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
               }
             },
-            "uniqueItems": true,
-            "maxItems": 3
+            "uniqueItems": true
           },
           "low-percent": {
             "type": "integer",

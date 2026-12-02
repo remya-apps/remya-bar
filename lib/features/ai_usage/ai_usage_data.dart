@@ -38,7 +38,7 @@ Iterable<AiQuotaProvider> aiVisibleProviders(
   }
 }
 
-/// Pinned providers in pinned order, else the first three with data.
+/// Pinned providers in pinned order, else all providers with data.
 List<AiQuotaProvider> aiPillProviders(Map<String, Object?> data, DateTime now) {
   final visible = {
     for (final provider in aiVisibleProviders(data, now)) provider.id: provider,
@@ -49,7 +49,7 @@ List<AiQuotaProvider> aiPillProviders(Map<String, Object?> data, DateTime now) {
       ...visible.values
     else
       ...pinned.map((id) => visible[id]).nonNulls,
-  ].take(3).toList();
+  ];
 }
 
 /// Settings `bar.lowPercent`, defaulting to 20 when unset or invalid.

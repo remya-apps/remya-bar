@@ -38,7 +38,7 @@ class RegistrationTest(unittest.TestCase):
                 {**settings['notifications']['default'], 'clear-critical': 'true'},
                 {**settings['notifications']['default'], 'toast-side': 'center'},
             ],
-            'ai-ring': [{**settings['ai-ring']['default'], 'pinned': ['a', 'b', 'c', 'd']}],
+            'ai-ring': [{**settings['ai-ring']['default'], 'pinned': ['a', 'a']}],
             'tasks-clock': [
                 {**settings['tasks-clock']['default'], 'upcoming-days': 5},
                 {**settings['tasks-clock']['default'], 'working-on-limit': 4},
@@ -63,6 +63,12 @@ class RegistrationTest(unittest.TestCase):
             for value in values:
                 with self.subTest(key=key, value=value):
                     self.assertFalse(validator.is_valid(value))
+
+    def test_ai_ring_accepts_more_than_three_pins(self):
+        setting = self.registration['settings']['ai-ring']
+        Draft202012Validator(setting['schema']).validate({
+            **setting['default'], 'pinned': ['a', 'b', 'c', 'd'],
+        })
 
     def test_notifications_accept_old_values_and_full_duration_range(self):
         setting = self.registration['settings']['notifications']

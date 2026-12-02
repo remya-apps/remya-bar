@@ -333,6 +333,9 @@ same single-flight logic. A failed fetch leaves the latest sample available
 until its freshness window expires. Large response bodies decode off the UI
 isolate.
 
+The AI quota pill shows providers with usable quota data in pinned order. With
+no providers pinned, it shows every tracked provider with usable data.
+
 ## Weather
 
 The Weather pill and forecast card use one controller per Flutter engine.

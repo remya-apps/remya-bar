@@ -224,7 +224,13 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final client = _Client();
+    const providers = {
+      'codex': 'Codex',
+      'claude': 'Claude',
+      'gemini': 'Gemini',
+      'cursor': 'Cursor',
+    };
+    final client = _Client()..aiProviders = providers;
     final controller = BarSettingsController(client: client);
     final preferences = SettingsThemeController.service(client: client);
     addTearDown(preferences.dispose);
@@ -261,11 +267,21 @@ void main() {
     await tester.tap(find.text('AI quota rings'));
     await tester.pumpAndSettle();
     expect(find.text('Codex'), findsOneWidget);
-    await tester.tap(find.text('Show in bar'));
-    await tester.runAsync(pumpEventQueue);
-    await tester.pumpAndSettle();
-    expect((client.values['ai-ring'] as Map)['pinned'], ['codex']);
-    expect(find.byTooltip('Hide from bar'), findsOneWidget);
+    for (final id in providers.keys) {
+      final show = find.descendant(
+        of: find.byKey(ValueKey('ai-other-$id')),
+        matching: find.text('Show in bar'),
+      );
+      await tester.ensureVisible(show);
+      await tester.tap(show);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      (client.values['ai-ring'] as Map)['pinned'],
+      providers.keys.toList(),
+    );
+    expect(find.byTooltip('Hide from bar'), findsNWidgets(4));
 
     await tester.pumpWidget(const SizedBox());
     controller.dispose();

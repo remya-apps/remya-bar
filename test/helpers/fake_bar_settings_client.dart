@@ -37,6 +37,7 @@ class FakeBarSettingsClient extends SettingsClient {
   Map<String, dynamic> formats = const FormatsConfig().toMap();
   ThemeConfig theme = const .new();
   String? accent;
+  Map<String, String> aiProviders = const {'codex': 'Codex'};
   Map<String, dynamic> google = const {
     'configured': true,
     'pending': false,
@@ -116,12 +117,8 @@ class FakeBarSettingsClient extends SettingsClient {
       return {
         'value': {
           'providers': [
-            {
-              'id': 'codex',
-              'name': 'Codex',
-              'kind': 'codexbar',
-              'enabled': true,
-            },
+            for (final MapEntry(:key, :value) in aiProviders.entries)
+              {'id': key, 'name': value, 'kind': 'codexbar', 'enabled': true},
           ],
         },
       };

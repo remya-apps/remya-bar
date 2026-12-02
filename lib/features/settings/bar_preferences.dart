@@ -376,7 +376,6 @@ class BarPreferences {
               'ring-order',
             }) &&
             _strings((value as Map)['pinned'], _text) &&
-            (value['pinned'] as List).length <= 3 &&
             _range(value['low-percent'], 1, 100) &&
             value['show-used'] is bool &&
             const {'5h-outer', '5h-inner'}.contains(value['ring-order']);

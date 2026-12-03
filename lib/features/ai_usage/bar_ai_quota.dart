@@ -19,7 +19,8 @@ class BarAiQuota extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return BarPill(
       color: scheme.surfaceContainerHighest,
-      padding: const .only(left: 2, right: 12),
+      // The 28px ring sits concentric with the 40px pill end.
+      padding: const .only(left: 6, right: 12),
       expandedPadding: const .only(left: 10, right: 16),
       semanticsLabel: 'AI Quota',
       semanticsHint: 'Open AI Usage',

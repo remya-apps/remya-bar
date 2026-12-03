@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:remya_ui/remya_ui.dart';
 
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_popup.dart';
 import 'time_backend.dart';
+import 'time_style.dart';
 import 'time_text.dart';
 import 'time_ticker.dart';
 
@@ -40,25 +40,13 @@ class BarTime extends StatelessWidget {
       final others = item == null
           ? 0
           : backend.items.length - 1 + (backend.stopwatchActive ? 1 : 0);
-      final (container, onContainer) = switch (item?.status) {
-        'ringing' => (colors.errorContainer, colors.onErrorContainer),
-        'missed' => (colors.tertiaryContainer, colors.onTertiaryContainer),
-        'finished' => (colors.primaryContainer, colors.onPrimaryContainer),
-        _ => (null, null),
-      };
-      final icon = switch (item?.status) {
-        null => running ? Icons.timer_outlined : Icons.pause_rounded,
-        'paused' => Icons.pause_rounded,
-        'ringing' => Icons.notifications_active_rounded,
-        'finished' => Icons.check_rounded,
-        _ when item!.alarm => Icons.alarm_rounded,
-        _ => Icons.hourglass_bottom_rounded,
-      };
+      final (container, onContainer) =
+          item?.alertColors(colors) ?? (null, null);
+      final icon =
+          item?.icon ?? (running ? Icons.timer_outlined : Icons.pause_rounded);
       final text = switch (item?.status) {
         null => formatElapsed(stopwatchElapsed(stopwatch, now)),
-        'running' when item!.alarm => RemyaFormats.of(
-          context,
-        ).time(DateTime.fromMillisecondsSinceEpoch(item.dueMs)),
+        'running' when item!.alarm => dueLabel(context, item.dueMs, now),
         'running' || 'paused' => formatRemaining(item!.remaining(now)),
         _ => item!.title,
       };
@@ -67,11 +55,13 @@ class BarTime extends StatelessWidget {
         null => (
           running ? null : 'Paused',
           [
-            if (running)
-              ('Pause', Icons.pause_rounded, () => _stopwatch('toggle'))
-            else
+            if (running) ...[
+              ('Lap', Icons.flag_rounded, () => _stopwatch('lap')),
+              ('Pause', Icons.pause_rounded, () => _stopwatch('toggle')),
+            ] else ...[
+              ('Reset', Icons.replay_rounded, () => _stopwatch('reset')),
               ('Resume', Icons.play_arrow_rounded, () => _stopwatch('toggle')),
-            ('Reset', Icons.close_rounded, () => _stopwatch('reset')),
+            ],
           ],
         ),
         'ringing' => (
@@ -85,7 +75,10 @@ class BarTime extends StatelessWidget {
           '${formatDistance(late)} ago',
           [('Dismiss', Icons.check_rounded, () => _act(item!.id, 'dismiss'))],
         ),
-        'finished' => ('Done', const <(String, IconData, VoidCallback)>[]),
+        'finished' => (
+          'Done',
+          [('Repeat', Icons.replay_rounded, () => _act(item!.id, 'reset'))],
+        ),
         'running' when item!.alarm => (
           'in ${formatDistance(item.remaining(now))}',
           [('Cancel', Icons.close_rounded, () => _act(item.id, 'cancel'))],
@@ -107,8 +100,17 @@ class BarTime extends StatelessWidget {
       };
       final urgent = item?.needsDismiss ?? false;
       final counting = item?.status == 'running' && !item!.alarm;
+      final timed = counting || item?.status == 'paused';
+      // As media: running content in primary, paused content muted.
+      final tint =
+          onContainer ??
+          (counting || (item == null && running)
+              ? colors.primary
+              : item?.status == 'paused' || (item == null && !running)
+              ? colors.onSurfaceVariant
+              : null);
       return BarPill(
-        color: container ?? colors.surfaceContainerHighest,
+        color: container,
         padding: const .symmetric(horizontal: 12),
         expandedPadding: .only(left: 12, right: actions.isEmpty ? 14 : 8),
         semanticsLabel: item == null ? 'Stopwatch' : item.title,
@@ -126,19 +128,18 @@ class BarTime extends StatelessWidget {
           openOnTap: true,
           hoverOpens: false,
         ),
-        background: counting
-            ? FractionallySizedBox(
-                alignment: .centerLeft,
-                widthFactor: item.elapsedFraction(now),
-                child: ColoredBox(color: colors.secondaryContainer),
+        background: timed
+            ? BarPillProgress(
+                value: item!.elapsedFraction(now),
+                active: counting,
               )
             : null,
         builder: (context, state) {
           final attached =
               BarPopup.maybeOf(context)?.openCard.value == timeKind;
-          final foreground = state.pressed || attached || onContainer == null
+          final foreground = state.pressed || attached || tint == null
               ? state.foreground
-              : onContainer;
+              : tint;
           final muted = foreground.withValues(alpha: .8);
           // The clock's type.
           final style = Theme.of(context).textTheme.labelLarge!.copyWith(
@@ -197,7 +198,7 @@ class BarTime extends StatelessWidget {
                         icon: icon,
                         onTap: onTap,
                         background: foreground,
-                        foreground: container ?? colors.surfaceContainerHighest,
+                        foreground: container ?? colors.surfaceContainerHigh,
                       ),
                   ],
                 ),

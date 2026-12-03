@@ -12,12 +12,14 @@ class _SidebarTime extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  // The panel scrolls itself and keeps its key hints at the bottom.
+  Widget build(BuildContext context) => Padding(
     padding: .symmetric(horizontal: pad),
     child: TimePanel(
       backend: TimeBackend.instance,
       focusRequest: focusRequest,
       onClose: onClose,
+      closeLabel: 'Back',
     ),
   );
 }

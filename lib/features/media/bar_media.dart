@@ -174,14 +174,10 @@ class _MediaPillState extends State<_MediaPill> {
       onTap: onToggle,
       padding: const .symmetric(horizontal: 16),
       expandedPadding: const .fromLTRB(8, 0, 14, 0),
-      background: FractionallySizedBox(
-        alignment: .centerLeft,
-        widthFactor: _progress,
-        child: ColoredBox(
-          color: playing
-              ? colors.secondaryContainer
-              : colors.surfaceContainerHighest,
-        ),
+      background: BarPillProgress(
+        value: _progress,
+        active: playing,
+        scheme: colors,
       ),
       builder: (context, state) {
         final foreground = state.pressed

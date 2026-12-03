@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/bar_empty_state.dart';
 import '../popups/popup_measure.dart';
 import 'notification_flow.dart';
 import 'notification_group.dart';
@@ -295,7 +296,10 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
                 widget.onAction(const {'action': 'notification.retry'}),
           )
         else if (items.isEmpty)
-          const _EmptyNotifications(),
+          const BarEmptyState(
+            icon: Icons.notifications_none_rounded,
+            label: 'No notifications',
+          ),
         if (widget.actionError case final message?)
           _StatusBanner(message: message, error: true),
         if (error == null)
@@ -599,34 +603,6 @@ class _StatusBanner extends StatelessWidget {
               TextButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EmptyNotifications extends StatelessWidget {
-  const _EmptyNotifications();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const .symmetric(vertical: 32),
-      child: Column(
-        spacing: 12,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: colors.surfaceContainerHigh,
-            child: Icon(
-              Icons.notifications_none_rounded,
-              size: 24,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          Text('No notifications', style: theme.textTheme.labelLarge),
-        ],
       ),
     );
   }

@@ -78,6 +78,9 @@ class TimeBackend extends ChangeNotifier {
     if (seen != null && next.showRequests != seen) showRequests.value++;
   }
 
+  /// Opens the Time page on the focused output, like `remya_bar timer show`.
+  void requestShow() => showRequests.value++;
+
   Future<api.TimePreview> preview(String text) => api.timePreview(text: text);
   Future<void> add(String text, {bool? ring}) =>
       api.timeAdd(text: text, ring: ring);

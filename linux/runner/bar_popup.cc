@@ -720,9 +720,19 @@ void bar_popup_monitor_removed(GdkMonitor* monitor) {
   for (auto* popup : {open_keyboard, open_pinned}) {
     if (popup == nullptr) continue;
     auto* owner = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(popup->owner)));
-    if (gtk_layer_get_monitor(GTK_WINDOW(popup->window)) == monitor ||
-        gtk_layer_get_monitor(owner) == monitor) {
+    auto* window = GTK_WINDOW(popup->window);
+    if (gtk_layer_get_monitor(owner) == monitor ||
+        (gtk_layer_get_monitor(window) == monitor && !popup->pinned)) {
       popup->hide();
+    } else if (gtk_layer_get_monitor(window) == monitor) {
+      // Pinned time stays visible: it returns to its owner's output.
+      auto* home = gtk_layer_get_monitor(owner);
+      const auto geometry = monitor_geometry(home);
+      gtk_layer_set_monitor(window, home);
+      size_floating(popup, geometry);
+      popup->floating_left = pinned_left(popup, geometry);
+      popup->floating_bottom = 24;
+      place_floating(popup, geometry, true);
     }
   }
 }

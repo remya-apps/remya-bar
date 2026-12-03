@@ -6,6 +6,7 @@ import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/time/bar_time.dart';
 import 'package:remya_bar/features/time/time_backend.dart';
 import 'package:remya_bar/features/time/time_panel.dart';
+import 'package:remya_bar/features/time/time_pinned.dart';
 import 'package:remya_bar/src/rust/system_bridge/api.dart' as api;
 import 'package:remya_ui/remya_ui.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
@@ -20,6 +21,7 @@ class _Backend extends TimeBackend {
     List<Countdown> items, {
     api.StopwatchState? stopwatch,
     int showRequests = 0,
+    int? pinned,
   }) => update(
     api.TimeSnapshot(
       items: items,
@@ -27,14 +29,16 @@ class _Backend extends TimeBackend {
           stopwatch ??
           api.StopwatchState(accumulatedMs: 0, lapsMs: Int64List(0)),
       primary: items.firstOrNull?.id,
+      pinned: pinned,
       showRequests: showRequests,
       canUndo: false,
     ),
   );
 
   @override
-  Future<api.TimePreview> preview(String text) async => text.startsWith('x')
-      ? throw 'Unknown time: x'
+  Future<api.TimePreview> preview(String text) async =>
+      !text.startsWith(RegExp(r'\d'))
+      ? throw 'Unknown time'
       : api.TimePreview(
           alarm: text.contains(':'),
           dueMs: DateTime.now().millisecondsSinceEpoch + 60000,
@@ -110,6 +114,17 @@ void main() {
     expect(formatDistance(90 * 60000), '1 h 30 min');
   });
 
+  test('duration steps grow with the duration and snap to them', () {
+    expect(nudgeMinutes(1, -1), 1);
+    expect(nudgeMinutes(9, 1), 10);
+    expect(nudgeMinutes(10, 1), 15);
+    expect(nudgeMinutes(12, -1), 10);
+    expect(nudgeMinutes(10, -1), 9);
+    expect(nudgeMinutes(60, 1), 75);
+    expect(nudgeMinutes(60, -1), 55);
+    expect(nudgeMinutes(99 * 60, 1), 99 * 60);
+  });
+
   test('only a later show request opens the panel', () {
     backend.show(const [], showRequests: 4);
     expect(backend.showRequests.value, 0);
@@ -126,17 +141,27 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextField), '15:30 standup');
     await tester.pump();
-    expect(find.textContaining('Rings until dismissed'), findsOneWidget);
+    expect(find.byTooltip('Rings'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    expect(find.textContaining('Notifies once'), findsOneWidget);
+    expect(find.byTooltip('Notifies'), findsOneWidget);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(backend.calls, ['add 15:30 standup false']);
 
+    // Text without a time labels the chosen duration.
+    await tester.tap(find.text('25m'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.enterText(find.byType(TextField), 'tea');
+    await tester.pump();
+    expect(find.text('30:00'), findsOneWidget);
+    expect(find.textContaining('tea · ends'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(backend.calls.last, 'add 30m tea null');
+
     await tester.enterText(find.byType(TextField), 'x');
     await tester.pump();
-    expect(find.text('Unknown time: x'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     expect(closed, 0);
@@ -174,6 +199,75 @@ void main() {
     ]);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyU);
     expect(backend.calls.last, 'undo');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('pointer actions keep the keyboard working', (tester) async {
+    backend.show([
+      _item(1, 'running', label: 'Tea'),
+      _item(2, 'running', label: 'Bread'),
+    ]);
+    var closed = 0;
+    await pump(tester, TimePanel(backend: backend, onClose: () => closed++));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '15:30 standup');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Rings'));
+    await tester.pump();
+    expect(find.byTooltip('Notifies'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(backend.calls.last, 'add 15:30 standup false');
+
+    // A click on a row selects it for the row keys.
+    await tester.tap(find.textContaining('Bread'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(backend.calls.last, 'toggle 2');
+    // A preset sets the duration and returns to the input.
+    await tester.tap(find.text('5m'));
+    await tester.pump();
+    expect(find.text('5:00'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.pump();
+    expect(backend.calls.last, 'add 5m null');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(closed, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the pinned surface controls every state', (tester) async {
+    const channel = MethodChannel('test/pinned');
+    backend.show(
+      const [],
+      pinned: 0,
+      stopwatch: api.StopwatchState(
+        accumulatedMs: 5000,
+        startedMs: DateTime.now().millisecondsSinceEpoch,
+        lapsMs: Int64List(0),
+      ),
+    );
+    await pump(
+      tester,
+      SizedBox.fromSize(
+        size: timePinnedSize,
+        child: TimePinned(channel: channel, backend: backend),
+      ),
+    );
+    await tester.tap(find.byTooltip('Lap'));
+    await tester.tap(find.byTooltip('Pause'));
+    backend.show([_item(4, 'finished', label: 'Tea')], pinned: 4);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Repeat'));
+    await tester.tap(find.byTooltip('Time'));
+    await tester.tap(find.byTooltip('Unpin'));
+    expect(backend.calls, [
+      'stopwatch lap',
+      'stopwatch toggle',
+      'reset 4',
+      'pin null',
+    ]);
+    expect(backend.showRequests.value, 1);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -219,6 +219,7 @@ struct BarPopup {
 
 gchar* floating_state_path(BarPopup* state);
 void restore_floating_position(BarPopup* state, int left);
+GdkMonitor* saved_floating_monitor(BarPopup* state);
 int pinned_left(BarPopup* state, const GdkRectangle& monitor);
 GdkRectangle monitor_geometry(GdkMonitor* monitor);
 void size_floating(BarPopup* state, const GdkRectangle& monitor);

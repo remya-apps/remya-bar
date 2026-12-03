@@ -7,12 +7,19 @@ namespace bar_popup_internal {
 
 namespace {
 
-bool floating_drag(BarPopup* state, FlValue* value, bool drop) {
+bool contains(const GdkRectangle& bounds, int x, int y) {
+  return x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y &&
+         y < bounds.y + bounds.height;
+}
+
+// Values are the drag delta, then the pointer in global coordinates when known.
+// [crossing] reports whether the pointer is over another output.
+bool floating_drag(BarPopup* state, FlValue* value, bool drop, bool* crossing) {
   constexpr int limit = 1 << 24;
   if (value == nullptr || fl_value_get_type(value) != FL_VALUE_TYPE_LIST) return false;
   const size_t length = fl_value_get_length(value);
   int dx, dy;
-  if ((length != 2 && !(drop && length == 4)) ||
+  if ((length != 2 && length != 4) ||
       !int_at(value, 0, -limit, limit, &dx) || !int_at(value, 1, -limit, limit, &dy)) {
     return false;
   }
@@ -21,27 +28,27 @@ bool floating_drag(BarPopup* state, FlValue* value, bool drop) {
   const auto geometry = monitor_geometry(monitor);
   const int left = state->drag_left + dx;
   const int bottom = state->drag_bottom - dy;
-  if (drop) {
-    const int center = geometry.x + geometry.width / 2 + left;
-    const int top = geometry.y + geometry.height - state->floating_height - bottom;
-    int x = center;
-    int y = top + 11;
-    if (length == 4 &&
-        (!int_at(value, 2, -limit, limit, &x) || !int_at(value, 3, -limit, limit, &y))) {
-      return false;
-    }
-    auto* target = gdk_display_get_monitor_at_point(gtk_widget_get_display(state->window), x, y);
-    const auto bounds = monitor_geometry(target);
-    if (target != monitor && x >= bounds.x && x < bounds.x + bounds.width &&
-        y >= bounds.y && y < bounds.y + bounds.height) {
-      // Remapping a layer surface ends its pointer grab, so switch outputs on drop.
-      gtk_layer_set_monitor(window, target);
-      size_floating(state, bounds);
-      state->floating_left = center - bounds.x - bounds.width / 2;
-      state->floating_bottom = bounds.y + bounds.height - state->floating_height - top;
-      place_floating(state, bounds, true);
-      return true;
-    }
+  // A touch drop has no pointer; the card's top center stands in for it.
+  int x = geometry.x + geometry.width / 2 + left;
+  int y = geometry.y + geometry.height - state->floating_height - bottom + 11;
+  if (length == 4 &&
+      (!int_at(value, 2, -limit, limit, &x) || !int_at(value, 3, -limit, limit, &y))) {
+    return false;
+  }
+  auto* target = gdk_display_get_monitor_at_point(gtk_widget_get_display(state->window), x, y);
+  const auto bounds = monitor_geometry(target);
+  *crossing = target != nullptr && target != monitor && contains(bounds, x, y);
+  if (drop && *crossing) {
+    // Layer surfaces live on one output, and remapping ends the pointer grab,
+    // so outputs change on drop. The drag origin moves into the new frame.
+    state->drag_left += geometry.x + geometry.width / 2 - bounds.x - bounds.width / 2;
+    state->drag_bottom += bounds.y + bounds.height - geometry.y - geometry.height;
+    gtk_layer_set_monitor(window, target);
+    size_floating(state, bounds);
+    state->floating_left = state->drag_left + dx;
+    state->floating_bottom = state->drag_bottom - dy;
+    place_floating(state, bounds, true);
+    return true;
   }
   state->floating_left = left;
   state->floating_bottom = bottom;
@@ -52,8 +59,11 @@ bool floating_drag(BarPopup* state, FlValue* value, bool drop) {
 void save_floating_position(BarPopup* state) {
   g_autofree gchar* path = floating_state_path(state);
   g_autofree gchar* directory = g_path_get_dirname(path);
-  g_autofree gchar* contents = g_strdup_printf("[floating]\nleft=%d\nbottom=%d\n",
-                                               state->floating_left, state->floating_bottom);
+  const auto output = monitor_geometry(gtk_layer_get_monitor(GTK_WINDOW(state->window)));
+  // The output's origin names it across restarts without using an index.
+  g_autofree gchar* contents = g_strdup_printf(
+      "[floating]\nleft=%d\nbottom=%d\noutput-x=%d\noutput-y=%d\n",
+      state->floating_left, state->floating_bottom, output.x, output.y);
   g_autoptr(GError) error = nullptr;
   if (g_mkdir_with_parents(directory, 0700) != 0 ||
       !g_file_set_contents_full(path, contents, -1, G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error)) {
@@ -90,6 +100,24 @@ void restore_floating_position(BarPopup* state, int left) {
   if (error) return;
   state->floating_left = left;
   state->floating_bottom = bottom;
+}
+
+GdkMonitor* saved_floating_monitor(BarPopup* state) {
+  g_autoptr(GKeyFile) position = g_key_file_new();
+  g_autofree gchar* path = floating_state_path(state);
+  if (!g_key_file_load_from_file(position, path, G_KEY_FILE_NONE, nullptr)) return nullptr;
+  g_autoptr(GError) error = nullptr;
+  const int x = g_key_file_get_integer(position, "floating", "output-x", &error);
+  if (error) return nullptr;
+  const int y = g_key_file_get_integer(position, "floating", "output-y", &error);
+  if (error) return nullptr;
+  auto* display = gdk_display_get_default();
+  for (int index = 0; index < gdk_display_get_n_monitors(display); index++) {
+    auto* monitor = gdk_display_get_monitor(display, index);
+    const auto geometry = monitor_geometry(monitor);
+    if (geometry.x == x && geometry.y == y) return monitor;
+  }
+  return nullptr;
 }
 
 GdkRectangle monitor_geometry(GdkMonitor* monitor) {
@@ -174,11 +202,18 @@ bool floating_action(BarPopup* state, FlMethodCall* call, FlValue* args, const c
   } else if (g_strcmp0(verb, "drag") == 0 || g_strcmp0(verb, "drag-end") == 0) {
     const bool drop = g_strcmp0(verb, "drag-end") == 0;
     const bool canceled = drop && (value == nullptr || fl_value_get_type(value) == FL_VALUE_TYPE_NULL);
-    if (!canceled && !floating_drag(state, value, drop)) {
+    bool crossing = false;
+    if (!canceled && !floating_drag(state, value, drop, &crossing)) {
       fl_method_call_respond_error(call, "invalid-position", "Invalid floating position", nullptr, nullptr);
       return true;
     }
     if (drop) save_floating_position(state);
+    if (!drop) {
+      // The view shows that a drop here moves it to the pointer's output.
+      g_autoptr(FlValue) result = fl_value_new_bool(crossing);
+      fl_method_call_respond_success(call, result, nullptr);
+      return true;
+    }
   } else if (g_strcmp0(verb, "reset-position") == 0) {
     const auto geometry = monitor_geometry(gtk_layer_get_monitor(GTK_WINDOW(state->window)));
     state->floating_left = state->pinned ? pinned_left(state, geometry) : 0;
@@ -198,12 +233,19 @@ void show_pinned(BarPopup* state, BarPopup* root, FlValue* args, int width, int 
   if (state->window == nullptr) {
     create_popup(state, false, false, false, false, false, false, false, true);
     auto* owner = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(root->owner)));
-    auto* monitor = gtk_layer_get_monitor(owner);
+    auto* saved = saved_floating_monitor(state);
+    auto* monitor = saved != nullptr ? saved : gtk_layer_get_monitor(owner);
+    gtk_layer_set_monitor(GTK_WINDOW(state->window), monitor);
     const auto geometry = monitor_geometry(monitor);
     state->floating_requested_width = width;
     state->floating_requested_height = height;
     size_floating(state, geometry);
     restore_floating_position(state, pinned_left(state, geometry));
+    // A position saved on another output does not apply here.
+    if (saved == nullptr) {
+      state->floating_left = pinned_left(state, geometry);
+      state->floating_bottom = 24;
+    }
     place_floating(state, geometry, true);
   }
   replace_content(state, args, opening);

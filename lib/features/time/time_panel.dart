@@ -1,17 +1,21 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import '../../src/rust/system_bridge/api.dart' as api;
-import '../clock/clock_card_controls.dart';
+import '../../widgets/bar_empty_state.dart';
 import '../popups/bar_card_surface.dart';
 import 'time_backend.dart';
+import 'time_style.dart';
 import 'time_text.dart';
 import 'time_ticker.dart';
 
+part 'time_composer.dart';
+part 'time_row.dart';
 part 'time_stopwatch.dart';
 
 /// The Time panel as a pill card.
@@ -35,17 +39,22 @@ class TimeCard extends StatelessWidget {
 }
 
 /// Creates and controls countdowns and the stopwatch, in the pill card and on
-/// the sidebar's Time page.
+/// the sidebar's Time page. Given a bounded height, it scrolls its content and
+/// keeps the key hints at the bottom.
 class TimePanel extends StatefulWidget {
   const TimePanel({
     super.key,
     required this.backend,
     required this.onClose,
+    this.closeLabel = 'Close',
     this.focusRequest = 0,
   });
 
   final TimeBackend backend;
   final VoidCallback onClose;
+
+  /// What Escape does when nothing is left to clear, such as `Back`.
+  final String closeLabel;
 
   /// Focuses the input again whenever this changes.
   final int focusRequest;
@@ -55,13 +64,20 @@ class TimePanel extends StatefulWidget {
 }
 
 class _TimePanelState extends State<TimePanel> {
+  // shortcut: the last duration lives for the process, not across restarts.
+  static int _lastMinutes = 10;
+
   final _input = TextEditingController();
   final _inputFocus = FocusNode();
   final _focus = FocusNode();
   bool _stopwatch = false;
   bool? _ring;
   int? _selectedId;
+  int _minutes = _lastMinutes;
+
+  /// The text parsed on its own: it sets the time, not only the label.
   api.TimePreview? _preview;
+  int _previewTotal = 0;
   int _previewRequest = 0;
   String? _error;
   Timer? _undoTimer;
@@ -72,6 +88,8 @@ class _TimePanelState extends State<TimePanel> {
   Countdown? get _selected =>
       _items.where((item) => item.id == _selectedId).firstOrNull ??
       _backend.primary;
+  bool get _alarm => _preview?.alarm ?? false;
+  bool get _ringing => _ring ?? _alarm;
 
   @override
   void initState() {
@@ -80,6 +98,7 @@ class _TimePanelState extends State<TimePanel> {
     _inputFocus
       ..onKeyEvent = _inputKey
       ..addListener(_rebuild);
+    _focus.addListener(_rebuild);
     WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocus());
   }
 
@@ -120,48 +139,52 @@ class _TimePanelState extends State<TimePanel> {
       await action();
       if (mounted) setState(() => _error = null);
     } catch (error) {
-      if (mounted) setState(() => _error = _message(error));
+      if (mounted) setState(() => _error = error is String ? error : '$error');
     }
   }
 
-  String _message(Object error) => error is String ? error : '$error';
-
+  /// Text that does not start with a time is the label for the duration.
   Future<void> _textChanged(String text) async {
     final request = ++_previewRequest;
-    if (text.trim().isEmpty) {
-      setState(() {
-        _preview = null;
-        _error = null;
-        _ring = null;
-      });
-      return;
-    }
+    final asked = DateTime.now().millisecondsSinceEpoch;
     api.TimePreview? preview;
-    String? error;
-    try {
-      preview = await _backend.preview(text);
-    } catch (failure) {
-      error = _message(failure);
+    if (text.trim().isNotEmpty) {
+      try {
+        preview = await _backend.preview(text);
+      } catch (_) {}
     }
     if (!mounted || request != _previewRequest) return;
     setState(() {
+      if ((preview?.alarm ?? false) != _alarm) _ring = null;
       _preview = preview;
-      _error = error;
+      _previewTotal = preview == null ? 0 : preview.dueMs - asked;
+      _error = null;
     });
   }
 
-  Future<void> _add([String? text]) async {
-    final value = text ?? _input.text;
-    if (value.trim().isEmpty) return;
-    final ring = text == null ? _ring : null;
-    await _run(() => _backend.add(value, ring: ring));
-    if (!mounted || _error != null || text != null) return;
+  Future<void> _start() async {
+    final text = _input.text.trim();
+    final spec = _preview != null ? text : '${_minutes}m $text'.trim();
+    await _run(() => _backend.add(spec, ring: _ring));
+    if (!mounted || _error != null) return;
+    _lastMinutes = _minutes;
     _previewRequest++;
     setState(() {
       _input.clear();
       _preview = null;
       _ring = null;
     });
+    _inputFocus.requestFocus();
+  }
+
+  void _setMinutes(int minutes) {
+    setState(() => _minutes = minutes);
+    _inputFocus.requestFocus();
+  }
+
+  void _toggleRing() {
+    setState(() => _ring = !_ringing);
+    _inputFocus.requestFocus();
   }
 
   void _act(Countdown item, String action) {
@@ -172,6 +195,13 @@ class _TimePanelState extends State<TimePanel> {
     _undoTimer = Timer(const Duration(seconds: 5), () {
       if (mounted) setState(() => _undo = false);
     });
+  }
+
+  /// A pointer on a row selects it and returns keys to the panel.
+  void _pick(Countdown item, [VoidCallback? then]) {
+    setState(() => _selectedId = item.id);
+    _focus.requestFocus();
+    then?.call();
   }
 
   void _undoCancel() {
@@ -205,12 +235,17 @@ class _TimePanelState extends State<TimePanel> {
     );
   }
 
-  /// Tab chooses the alert; arrows and Escape leave the input.
+  /// Tab chooses the alert, Page Up and Down the duration, Down enters the
+  /// list, Escape clears then closes.
   KeyEventResult _inputKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return .ignored;
     final key = event.logicalKey;
-    if (key == .tab && _preview != null) {
-      setState(() => _ring = !(_ring ?? _preview!.alarm));
+    if (key == .tab) {
+      _toggleRing();
+      return .handled;
+    }
+    if ((key == .pageUp || key == .pageDown) && _preview == null) {
+      _setMinutes(nudgeMinutes(_minutes, key == .pageUp ? 1 : -1));
       return .handled;
     }
     if (key == .arrowDown && _items.isNotEmpty) {
@@ -221,8 +256,6 @@ class _TimePanelState extends State<TimePanel> {
       if (_input.text.isNotEmpty) {
         _input.clear();
         unawaited(_textChanged(''));
-      } else if (_items.isNotEmpty) {
-        _focus.requestFocus();
       } else {
         widget.onClose();
       }
@@ -271,14 +304,16 @@ class _TimePanelState extends State<TimePanel> {
     } else {
       final item = _selected;
       if (item == null) return .ignored;
+      final finished = item.status == 'finished';
       final action = switch (key) {
-        .space when !item.alarm => 'toggle',
-        .enter || .numpadEnter when item.needsDismiss => 'dismiss',
+        .space when !item.alarm && !finished => 'toggle',
+        .enter || .numpadEnter when item.needsDismiss || finished => 'dismiss',
         .keyS when item.needsDismiss => 'snooze',
         .keyR when !item.alarm => 'reset',
-        .keyX || .delete => item.needsDismiss ? 'dismiss' : 'cancel',
-        .equal || .add || .numpadAdd => 'add1',
-        .minus || .numpadSubtract => 'sub1',
+        .keyX ||
+        .delete => item.needsDismiss || finished ? 'dismiss' : 'cancel',
+        .equal || .add || .numpadAdd when !finished => 'add1',
+        .minus || .numpadSubtract when !finished => 'sub1',
         _ => null,
       };
       if (key == .keyP) {
@@ -298,82 +333,188 @@ class _TimePanelState extends State<TimePanel> {
     onKeyEvent: _key,
     child: TimeTicker(
       backend: _backend,
-      builder: (context, now) => Column(
-        crossAxisAlignment: .stretch,
-        mainAxisSize: .min,
-        spacing: 12,
-        children: [
-          SettingsSegmentedButton<bool>.choices(
-            choices: const {false: 'Countdown', true: 'Stopwatch'},
+      builder: (context, now) => LayoutBuilder(
+        builder: (context, constraints) {
+          final colors = Theme.of(context).colorScheme;
+          final tabs = SettingsSegmentedButton<bool>(
+            segments: const [
+              SettingsSegment(
+                false,
+                'Countdown',
+                icon: Icon(Icons.hourglass_bottom_rounded),
+              ),
+              SettingsSegment(
+                true,
+                'Stopwatch',
+                icon: Icon(Icons.timer_outlined),
+              ),
+            ],
             selected: _stopwatch,
             onSelected: _show,
             expand: true,
-          ),
-          if (_stopwatch)
-            TimeStopwatch(
-              backend: _backend,
-              onAction: _stopwatchAct,
-              onPin: () => _pin(0),
-            )
-          else ...[
-            _entry(context, now),
-            for (final item in _items)
-              CountdownRow(
-                key: ValueKey(item.id),
-                item: item,
-                now: now,
-                selected: _focus.hasPrimaryFocus && item.id == _selected?.id,
-                pinned: item.id == _backend.pinned,
-                onAction: (action) => _act(item, action),
-                onPin: () => _pin(item.id),
+          );
+          final laps = [
+            for (final lap in _backend.stopwatch?.lapsMs ?? <BigInt>[])
+              lap.toInt(),
+          ];
+          final (content, empty) = _stopwatch
+              ? (
+                  <Widget>[
+                    TimeStopwatch(
+                      backend: _backend,
+                      onAction: _stopwatchAct,
+                      onPin: () => _pin(0),
+                    ),
+                    if (laps.isNotEmpty) _Laps(laps: laps),
+                  ],
+                  laps.isEmpty
+                      ? const BarEmptyState(
+                          icon: Icons.flag_outlined,
+                          label: 'No laps',
+                        )
+                      : null,
+                )
+              : (
+                  <Widget>[
+                    _composer(context, now),
+                    for (final item in _items)
+                      CountdownRow(
+                        key: ValueKey(item.id),
+                        item: item,
+                        now: now,
+                        selected:
+                            _focus.hasPrimaryFocus && item.id == _selected?.id,
+                        pinned: item.id == _backend.pinned,
+                        onTap: () => _pick(item),
+                        onAction: (action) =>
+                            _pick(item, () => _act(item, action)),
+                        onPin: () => _pick(item, () => _pin(item.id)),
+                      ),
+                  ],
+                  _items.isEmpty
+                      ? const BarEmptyState(
+                          icon: Icons.hourglass_empty_rounded,
+                          label: 'No countdowns',
+                        )
+                      : null,
+                );
+          final footer = [
+            if (_error case final error?)
+              Text(error, style: TextStyle(color: colors.error)),
+            if (_undo) _UndoBar(onUndo: _undoCancel),
+            TimeKeyHints(hints: _hints),
+          ];
+          if (!constraints.hasBoundedHeight) {
+            return Column(
+              crossAxisAlignment: .stretch,
+              mainAxisSize: .min,
+              spacing: 12,
+              children: [tabs, ...content, ?empty, ...footer],
+            );
+          }
+          return Column(
+            crossAxisAlignment: .stretch,
+            spacing: 12,
+            children: [
+              tabs,
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: .stretch,
+                        spacing: 8,
+                        children: content,
+                      ),
+                    ),
+                    if (empty != null)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(child: empty),
+                      ),
+                  ],
+                ),
               ),
-          ],
-          if (_error case final error? when _preview == null)
-            Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          if (_undo)
-            ClockCardStatusBanner(
-              message: 'Countdown cancelled',
-              icon: Icons.undo_rounded,
-              action: 'Undo',
-              onAction: _undoCancel,
-            ),
-          TimeKeyHints(hints: _hints),
-        ],
+              ...footer,
+            ],
+          );
+        },
       ),
     ),
   );
 
+  Widget _composer(BuildContext context, DateTime now) {
+    final preview = _preview;
+    final label = _input.text.trim();
+    final String value;
+    final String caption;
+    if (preview == null) {
+      value = formatElapsed(_minutes * 60000);
+      final due = now.millisecondsSinceEpoch + _minutes * 60000;
+      caption = [
+        if (label.isNotEmpty) label,
+        'ends ${dueLabel(context, due, now)}',
+      ].join(' · ');
+    } else if (preview.alarm) {
+      value = dueLabel(context, preview.dueMs, now);
+      caption = [
+        if (preview.label.isNotEmpty) preview.label,
+        'in ${formatDistance(preview.dueMs - now.millisecondsSinceEpoch)}',
+      ].join(' · ');
+    } else {
+      value = formatRemaining(_previewTotal);
+      caption = [
+        if (preview.label.isNotEmpty) preview.label,
+        'ends ${dueLabel(context, now.millisecondsSinceEpoch + _previewTotal, now)}',
+      ].join(' · ');
+    }
+    return _Composer(
+      input: _input,
+      inputFocus: _inputFocus,
+      value: value,
+      caption: caption,
+      minutes: _minutes,
+      timed: preview != null,
+      alarm: _alarm,
+      ring: _ringing,
+      onChanged: _textChanged,
+      onStart: _start,
+      onNudge: (direction) => _setMinutes(nudgeMinutes(_minutes, direction)),
+      onPreset: _setMinutes,
+      onToggleRing: _toggleRing,
+    );
+  }
+
   List<(List<String>, String)> get _hints {
     if (_inputFocus.hasFocus) {
       return [
-        (const ['↵'], 'Add'),
-        if (_preview case final preview?)
-          (
-            const ['Tab'],
-            _ring ?? preview.alarm ? 'Notify instead' : 'Ring instead',
-          ),
+        (const ['↵'], _alarm ? 'Set' : 'Start'),
+        if (_preview == null) (const ['PgUp', 'PgDn'], 'Duration'),
+        (const ['Tab'], _ringing ? 'Notify instead' : 'Ring instead'),
         if (_items.isNotEmpty) (const ['↓'], 'Choose'),
-        (const ['Esc'], _input.text.isEmpty ? 'Back' : 'Clear'),
+        (const ['Esc'], _input.text.isEmpty ? widget.closeLabel : 'Clear'),
       ];
     }
     if (_stopwatch) {
-      return const [
-        (['Space'], 'Start or pause'),
-        (['L'], 'Lap'),
-        (['R'], 'Reset'),
-        (['P'], 'Pin'),
+      return [
+        (const ['Space'], 'Start or pause'),
+        (const ['L'], 'Lap'),
+        (const ['R'], 'Reset'),
+        (const ['P'], 'Pin'),
+        (const ['Esc'], widget.closeLabel),
       ];
     }
     final item = _selected;
     return [
       (const ['N'], 'New'),
-      if (item != null) ...[
+      if (_undo) (const ['U'], 'Undo'),
+      if (item != null)
         if (item.needsDismiss) ...[
           (const ['↵'], 'Dismiss'),
           (const ['S'], 'Snooze'),
+        ] else if (item.status == 'finished') ...[
+          (const ['R'], 'Repeat'),
+          (const ['↵'], 'Dismiss'),
         ] else ...[
           if (!item.alarm)
             (const ['Space'], item.status == 'paused' ? 'Resume' : 'Pause'),
@@ -381,83 +522,9 @@ class _TimePanelState extends State<TimePanel> {
           (const ['P'], 'Pin'),
           (const ['X'], 'Cancel'),
         ],
-      ],
-      (const ['Esc'], 'Close'),
+      (const ['Esc'], widget.closeLabel),
     ];
   }
-
-  Widget _entry(BuildContext context, DateTime now) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final preview = _preview;
-    final ring = _ring ?? preview?.alarm ?? false;
-    return Column(
-      crossAxisAlignment: .stretch,
-      spacing: 8,
-      children: [
-        TextField(
-          controller: _input,
-          focusNode: _inputFocus,
-          maxLength: 240,
-          textInputAction: .done,
-          onChanged: _textChanged,
-          // Keep focus in the input after adding.
-          onEditingComplete: () {},
-          onSubmitted: (_) => _add(),
-          decoration: InputDecoration(
-            counterText: '',
-            hintText: '25m tea, or 15:30 standup',
-            filled: true,
-            fillColor: colors.surfaceContainerHighest,
-            contentPadding: const .symmetric(horizontal: 16, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: .circular(24),
-              borderSide: .none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: .circular(24),
-              borderSide: BorderSide(color: colors.primary, width: 2),
-            ),
-            suffixIcon: IconButton(
-              tooltip: 'Add',
-              onPressed: preview == null ? null : _add,
-              icon: const Icon(Icons.add_rounded),
-            ),
-          ),
-        ),
-        if (preview != null)
-          Text(
-            preview.alarm
-                ? 'Alarm at ${_dueLabel(context, preview.dueMs, now)}, '
-                      'in ${formatDistance(preview.dueMs - now.millisecondsSinceEpoch)}. '
-                      '${ring ? 'Rings until dismissed.' : 'Notifies once.'}'
-                : 'Timer until ${_dueLabel(context, preview.dueMs, now)}. '
-                      '${ring ? 'Rings until dismissed.' : 'Notifies once.'}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          )
-        else
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final preset in const ['5m', '10m', '25m', '1h'])
-                SettingsButton(label: preset, onPressed: () => _add(preset)),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-String _dueLabel(BuildContext context, int dueMs, DateTime now) {
-  final due = DateTime.fromMillisecondsSinceEpoch(dueMs);
-  final formats = RemyaFormats.of(context);
-  final time = formats.time(due);
-  return DateUtils.isSameDay(due, now)
-      ? time
-      : '${formats.shortDate(due)} $time';
 }
 
 /// Keys as outlined caps, matching the launcher.
@@ -476,146 +543,40 @@ class TimeKeyHints extends StatelessWidget {
   );
 }
 
-class CountdownRow extends StatelessWidget {
-  const CountdownRow({
-    super.key,
-    required this.item,
-    required this.now,
-    required this.selected,
-    required this.pinned,
-    required this.onAction,
-    required this.onPin,
-  });
+/// A neutral snackbar: cancelling is not an error.
+class _UndoBar extends StatelessWidget {
+  const _UndoBar({required this.onUndo});
 
-  final Countdown item;
-  final DateTime now;
-  final bool selected;
-  final bool pinned;
-  final ValueChanged<String> onAction;
-  final VoidCallback onPin;
+  final VoidCallback onUndo;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final (background, foreground, muted) = switch (item.status) {
-      'ringing' => (
-        colors.errorContainer,
-        colors.onErrorContainer,
-        colors.onErrorContainer,
-      ),
-      'missed' => (
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
-        colors.onTertiaryContainer,
-      ),
-      _ => (
-        colors.surfaceContainerHigh,
-        colors.onSurface,
-        colors.onSurfaceVariant,
-      ),
-    };
-    final due = item.dueMs == 0 ? '' : _dueLabel(context, item.dueMs, now);
-    final late = now.millisecondsSinceEpoch - item.dueMs;
-    final (title, subtitle) = switch (item.status) {
-      'ringing' => (item.title, '$due, now'),
-      'missed' => (item.title, '$due, ${formatDistance(late)} ago'),
-      'finished' => (item.title, 'Done'),
-      'running' when item.alarm => (
-        due,
-        '${item.title}, in ${formatDistance(item.remaining(now))}',
-      ),
-      'paused' => (
-        formatRemaining(item.remaining(now)),
-        '${item.title}, paused',
-      ),
-      _ => (formatRemaining(item.remaining(now)), '${item.title}, until $due'),
-    };
-    final icon = switch (item.status) {
-      'ringing' => Icons.notifications_active_rounded,
-      'paused' => Icons.pause_rounded,
-      'finished' => Icons.check_rounded,
-      _ when item.alarm => Icons.alarm_rounded,
-      _ => Icons.hourglass_bottom_rounded,
-    };
-    final actions = <(String, IconData, VoidCallback)>[
-      if (item.needsDismiss) ...[
-        ('Snooze', Icons.snooze_rounded, () => onAction('snooze')),
-        ('Dismiss', Icons.check_rounded, () => onAction('dismiss')),
-      ] else if (item.status != 'finished') ...[
-        (
-          pinned ? 'Unpin' : 'Pin',
-          pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-          onPin,
-        ),
-        if (!item.alarm)
-          item.status == 'paused'
-              ? ('Resume', Icons.play_arrow_rounded, () => onAction('resume'))
-              : ('Pause', Icons.pause_rounded, () => onAction('pause')),
-        ('Cancel', Icons.close_rounded, () => onAction('cancel')),
-      ],
-    ];
     return Semantics(
-      container: true,
-      selected: selected,
+      liveRegion: true,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const .fromLTRB(12, 10, 8, 10),
+        padding: const .fromLTRB(16, 4, 4, 4),
         decoration: BoxDecoration(
-          color: background,
-          borderRadius: .circular(20),
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: .circular(20),
-          border: selected ? .all(color: colors.primary, width: 2) : null,
+          color: colors.inverseSurface,
+          borderRadius: .circular(16),
         ),
         child: Row(
-          spacing: 12,
           children: [
-            Icon(icon, color: foreground),
             Expanded(
-              child: Column(
-                crossAxisAlignment: .start,
-                spacing: 2,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontSize: 20,
-                      height: 1.2,
-                      fontWeight: .w500,
-                      color: foreground,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                ],
+              child: Text(
+                'Countdown cancelled',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onInverseSurface,
+                ),
               ),
             ),
-            Row(
-              mainAxisSize: .min,
-              children: [
-                for (final (label, icon, onTap) in actions)
-                  IconButton(
-                    tooltip: label,
-                    onPressed: onTap,
-                    iconSize: 20,
-                    color: foreground,
-                    icon: Icon(icon),
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(40),
-                      minimumSize: const Size.square(40),
-                      padding: .zero,
-                      tapTargetSize: .shrinkWrap,
-                    ),
-                  ),
-              ],
+            TextButton(
+              onPressed: onUndo,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.inversePrimary,
+              ),
+              child: const Text('Undo'),
             ),
           ],
         ),

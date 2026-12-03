@@ -9,9 +9,14 @@ class FloatingDrag extends StatefulWidget {
     required this.action,
     required this.readCursor,
     required this.child,
+    this.onCrossing,
   });
 
-  final Future<void> Function(String, [Object?]) action;
+  final Future<Object?> Function(String, [Object?]) action;
+
+  /// Whether the pointer is over another output, where a drop moves the
+  /// surface. Layer surfaces cannot follow it there during the drag.
+  final ValueChanged<bool>? onCrossing;
   final Future<Map<Object?, Object?>?> Function() readCursor;
   final Widget child;
 
@@ -39,6 +44,14 @@ class _FloatingDragState extends State<FloatingDrag> {
     }
   }
 
+  bool _crossing = false;
+
+  void _cross(bool crossing) {
+    if (crossing == _crossing) return;
+    _crossing = crossing;
+    widget.onCrossing?.call(crossing);
+  }
+
   Future<void> _start(DragStartDetails details) async {
     _touchDelta = .zero;
     _origin = details.kind == PointerDeviceKind.touch ? null : _cursor();
@@ -52,11 +65,13 @@ class _FloatingDragState extends State<FloatingDrag> {
     if (!mounted || _origin != request) return;
     if (origin != null && cursor != null) {
       final delta = cursor - origin;
-      await widget.action(drop ? 'drag-end' : 'drag', [
+      final crossing = await widget.action(drop ? 'drag-end' : 'drag', [
         delta.dx.round(),
         delta.dy.round(),
-        if (drop) ...[cursor.dx.round(), cursor.dy.round()],
+        cursor.dx.round(),
+        cursor.dy.round(),
       ]);
+      if (mounted) _cross(!drop && crossing == true);
     } else if (drop) {
       await widget.action('drag-end');
     }
@@ -76,6 +91,7 @@ class _FloatingDragState extends State<FloatingDrag> {
     final delta = _touchDelta;
     await _update;
     if (!mounted || _origin != request) return;
+    _cross(false);
     if (canceled) {
       await widget.action('drag-end');
     } else if (request == null) {

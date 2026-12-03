@@ -346,3 +346,32 @@ class BarPillBorder extends OutlinedBorder {
   @override
   int get hashCode => Object.hash(side, radius, cardBodyWidth, bottom);
 }
+
+/// How far something has run, filled behind a pill's content from the start.
+/// Media and countdowns share it: [active] while playing or counting.
+class BarPillProgress extends StatelessWidget {
+  const BarPillProgress({
+    super.key,
+    required this.value,
+    required this.active,
+    this.scheme,
+  });
+
+  final double value;
+  final bool active;
+  final ColorScheme? scheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = scheme ?? Theme.of(context).colorScheme;
+    return FractionallySizedBox(
+      alignment: .centerLeft,
+      widthFactor: value.clamp(0.0, 1.0),
+      child: ColoredBox(
+        color: active
+            ? colors.secondaryContainer
+            : colors.surfaceContainerHighest,
+      ),
+    );
+  }
+}

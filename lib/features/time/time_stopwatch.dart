@@ -19,89 +19,102 @@ class TimeStopwatch extends StatelessWidget {
     final state = backend.stopwatch;
     final running = state?.startedMs != null;
     final pinned = backend.pinned == 0;
-    final laps = [for (final lap in state?.lapsMs ?? <BigInt>[]) lap.toInt()];
     Widget button(String label, IconData icon, VoidCallback? onTap) =>
         IconButton.filledTonal(
           tooltip: label,
           onPressed: onTap,
           icon: Icon(icon),
-          style: IconButton.styleFrom(fixedSize: const Size.square(48)),
+          style: roundIconStyle(48),
         );
+    return Container(
+      padding: const .all(20),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: .circular(28),
+      ),
+      child: Column(
+        spacing: 12,
+        children: [
+          FittedBox(
+            fit: .scaleDown,
+            child: _StopwatchValue(
+              state: state,
+              style: theme.textTheme.displayLarge!.copyWith(
+                color: colors.onPrimaryContainer,
+                fontSize: 64,
+                height: 1.1,
+                fontWeight: .w500,
+              ),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: .center,
+            spacing: 8,
+            children: [
+              button(
+                'Reset',
+                Icons.replay_rounded,
+                backend.stopwatchActive ? () => onAction('reset') : null,
+              ),
+              IconButton.filled(
+                tooltip: running ? 'Pause' : 'Start',
+                onPressed: () => onAction('toggle'),
+                icon: Icon(
+                  running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                ),
+                style: roundIconStyle(48),
+              ),
+              button(
+                'Lap',
+                Icons.flag_rounded,
+                running ? () => onAction('lap') : null,
+              ),
+              button(
+                pinned ? 'Unpin' : 'Pin',
+                pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                onPin,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Laps, newest first, as aligned columns.
+class _Laps extends StatelessWidget {
+  const _Laps({required this.laps});
+
+  final List<int> laps;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: .stretch,
-      spacing: 12,
+      spacing: 8,
       children: [
-        Container(
-          padding: const .all(20),
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: .circular(28),
-          ),
-          child: Column(
-            spacing: 12,
-            children: [
-              FittedBox(
-                fit: .scaleDown,
-                child: _StopwatchValue(
-                  state: state,
-                  style: theme.textTheme.displayLarge!.copyWith(
-                    color: colors.onPrimaryContainer,
-                    fontSize: 64,
-                    height: 1.1,
-                    fontWeight: .w500,
+        for (var index = laps.length - 1; index >= 0; index--)
+          DefaultTextStyle.merge(
+            // Columns of digits line up.
+            style: const TextStyle(fontFeatures: [.tabularFigures()]),
+            child: Row(
+              spacing: 16,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Lap ${index + 1}',
+                    style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: .center,
-                spacing: 8,
-                children: [
-                  button(
-                    'Reset',
-                    Icons.replay_rounded,
-                    backend.stopwatchActive ? () => onAction('reset') : null,
-                  ),
-                  IconButton.filled(
-                    tooltip: running ? 'Pause' : 'Start',
-                    onPressed: () => onAction('toggle'),
-                    icon: Icon(
-                      running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    ),
-                    style: IconButton.styleFrom(
-                      fixedSize: const Size.square(48),
-                    ),
-                  ),
-                  button(
-                    'Lap',
-                    Icons.flag_rounded,
-                    running ? () => onAction('lap') : null,
-                  ),
-                  button(
-                    pinned ? 'Unpin' : 'Pin',
-                    pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                    onPin,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        for (var index = laps.length - 1; index >= 0; index--)
-          Row(
-            spacing: 16,
-            children: [
-              Expanded(
-                child: Text(
-                  'Lap ${index + 1}',
+                Text(
+                  '+${formatElapsed(laps[index] - (index == 0 ? 0 : laps[index - 1]), tenths: true)}',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
-              ),
-              Text(
-                '+${formatElapsed(laps[index] - (index == 0 ? 0 : laps[index - 1]), tenths: true)}',
-                style: TextStyle(color: colors.onSurfaceVariant),
-              ),
-              Text(formatElapsed(laps[index], tenths: true)),
-            ],
+                Text(formatElapsed(laps[index], tenths: true)),
+              ],
+            ),
           ),
       ],
     );

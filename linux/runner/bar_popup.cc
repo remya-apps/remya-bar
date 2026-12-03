@@ -108,6 +108,16 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
         fl_value_get_length(anchor) == 4 &&
         int_at(anchor, 0, 0, G_MAXINT / 2, &x) &&
         int_at(anchor, 2, 1, G_MAXINT / 2, &width)) {
+      // The neck spans the pill, so the window must too; the body keeps the
+      // requested card width inside it.
+      const int frame = MAX(state->card_width, MIN(width, state->monitor_width));
+      if (frame != state->width && state->window != nullptr) {
+        int height = 1;
+        gtk_widget_get_size_request(GTK_WIDGET(state->view), nullptr, &height);
+        state->width = frame;
+        gtk_widget_set_size_request(GTK_WIDGET(state->view), frame, height);
+        gtk_window_resize(GTK_WINDOW(state->window), frame, height);
+      }
       const int left = CLAMP(x + (width - state->width) / 2,
           0, MAX(0, state->monitor_width - state->width));
       state->pill_left = x - left;
@@ -120,6 +130,7 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
     fl_value_append_take(pill, fl_value_new_int(state->pill_left));
     fl_value_append_take(pill, fl_value_new_int(state->pill_width));
     fl_value_set_string(details, "pill", pill);
+    fl_value_set_string_take(details, "cardWidth", fl_value_new_int(state->card_width));
     fl_value_set_string(content, "data", details);
   }
   g_clear_pointer(&state->content, fl_value_unref);
@@ -681,6 +692,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
         CLAMP(rect.x + (overview ? (rect.width - width) / 2 : 0),
               0, MAX(0, monitor.width - width)));
   }
+  if (card) state->card_width = width;
   state->width = width;
   state->monitor_width = monitor.width;
   gtk_widget_set_size_request(GTK_WIDGET(state->view), width, height);

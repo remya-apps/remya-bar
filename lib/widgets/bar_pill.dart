@@ -161,10 +161,15 @@ class _BarPillState extends State<BarPill> {
         ? scheme.onPrimary
         : scheme.onSurface;
     // The attached side opens into the card, which faces away from the bar edge.
+    final bottom = BarPopupScope.bottomOf(context);
     final radius = attached
-        ? BarPopupScope.bottomOf(context)
-              ? const BorderRadius.vertical(bottom: Radius.circular(20))
-              : const BorderRadius.vertical(top: Radius.circular(20))
+        ? bottom
+              ? const BorderRadius.vertical(
+                  bottom: Radius.circular(attachedPillRadius),
+                )
+              : const BorderRadius.vertical(
+                  top: Radius.circular(attachedPillRadius),
+                )
         : BorderRadius.circular(
             _pressed
                 ? 12
@@ -172,6 +177,11 @@ class _BarPillState extends State<BarPill> {
                 ? 20
                 : 16,
           );
+    final shape = BarPillBorder(
+      radius: radius,
+      cardBodyWidth: attached ? widget.card!.size.width : null,
+      bottom: bottom,
+    );
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 200);
@@ -188,10 +198,13 @@ class _BarPillState extends State<BarPill> {
           duration: duration,
           curve: Easing.emphasizedDecelerate,
           height: expanded ? 40 : 32,
-          decoration: BoxDecoration(color: surface, borderRadius: radius),
-          foregroundDecoration: BoxDecoration(
-            border: _focused ? .all(color: scheme.primary, width: 2) : null,
-            borderRadius: radius,
+          decoration: ShapeDecoration(color: surface, shape: shape),
+          foregroundDecoration: ShapeDecoration(
+            shape: shape.copyWith(
+              side: _focused
+                  ? BorderSide(color: scheme.primary, width: 2)
+                  : .none,
+            ),
           ),
           clipBehavior: .antiAlias,
           child: Stack(
@@ -241,4 +254,95 @@ class _BarPillState extends State<BarPill> {
       ),
     );
   }
+}
+
+/// A pill outline whose corners on an attached card's side round where the
+/// pill overhangs a narrower card body, which it only knows once laid out.
+class BarPillBorder extends OutlinedBorder {
+  const BarPillBorder({
+    super.side,
+    required this.radius,
+    this.cardBodyWidth,
+    this.bottom = false,
+  });
+
+  final BorderRadius radius;
+  final double? cardBodyWidth;
+
+  /// Whether the bar is on the bottom edge, so the card side is the top.
+  final bool bottom;
+
+  BorderRadius _resolve(Rect rect) {
+    final body = cardBodyWidth;
+    if (body == null) return radius;
+    final open = Radius.circular(attachedPillOverhangRadius(rect.width, body));
+    // Never sharpen a corner that is still animating away from round.
+    Radius max(Radius a) => a.x >= open.x ? a : open;
+    return bottom
+        ? radius.copyWith(
+            topLeft: max(radius.topLeft),
+            topRight: max(radius.topRight),
+          )
+        : radius.copyWith(
+            bottomLeft: max(radius.bottomLeft),
+            bottomRight: max(radius.bottomRight),
+          );
+  }
+
+  RoundedRectangleBorder _border(Rect rect) =>
+      RoundedRectangleBorder(side: side, borderRadius: _resolve(rect));
+
+  @override
+  BarPillBorder copyWith({BorderSide? side}) => BarPillBorder(
+    side: side ?? this.side,
+    radius: radius,
+    cardBodyWidth: cardBodyWidth,
+    bottom: bottom,
+  );
+
+  @override
+  ShapeBorder scale(double t) => BarPillBorder(
+    side: side.scale(t),
+    radius: radius * t,
+    cardBodyWidth: cardBodyWidth,
+    bottom: bottom,
+  );
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is BarPillBorder
+      ? BarPillBorder(
+          side: BorderSide.lerp(a.side, side, t),
+          radius: BorderRadius.lerp(a.radius, radius, t)!,
+          // Keep the overhang rounding through the whole attach or detach.
+          cardBodyWidth: cardBodyWidth ?? a.cardBodyWidth,
+          bottom: bottom,
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is BarPillBorder ? b.lerpFrom(this, t) : super.lerpTo(b, t);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      _border(rect).getInnerPath(rect, textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      _border(rect).getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      _border(rect).paint(canvas, rect, textDirection: textDirection);
+
+  @override
+  bool operator ==(Object other) =>
+      other is BarPillBorder &&
+      other.side == side &&
+      other.radius == radius &&
+      other.cardBodyWidth == cardBodyWidth &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(side, radius, cardBodyWidth, bottom);
 }

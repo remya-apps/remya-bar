@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/remya_settings_installed.dart';
@@ -45,6 +47,7 @@ class BarDetailCard extends StatelessWidget {
         styleVariant: styleVariant,
         seedColor: seedColor,
         pill: cardPill(data['pill']),
+        bodyWidth: cardBodyWidth(data['cardWidth']),
         emergence: emergence,
       );
     }
@@ -52,7 +55,10 @@ class BarDetailCard extends StatelessWidget {
       return LayoutBuilder(
         builder: (context, constraints) {
           // The runner supplies a narrow or wide surface for the owning output.
-          final wide = constraints.maxWidth >= clockCardWideWidth;
+          final cardWidth = data['cardWidth'];
+          final wide =
+              (cardWidth is int ? cardWidth : constraints.maxWidth) >=
+              clockCardWideWidth;
           return _surface(
             bodyWidth: wide ? clockCardWideWidth : clockCardNarrowWidth,
             child: DatetimeCard(
@@ -101,7 +107,7 @@ class BarDetailCard extends StatelessWidget {
         pill: cardPill(data['pill']),
         emergence: emergence,
         styleVariant: styleVariant,
-        bodyWidth: bodyWidth,
+        bodyWidth: bodyWidth ?? cardBodyWidth(data['cardWidth']),
         child: child,
       );
 }
@@ -119,4 +125,10 @@ Rect? cardPill(Object? value) =>
         (value[1] as int).toDouble(),
         0,
       )
+    : null;
+
+/// The body width of a card whose window was requested [cardWidth] wide; the
+/// runner may widen the window to cover a wider pill.
+double? cardBodyWidth(Object? cardWidth) => cardWidth is int
+    ? math.max(0, cardWidth - BarCardSurface.shadowInsets.horizontal)
     : null;

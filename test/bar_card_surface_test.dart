@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/popups/bar_card_surface.dart';
+import 'package:remya_bar/features/popups/bar_detail_card.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/popups/popup_measure.dart';
 import 'package:remya_ui/remya_ui.dart';
@@ -23,8 +26,8 @@ void main() {
   test('fillets shrink near a corner and necks merge at window edges', () {
     for (final left in [0.0, 41.0, 74.0, 318.0, 359.0, 360.0]) {
       final path = attachedCardPath(body, left, 140);
-      expect(path.contains(Offset(left + 1, 1)), isTrue);
-      expect(path.contains(Offset(left + 139, 1)), isTrue);
+      expect(path.contains(Offset(math.max(left, 40) + 1, 1)), isTrue);
+      expect(path.contains(Offset(math.min(left + 140, 460) - 1, 1)), isTrue);
       expect(path.contains(Offset(left + 70, 13)), isTrue);
       expect(path.contains(body.center), isTrue);
       expect(path.getBounds().left, greaterThanOrEqualTo(0));
@@ -38,17 +41,31 @@ void main() {
     expect(clamped.contains(const Offset(73.5, 11.5)), isTrue);
   });
 
-  test('a pill wider than the body tapers into it without square corners', () {
+  test('a body narrower than its pill flares out of the pill edge', () {
     final path = attachedCardPath(body, 20, 480);
-    expect(path.contains(const Offset(21, 1)), isTrue);
-    expect(path.contains(const Offset(499, 1)), isTrue);
-    // The old step left a square corner under each pill end at the body top.
-    expect(path.contains(const Offset(499, 13)), isFalse);
-    expect(path.contains(const Offset(21, 13)), isFalse);
-    expect(path.contains(const Offset(492, 13)), isTrue);
+    // The overhanging pill keeps its own corners; the card never reaches them.
+    expect(path.contains(const Offset(21, 1)), isFalse);
+    expect(path.contains(const Offset(499, 1)), isFalse);
+    // Concave fillets flare from the pill edge into straight body sides.
+    expect(path.contains(const Offset(38, 1)), isTrue);
+    expect(path.contains(const Offset(30, 1)), isFalse);
+    expect(path.contains(const Offset(462, 1)), isTrue);
+    expect(path.contains(const Offset(470, 1)), isFalse);
+    expect(path.contains(const Offset(461, 11)), isFalse);
     expect(path.contains(const Offset(459, 44)), isTrue);
     expect(path.contains(const Offset(461, 44)), isFalse);
     expect(path.contains(body.center), isTrue);
+    // The body grows at its own width instead of shrinking from the pill.
+    final opening = attachedCardPath(body, 20, 480, progress: .2);
+    expect(opening.getBounds().left, greaterThanOrEqualTo(body.left - 12));
+    expect(opening.getBounds().right, lessThanOrEqualTo(body.right + 12));
+  });
+
+  test('a pill rounds the corners overhanging its card body', () {
+    expect(attachedPillOverhangRadius(430, 420), 0);
+    expect(attachedPillOverhangRadius(480, 420), 18);
+    expect(attachedPillOverhangRadius(900, 340), attachedPillRadius);
+    expect(attachedPillOverhangRadius(300, 420), 0);
   });
 
   test('body shifts under a pill clamped at a screen edge', () {
@@ -69,6 +86,24 @@ void main() {
       width,
     );
     expect((left.horizontal, right.left, right.right), (80, 70, 10));
+  });
+
+  test('a window widened for its pill keeps the body centred under it', () {
+    // A 900 px pill over a card requested 420 px wide (a 340 px body).
+    final insets = BarCardSurface.insetsFor(
+      const Rect.fromLTWH(0, 0, 900, 0),
+      900,
+      bodyWidth: 340,
+    );
+    expect((insets.left, insets.right), (280, 280));
+    // An off-centre pill still gets a body under its middle, inside the window.
+    final shifted = BarCardSurface.insetsFor(
+      const Rect.fromLTWH(-200, 0, 900, 0),
+      900,
+      bodyWidth: 340,
+    );
+    expect((shifted.left, shifted.right), (80, 480));
+    expect(cardBodyWidth(420), 340);
   });
 
   test('a bottom bar moves the neck under the body', () {

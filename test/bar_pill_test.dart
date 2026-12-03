@@ -153,14 +153,14 @@ void main() {
       await tester.pumpAndSettle();
       final surface = tester.widget<AnimatedContainer>(_surface());
       expect(tester.getSize(_surface()).height, 40);
+      final decoration = surface.decoration! as ShapeDecoration;
+      expect(decoration.color, expected.surfaceContainer);
+      final shape = decoration.shape as BarPillBorder;
       expect(
-        (surface.decoration as BoxDecoration).color,
-        expected.surfaceContainer,
-      );
-      expect(
-        (surface.decoration as BoxDecoration).borderRadius,
+        shape.radius,
         const BorderRadius.vertical(top: Radius.circular(20)),
       );
+      expect(shape.cardBodyWidth, isNotNull);
       expect(
         find.byWidgetPredicate(
           (widget) => widget is ColoredBox && widget.color == Colors.red,

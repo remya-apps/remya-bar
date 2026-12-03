@@ -18,10 +18,12 @@ class MediaPreview extends StatelessWidget {
     this.styleVariant = .tonalSpot,
     this.seedColor,
     this.pill,
+    this.bodyWidth,
     this.emergence = const AlwaysStoppedAnimation(1),
   });
 
   final Rect? pill;
+  final double? bodyWidth;
   final Animation<double> emergence;
 
   final DynamicSchemeVariant styleVariant;
@@ -70,6 +72,7 @@ class MediaPreview extends StatelessWidget {
           child: BarCardSurface(
             seedColor: coverSeed,
             pill: pill,
+            bodyWidth: bodyWidth,
             emergence: emergence,
             styleVariant: styleVariant,
             child: BarCardSections(

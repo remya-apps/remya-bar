@@ -78,6 +78,8 @@ struct BarPopup {
   guint dismiss_timer = 0;
   int pill_left = 0;
   int pill_width = 1;
+  // The card's requested width; its window widens to cover a wider pill.
+  int card_width = 1;
   int width = 1;
   int monitor_width = 1;
   int vertical_insets = 56;

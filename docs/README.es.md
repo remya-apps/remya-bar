@@ -131,6 +131,10 @@ hl.bind(
     <td><strong>Reloj y fecha</strong>: muestra con precisión la hora y fecha actuales; haz clic o pasa el cursor para abrir el calendario.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>Temporizador, alarma y cronómetro</strong>: muestra la siguiente cuenta atrás. Inicia una con <code>remya_bar timer 25m tea</code> o <code>remya_bar timer 15:30 standup</code>; consulta <code>remya_bar timer --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="images/pill-workspaces.svg" alt="Cápsula de espacios de trabajo" height="34"></td>
     <td><strong>Espacios de trabajo</strong>: muestra los iconos de aplicaciones, ventanas enfocadas y avisos urgentes en cada espacio.</td>
   </tr>

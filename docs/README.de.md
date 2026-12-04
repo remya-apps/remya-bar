@@ -131,6 +131,10 @@ hl.bind(
     <td><strong>Uhr &amp; Datum</strong>: Zeigt Uhrzeit und Datum präzise an; Klick oder Hover öffnet den Kalender.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>Timer, Wecker und Stoppuhr</strong>: Zeigt den nächsten Countdown. Starten mit <code>remya_bar timer 25m tea</code> oder <code>remya_bar timer 15:30 standup</code>; siehe <code>remya_bar timer --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="images/pill-workspaces.svg" alt="Arbeitsbereiche-Pill" height="34"></td>
     <td><strong>Arbeitsbereichswechsel</strong>: Zeigt App-Symbole, fokussierte Fenster und dringende Hinweise pro Arbeitsbereich.</td>
   </tr>

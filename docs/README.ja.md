@@ -131,6 +131,10 @@ hl.bind(
     <td><strong>時計・日付</strong>：現在時刻と日付を正確に表示し、クリックまたはホバーでカレンダーを展開します。</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>タイマー、アラーム、ストップウォッチ</strong>：次のカウントダウンを表示します。<code>remya_bar timer 25m tea</code> または <code>remya_bar timer 15:30 standup</code> で開始し、詳細は <code>remya_bar timer --help</code> を参照します。</td>
+  </tr>
+  <tr>
     <td align="center"><img src="images/pill-workspaces.svg" alt="ワークスペースピル" height="34"></td>
     <td><strong>ワークスペース切り替え</strong>：各ワークスペース内のアプリアイコン、フォーカス中のウィンドウ、緊急通知を表示します。</td>
   </tr>

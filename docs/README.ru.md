@@ -131,6 +131,10 @@ hl.bind(
     <td><strong>Часы и дата</strong>: точно отображает текущее время и дату; нажатие или наведение раскрывает календарь.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>Таймер, будильник и секундомер</strong>: показывает следующий отсчёт. Запуск: <code>remya_bar timer 25m tea</code> или <code>remya_bar timer 15:30 standup</code>; справка: <code>remya_bar timer --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="images/pill-workspaces.svg" alt="Капсула рабочих пространств" height="34"></td>
     <td><strong>Рабочие пространства</strong>: показывает значки приложений, активное окно и срочные уведомления на рабочих столах.</td>
   </tr>

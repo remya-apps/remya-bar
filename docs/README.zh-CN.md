@@ -131,6 +131,10 @@ hl.bind(
     <td><strong>时钟日期</strong>：精准显示当前时间与日期，点击或悬停可展开日历。</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>计时、闹钟与秒表</strong>：显示下一次倒计时。用 <code>remya_bar timer 25m tea</code> 或 <code>remya_bar timer 15:30 standup</code> 开始，详见 <code>remya_bar timer --help</code>。</td>
+  </tr>
+  <tr>
     <td align="center"><img src="images/pill-workspaces.svg" alt="工作区胶囊" height="34"></td>
     <td><strong>工作区切换</strong>：显示各工作区内的应用图标、焦点窗口与紧急提醒。</td>
   </tr>

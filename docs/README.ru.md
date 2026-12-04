@@ -7,7 +7,7 @@
 <h3 align="center">Многофункциональная панель состояния для Arch Linux Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -25,21 +25,23 @@
 
 Современная плавная панель состояния для **Linux Hyprland**, созданная на **Flutter** и **Material Design 3 Expressive** и работающая на высокопроизводительном движке **Rust**. Визуально вдохновлена [illogical-impulse's Bar](https://github.com/end-4/dots-hyprland/tree/main/dots/.config/quickshell/ii/modules/ii/bar) и предлагает богатый набор виджетов состояния.
 
-> [!WARNING]
-> Это программное обеспечение находится в стадии **Beta** и может содержать ошибки или работать нестабильно. Функции и поведение продолжают дорабатываться, а оптимизация производительности всё ещё продолжается.
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <video src="images/hero-demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</p>
+> [!WARNING]
+> Это программное обеспечение находится в стадии **Beta** и может содержать ошибки или работать нестабильно. Функции, поведение, параметры CLI и интерфейсы конфигурации продолжают дорабатываться и могут измениться.
 
 ## 🚀 Установка
 
-### 1a. Arch Linux через AUR (рекомендуется)
+### 1a. Arch Linux через AUR
 
 Установите `remya-bar` с помощью вашего любимого AUR-помощника:
 
 ```bash
-paru -S remya-bar || yay -S remya-bar
+# paru
+paru -S remya-bar
+
+# или yay
+yay -S remya-bar
 ```
 
 ### 1b. NixOS x86_64 через flake
@@ -50,11 +52,11 @@ paru -S remya-bar || yay -S remya-bar
 inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
 ```
 
-Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему. Модуль включает Remya Core 0.3.0.
+Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему.
 
 ### 1c. Ручная установка в Arch Linux из релизного архива (x86_64)
 
-Сначала установите Remya Core 0.3.0. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-bar/releases). Проверьте архив и запустите скрипт `tool/install.py` из архива.
+Сначала установите Remya Core. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remyhuang03/remya-bar/releases). Проверьте архив и запустите скрипт `tool/install.py` из архива.
 
 ```bash
 # Проверка контрольной суммы
@@ -70,7 +72,7 @@ python tool/install.py
 
 ### 2. Настройка Hyprland
 
-Добавьте следующие комбинации клавиш в конфигурацию Hyprland на Lua (например, `~/.config/hypr/hyprland.lua`):
+Добавьте следующие комбинации клавиш в конфигурацию Hyprland на Lua (например, `~/.config/hypr/hyprland.lua`) и измените их по необходимости. Ниже приведён рекомендуемый пример:
 
 ```lua
 local barShortcutSignal = 'gdbus emit --session --object-path /top/remya/bar --signal top.remya.bar.Shortcuts.'
@@ -107,104 +109,162 @@ hl.bind(
     hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
     { locked = true, repeating = true }
 )
+
+hl.layer_rule({ match = { namespace = "^top\.remya\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
 ## ✨ Возможности
+
+<p align="center">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+</p>
+
+- **Одна панель на монитор**: капсула высотой 40 px на каждом выходе, с учётом горячего подключения мониторов.
+- **Настраиваемая раскладка**: капсулы собраны в группы, одна из групп по центру.
+- **Material Design 3 Expressive**: формы, движение и цвета, общие с Remy'a Settings через Remya Core, в светлой и тёмной теме.
+- **Бэкенды на Rust**: данные Hyprland, медиа, уведомлений и системы поступают из движка на Rust.
 
 ### Капсулы панели состояния
 
 <table>
   <tr>
-    <th>Капсула</th>
-    <th>Описание</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-sidebar.svg" alt="Капсула быстрых настроек" height="34"></td>
-    <td><strong>Быстрый доступ</strong>: объединяет статусы сети, Bluetooth, громкости и др.; нажатие открывает центр управления.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-media.svg" alt="Капсула управления медиа" height="34"></td>
-    <td><strong>Медиаплеер</strong>: отображает текущий трек, поддерживает паузу/воспроизведение и переключение треков в один клик.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-clock.svg" alt="Капсула часов" height="34"></td>
-    <td><strong>Часы и дата</strong>: точно отображает текущее время и дату; нажатие или наведение раскрывает календарь.</td>
-  </tr>
-  <tr>
-    <td align="center"><code>remya_bar timer</code></td>
-    <td><strong>Таймер, будильник и секундомер</strong>: показывает следующий отсчёт. Запуск: <code>remya_bar timer 25m tea</code> или <code>remya_bar timer 15:30 standup</code>; справка: <code>remya_bar timer --help</code>.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-workspaces.svg" alt="Капсула рабочих пространств" height="34"></td>
-    <td><strong>Рабочие пространства</strong>: показывает значки приложений, активное окно и срочные уведомления на рабочих столах.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-resources.svg" alt="Капсула системных ресурсов" height="34"></td>
-    <td><strong>Системные ресурсы</strong>: отображает загрузку CPU, памяти и других ресурсов в реальном времени.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-ai-quota.svg" alt="Капсула квот ИИ" height="34"></td>
-    <td><strong>Использование ИИ</strong>: наглядно показывает оставшийся лимит и время сброса для подписок ИИ.</td>
-  </tr>
-</table>
-
-### Всплывающие панели и центр управления
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-resources.svg" alt="Панель мониторинга ресурсов" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/clock-card.png" alt="Карточка часов с календарём и задачами" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Мониторинг системы</b>: CPU, GPU, распределение памяти и 60-секундные графики сети</sub></td>
-    <td align="center"><sub><b>Карточка часов</b>: местное время, Google Календарь и Google Задачи с локальным списком задач в работе</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-media.svg" alt="Панель управления медиа" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-battery.svg" alt="Панель батареи и режимов питания" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Управление медиа</b>: адаптивные цвета по обложке альбома, перемотка и громкость</sub></td>
-    <td align="center"><sub><b>Батарея и питание</b>: заряд, энергопотребление, износ, циклы и переключение режимов питания</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-ai-quota.svg" alt="Панель статистики ИИ" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-sidebar.svg" alt="Центр быстрых настроек" width="97%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Использование ИИ</b>: сессионные и недельные квоты разных платформ, таймеры сброса и дневная статистика</sub></td>
-    <td align="center"><sub><b>Быстрые настройки</b>: системные переключатели и ярлыки полезных инструментов</sub></td>
-  </tr>
-</table>
-
-### Экранные индикаторы (OSD)
-
-<table>
-  <tr>
-    <td width="45%" align="center">
-      <img src="images/demo-osd.svg" alt="Экранный индикатор OSD" width="280">
-    </td>
+    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="Капсулы уведомлений, активного окна, ресурсов и медиа" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Громкость и усиление</strong>: при изменении громкости или включении усиления сверху по центру появляется капсула с текущим уровнем.</li>
-        <li><strong>Яркость и программное затемнение</strong>: поддержка индикации аппаратной подсветки и программной яркости с чётким разделением режимов.</li>
-        <li><strong>Уведомления и «Не беспокоить»</strong>: сбор пропущенных уведомлений с очисткой в один клик и переключателем режима «Не беспокоить».</li>
+        <li><strong>Уведомления</strong>: число непрочитанных и режим «Не беспокоить»</li>
+        <li><strong>Активное окно</strong>: заголовок сфокусированного окна Hyprland</li>
+        <li><strong>Системные ресурсы</strong>: текущие загрузка ЦП, память и скорость сети</li>
+        <li><strong>Медиа</strong>: текущий трек и его прогресс, с оттенком обложки</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Капсулы рабочих областей и часов" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Рабочие области</strong>: значки приложений по областям, сфокусированное окно, срочность и специальные области</li>
+        <li><strong>Часы</strong>: время и дата в общих форматах Remya</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="Капсулы таймера и трея" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Таймеры</strong>: ближайший обратный отсчёт, будильник или секундомер</li>
+        <li><strong>Системный трей</strong>: значки и меню StatusNotifierItem, со сворачиванием</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="Капсулы использования ИИ, погоды, батареи и быстрых настроек" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Использование ИИ</strong>: остаток квоты по каждой подписке на ИИ</li>
+        <li><strong>Погода</strong>: текущие условия от Open-Meteo</li>
+        <li><strong>Батарея</strong>: уровень заряда и состояние зарядки</li>
+        <li><strong>Быстрые настройки</strong>: состояние сети, Bluetooth и громкости</li>
       </ul>
     </td>
   </tr>
 </table>
+
+### Карточки при наведении
+
+Каждая капсула открывает карточку с подробностями, которая вырастает из неё.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-resources.svg" alt="Карточка системных ресурсов" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-media.svg" alt="Карточка медиа" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Системный монитор</b>: история ЦП, ГП, памяти и сети</sub></td>
+    <td align="center"><sub><b>Медиа</b>: цвета обложки, перемотка и громкость вывода</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-ai-usage.svg" alt="Карточка использования ИИ" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-weather.svg" alt="Карточка погоды" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Использование ИИ</b>: сессионные и недельные квоты, время сброса и расходы по каждому провайдеру</sub></td>
+    <td align="center"><sub><b>Погода</b>: ощущаемая температура, влажность, ветер, восход и закат и почасовой прогноз</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-time.svg" alt="Карточка времени" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-battery.svg" alt="Карточка батареи" width="100%">
+      <br><br>
+      <img src="../showcase/images/time-pinned.svg" alt="Закреплённый таймер" width="75%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Таймеры</b>: обратные отсчёты, будильники и секундомер</sub></td>
+    <td align="center"><sub><b>Батарея и закреплённые таймеры</b>: потребление, состояние и профили питания; таймеры, закреплённые на рабочем столе</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="../showcase/images/card-clock.svg" alt="Карточка часов с календарём и задачами" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Часы</b>: местное время, Google Календарь и Google Задачи с локальным списком задач в работе</sub></td>
+  </tr>
+</table>
+
+### Быстрые настройки и уведомления
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/sidebar.svg" alt="Панель быстрых настроек" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/notifications.svg" alt="Центр уведомлений" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Быстрые настройки</b>: яркость, громкость и микрофон; сеть, Bluetooth, звук и ночной свет; ярлыки утилит</sub></td>
+    <td align="center"><sub><b>Центр уведомлений</b>: уведомления по приложениям, с ручным, запланированным и полноэкранным режимом «Не беспокоить»</sub></td>
+  </tr>
+</table>
+
+### Экранная индикация и меню трея
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="../showcase/images/osd-volume.svg" alt="OSD громкости" width="260">
+      <br>
+      <img src="../showcase/images/osd-brightness.svg" alt="OSD яркости" width="260">
+    </td>
+    <td width="50%" align="center">
+      <img src="../showcase/images/tray-menu.svg" alt="Меню трея" width="240">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>OSD</b>: громкость с усилением и аппаратная или программная яркость</sub></td>
+    <td align="center"><sub><b>Меню трея</b>: меню приложений в собственной теме панели</sub></td>
+  </tr>
+</table>
+
+### Настройки
+
+<p align="center">
+  <img src="../showcase/images/settings-layout.svg" alt="Настройки панели, страница раскладки" width="100%">
+</p>
+
+Отдельное окно настроек охватывает раскладку, погоду, уведомления и кольца квот ИИ, а изменения применяются сразу.
 
 ## ⌨️ Разработка
 
@@ -295,4 +355,4 @@ python tool/install.py
 
 ## 📜 Лицензия
 
-Проект распространяется под лицензией [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Проект распространяется под лицензией [PolyForm Noncommercial License 1.0.0](../LICENSE). Уведомления о сторонних компонентах приведены в `assets/licenses/`.

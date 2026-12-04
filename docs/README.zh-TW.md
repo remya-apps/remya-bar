@@ -7,7 +7,7 @@
 <h3 align="center">適用於 Arch Linux Hyprland 的多功能狀態列</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -25,21 +25,23 @@
 
 一款面向 **Linux Hyprland** 的現代化流暢桌面狀態列，基於 **Flutter** 與 **Material Design 3 Expressive** 打造，並由高效能 **Rust** 引擎驅動。視覺靈感源自 [illogical-impulse's Bar](https://github.com/end-4/dots-hyprland/tree/main/dots/.config/quickshell/ii/modules/ii/bar)，提供豐富的狀態元件。
 
-> [!WARNING]
-> 本軟體目前處於 **Beta** 測試階段，可能存在錯誤或不穩定情況。相關功能與行為仍在持續完善中，效能最佳化工作亦在進行中。
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <video src="images/hero-demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</p>
+> [!WARNING]
+> 本軟體目前處於 **Beta** 測試階段，可能存在錯誤或不穩定情況。功能、行為、CLI 選項與設定介面仍在完善中，並可能發生變化。
 
 ## 🚀 安裝
 
-### 1a. 在 Arch Linux 上透過 AUR 安裝（推薦）
+### 1a. 在 Arch Linux 上透過 AUR 安裝
 
 使用您偏好的 AUR 助手安裝 `remya-bar`：
 
 ```bash
-paru -S remya-bar || yay -S remya-bar
+# paru
+paru -S remya-bar
+
+# 或 yay
+yay -S remya-bar
 ```
 
 ### 1b. 在 NixOS x86_64 上透過 flake 安裝
@@ -50,11 +52,11 @@ paru -S remya-bar || yay -S remya-bar
 inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
 ```
 
-將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。這個模組包含 Remya Core 0.3.0。
+將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。
 
 ### 1c. 在 Arch Linux 上使用發行壓縮檔手動安裝（x86_64）
 
-先安裝 Remya Core 0.3.0。從 [Releases](https://github.com/remyhuang03/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
+先安裝 Remya Core。從 [Releases](https://github.com/remyhuang03/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
 
 ```bash
 # 校驗檔案雜湊
@@ -70,7 +72,7 @@ python tool/install.py
 
 ### 2. Hyprland 設定
 
-在您的 Hyprland Lua 設定（如 `~/.config/hypr/hyprland.lua`）中加入以下快捷鍵綁定：
+在您的 Hyprland Lua 設定（如 `~/.config/hypr/hyprland.lua`）中加入以下快捷鍵綁定，並按需要修改。以下是推薦範例：
 
 ```lua
 local barShortcutSignal = 'gdbus emit --session --object-path /top/remya/bar --signal top.remya.bar.Shortcuts.'
@@ -107,104 +109,162 @@ hl.bind(
     hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
     { locked = true, repeating = true }
 )
+
+hl.layer_rule({ match = { namespace = "^top\.remya\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
 ## ✨ 功能特色
+
+<p align="center">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+</p>
+
+- **每台顯示器一條狀態列**: 每個輸出上一條 40 px 膠囊，並跟隨顯示器熱插拔。
+- **可設定版面**: 膠囊依分組排列，並有一個置中分組。
+- **Material Design 3 Expressive**: 形狀、動效與色彩透過 Remya Core 與 Remy'a Settings 共用，支援淺色與深色。
+- **Rust 後端**: Hyprland、媒體、通知與系統資料來自 Rust 引擎。
 
 ### 狀態列膠囊
 
 <table>
   <tr>
-    <th>膠囊</th>
-    <th>功能說明</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-sidebar.svg" alt="快速設定開關膠囊" height="34"></td>
-    <td><strong>快速控制入口</strong>：整合網路、藍牙、音量等狀態，點擊展開控制中心。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-media.svg" alt="媒體控制膠囊" height="34"></td>
-    <td><strong>媒體播放</strong>：顯示目前播放曲目，支援一鍵暫停／繼續與切換歌曲。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-clock.svg" alt="時鐘膠囊" height="34"></td>
-    <td><strong>時鐘日期</strong>：精準顯示目前時間與日期，點擊或懸停可展開行事曆。</td>
-  </tr>
-  <tr>
-    <td align="center"><code>remya_bar timer</code></td>
-    <td><strong>計時、鬧鐘與碼錶</strong>：顯示下一次倒數。用 <code>remya_bar timer 25m tea</code> 或 <code>remya_bar timer 15:30 standup</code> 開始，詳見 <code>remya_bar timer --help</code>。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-workspaces.svg" alt="工作區膠囊" height="34"></td>
-    <td><strong>工作區切換</strong>：顯示各工作區內的應用程式圖示、焦點視窗與緊急提醒。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-resources.svg" alt="系統資源膠囊" height="34"></td>
-    <td><strong>系統資源</strong>：即時顯示 CPU、記憶體等系統資源。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-ai-quota.svg" alt="AI 配額膠囊" height="34"></td>
-    <td><strong>AI 用量</strong>：直覺展示各 AI 訂閱的剩餘額度與重設時間。</td>
-  </tr>
-</table>
-
-### 懸停面板與控制中心
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-resources.svg" alt="系統資源監控面板" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/clock-card.png" alt="顯示日曆與任務的時鐘卡片" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>系統監控</b>：CPU、GPU、記憶體分配與 60 秒網路波動曲線</sub></td>
-    <td align="center"><sub><b>時鐘卡片</b>：本地時間、Google 日曆、Google Tasks，以及本地的進行中任務清單</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-media.svg" alt="媒體控制面板" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-battery.svg" alt="電池與電源模式面板" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>媒體控制</b>：隨專輯封面自動變色，支援進度拖曳與音量調整</sub></td>
-    <td align="center"><sub><b>電池電源</b>：電量、功耗、健康度、循環次數與效能模式切換</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-ai-quota.svg" alt="AI 用量統計面板" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-sidebar.svg" alt="快速設定控制中心" width="97%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>AI 用量</b>：多平台工作階段／週額度、重設倒數計時與每日消費統計</sub></td>
-    <td align="center"><sub><b>快速設定</b>：系統快速設定與實用小工具捷徑</sub></td>
-  </tr>
-</table>
-
-### 螢幕彈窗回饋（OSD）
-
-<table>
-  <tr>
-    <td width="45%" align="center">
-      <img src="images/demo-osd.svg" alt="螢幕彈窗回饋 OSD" width="280">
-    </td>
+    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="通知、作用中視窗、系統資源與媒體膠囊" width="100%"></td>
     <td>
       <ul>
-        <li><strong>音量與增益</strong>：調整音量或開啟超限增益時，頂部置中彈出即時進度膠囊。</li>
-        <li><strong>亮度與軟體調光</strong>：支援硬體背光與軟體亮度調整提示，清晰區分目前模式。</li>
-        <li><strong>通知與勿擾</strong>：集中記錄錯過的桌面通知，支援一鍵清空與勿擾模式開關。</li>
+        <li><strong>通知</strong>：未讀數量與勿擾狀態</li>
+        <li><strong>作用中視窗</strong>：目前聚焦的 Hyprland 視窗標題</li>
+        <li><strong>系統資源</strong>：即時 CPU、記憶體與網路速率</li>
+        <li><strong>媒體</strong>：目前曲目與其進度，色調取自封面</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="工作區與時鐘膠囊" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>工作區</strong>：各工作區的應用圖示、焦點視窗、緊急狀態與特殊工作區</li>
+        <li><strong>時鐘</strong>：使用 Remya 共用格式的時間與日期</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="計時器與系統匣膠囊" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>計時器</strong>：下一次倒數、鬧鐘或碼錶</li>
+        <li><strong>系統匣</strong>：StatusNotifierItem 圖示與選單，並可折疊</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="AI 用量、天氣、電池與快速設定膠囊" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>AI 用量</strong>：各 AI 訂閱的剩餘配額</li>
+        <li><strong>天氣</strong>：來自 Open-Meteo 的目前天氣</li>
+        <li><strong>電池</strong>：電量與充電狀態</li>
+        <li><strong>快速設定</strong>：網路、藍牙與音量狀態</li>
       </ul>
     </td>
   </tr>
 </table>
+
+### 懸停卡片
+
+每個膠囊都會展開一張從自身長出的詳細卡片。
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-resources.svg" alt="系統資源卡片" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-media.svg" alt="媒體卡片" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>系統監控</b>：CPU、GPU、記憶體與網路歷史</sub></td>
+    <td align="center"><sub><b>媒體</b>：專輯封面配色、進度拖曳與輸出音量</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-ai-usage.svg" alt="AI 用量卡片" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-weather.svg" alt="天氣卡片" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>AI 用量</b>：各提供方的工作階段與每週配額、重設時間與花費</sub></td>
+    <td align="center"><sub><b>天氣</b>：體感溫度、濕度、風速、日出與日落，以及逐小時預報</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-time.svg" alt="時間卡片" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-battery.svg" alt="電池卡片" width="100%">
+      <br><br>
+      <img src="../showcase/images/time-pinned.svg" alt="釘選的計時器" width="75%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>計時器</b>：倒數、鬧鐘與碼錶</sub></td>
+    <td align="center"><sub><b>電池與釘選計時器</b>：功耗、健康度與電源模式；釘選到桌面的計時器</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="../showcase/images/card-clock.svg" alt="帶日曆與任務的時鐘卡片" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>時鐘</b>：本地時間、Google 日曆、Google Tasks，以及本地的進行中任務清單</sub></td>
+  </tr>
+</table>
+
+### 快速設定與通知
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/sidebar.svg" alt="快速設定面板" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/notifications.svg" alt="通知中心" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>快速設定</b>：亮度、音量與麥克風；網路、藍牙、音訊與夜燈；實用工具捷徑</sub></td>
+    <td align="center"><sub><b>通知中心</b>：依應用分組的通知，支援手動、排程與全螢幕勿擾</sub></td>
+  </tr>
+</table>
+
+### 螢幕顯示與系統匣選單
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260">
+      <br>
+      <img src="../showcase/images/osd-brightness.svg" alt="亮度 OSD" width="260">
+    </td>
+    <td width="50%" align="center">
+      <img src="../showcase/images/tray-menu.svg" alt="系統匣選單" width="240">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>OSD</b>：含增益的音量，以及硬體或軟體亮度</sub></td>
+    <td align="center"><sub><b>系統匣選單</b>：使用狀態列自身主題的應用選單</sub></td>
+  </tr>
+</table>
+
+### 設定
+
+<p align="center">
+  <img src="../showcase/images/settings-layout.svg" alt="狀態列設定，版面頁" width="100%">
+</p>
+
+獨立的設定視窗涵蓋版面、天氣、通知與 AI 配額環，變更會立即生效。
 
 ## ⌨️ 開發
 
@@ -295,4 +355,4 @@ python tool/install.py
 
 ## 📜 授權條款
 
-本專案基於 [PolyForm Noncommercial License 1.0.0](../LICENSE) 授權條款釋出。
+本專案基於 [PolyForm Noncommercial License 1.0.0](../LICENSE) 授權條款釋出。第三方聲明收錄於 `assets/licenses/`。

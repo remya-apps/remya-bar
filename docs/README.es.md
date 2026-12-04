@@ -7,7 +7,7 @@
 <h3 align="center">Barra de estado multifunción para Arch Linux Hyprland</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -25,21 +25,23 @@
 
 Una barra de estado de escritorio moderna y fluida para **Linux Hyprland**, creada con **Flutter** y **Material Design 3 Expressive**, e impulsada por un motor **Rust** de alto rendimiento. Inspirada visualmente en [illogical-impulse's Bar](https://github.com/end-4/dots-hyprland/tree/main/dots/.config/quickshell/ii/modules/ii/bar), ofrece un completo conjunto de widgets de estado.
 
-> [!WARNING]
-> Este software se encuentra actualmente en fase **Beta** y puede presentar errores o inestabilidad. Sus funciones y comportamiento siguen perfeccionándose, y la optimización de rendimiento continúa en curso.
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <video src="images/hero-demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</p>
+> [!WARNING]
+> Este software se encuentra actualmente en fase **Beta** y puede presentar errores o inestabilidad. Las funciones, el comportamiento, las opciones de la CLI y las interfaces de configuración siguen perfeccionándose y pueden cambiar.
 
 ## 🚀 Instalación
 
-### 1a. Arch Linux mediante AUR (recomendado)
+### 1a. Arch Linux mediante AUR
 
 Instala `remya-bar` con tu asistente de AUR preferido:
 
 ```bash
-paru -S remya-bar || yay -S remya-bar
+# paru
+paru -S remya-bar
+
+# o yay
+yay -S remya-bar
 ```
 
 ### 1b. NixOS x86_64 mediante flake
@@ -50,11 +52,11 @@ Añade el flake de la versión a las entradas de tu flake de NixOS.
 inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
 ```
 
-Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema. El módulo incluye Remya Core 0.3.0.
+Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema.
 
 ### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
 
-Instala primero Remya Core 0.3.0. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
+Instala primero Remya Core. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
@@ -70,7 +72,7 @@ El instalador copia los archivos en `~/.local/bin` y `XDG_DATA_HOME`, crea y hab
 
 ### 2. Configuración de Hyprland
 
-Añade los siguientes atajos de teclado en tu configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`):
+Añade los siguientes atajos de teclado en tu configuración Lua de Hyprland (por ejemplo, `~/.config/hypr/hyprland.lua`) y modifícalos según necesites. Este es un ejemplo recomendado:
 
 ```lua
 local barShortcutSignal = 'gdbus emit --session --object-path /top/remya/bar --signal top.remya.bar.Shortcuts.'
@@ -107,104 +109,162 @@ hl.bind(
     hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
     { locked = true, repeating = true }
 )
+
+hl.layer_rule({ match = { namespace = "^top\.remya\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
 ## ✨ Características
+
+<p align="center">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+</p>
+
+- **Una barra por monitor**: una cápsula de 40 px en cada salida, que sigue la conexión en caliente de los monitores.
+- **Distribución configurable**: las cápsulas se ordenan en grupos, con un grupo centrado.
+- **Material Design 3 Expressive**: formas, movimiento y colores compartidos con Remy'a Settings a través de Remya Core, en claro y oscuro.
+- **Backends en Rust**: Hyprland, medios, notificaciones y datos del sistema proceden de un motor en Rust.
 
 ### Cápsulas de la barra de estado
 
 <table>
   <tr>
-    <th>Cápsula</th>
-    <th>Descripción</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-sidebar.svg" alt="Cápsula de Ajustes rápidos" height="34"></td>
-    <td><strong>Acceso rápido</strong>: integra el estado de red, Bluetooth, volumen y más; haz clic para abrir el centro de control.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-media.svg" alt="Cápsula de control multimedia" height="34"></td>
-    <td><strong>Reproducción multimedia</strong>: muestra la pista actual y permite pausar/reanudar o cambiar de canción con un clic.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-clock.svg" alt="Cápsula de reloj" height="34"></td>
-    <td><strong>Reloj y fecha</strong>: muestra con precisión la hora y fecha actuales; haz clic o pasa el cursor para abrir el calendario.</td>
-  </tr>
-  <tr>
-    <td align="center"><code>remya_bar timer</code></td>
-    <td><strong>Temporizador, alarma y cronómetro</strong>: muestra la siguiente cuenta atrás. Inicia una con <code>remya_bar timer 25m tea</code> o <code>remya_bar timer 15:30 standup</code>; consulta <code>remya_bar timer --help</code>.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-workspaces.svg" alt="Cápsula de espacios de trabajo" height="34"></td>
-    <td><strong>Espacios de trabajo</strong>: muestra los iconos de aplicaciones, ventanas enfocadas y avisos urgentes en cada espacio.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-resources.svg" alt="Cápsula de recursos del sistema" height="34"></td>
-    <td><strong>Recursos del sistema</strong>: muestra en tiempo real el uso de CPU, memoria y otros recursos.</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-ai-quota.svg" alt="Cápsula de cuota de IA" height="34"></td>
-    <td><strong>Uso de IA</strong>: muestra de forma clara la cuota restante y la hora de restablecimiento de tus suscripciones de IA.</td>
-  </tr>
-</table>
-
-### Paneles flotantes y centro de control
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-resources.svg" alt="Panel de monitorización de recursos" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/clock-card.png" alt="Tarjeta del reloj con calendario y tareas" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Monitor del sistema</b>: CPU, GPU, asignación de memoria y gráficas de red de 60 segundos</sub></td>
-    <td align="center"><sub><b>Tarjeta del reloj</b>: hora local, Google Calendar y Google Tasks con una lista local de tareas en curso</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-media.svg" alt="Panel de control multimedia" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-battery.svg" alt="Panel de batería y modo de energía" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Control multimedia</b>: colores adaptativos según la carátula, barra de progreso y volumen</sub></td>
-    <td align="center"><sub><b>Batería y energía</b>: nivel, consumo, salud, ciclos de carga y cambio de perfil de rendimiento</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-ai-quota.svg" alt="Panel de estadísticas de uso de IA" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-sidebar.svg" alt="Centro de control de Ajustes rápidos" width="97%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Uso de IA</b>: cuotas de sesión y semanales multiplataforma, cuenta atrás y consumo diario</sub></td>
-    <td align="center"><sub><b>Ajustes rápidos</b>: interruptores rápidos del sistema y accesos directos a utilidades</sub></td>
-  </tr>
-</table>
-
-### Indicadores en pantalla (OSD)
-
-<table>
-  <tr>
-    <td width="45%" align="center">
-      <img src="images/demo-osd.svg" alt="Indicador en pantalla OSD" width="280">
-    </td>
+    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="Cápsulas de notificaciones, ventana activa, recursos y medios" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Volumen y amplificación</strong>: al ajustar el volumen o activar el refuerzo por encima del límite, aparece una cápsula de progreso centrada en la parte superior.</li>
-        <li><strong>Brillo y atenuación por software</strong>: admite avisos de retroiluminación por hardware y brillo por software, diferenciando claramente el modo activo.</li>
-        <li><strong>Notificaciones y No molestar</strong>: registra de forma centralizada las notificaciones perdidas, con borrado en un clic e interruptor de No molestar.</li>
+        <li><strong>Notificaciones</strong>: recuento de no leídas y estado de No molestar</li>
+        <li><strong>Ventana activa</strong>: título de la ventana de Hyprland con el foco</li>
+        <li><strong>Recursos del sistema</strong>: tasas en vivo de CPU, memoria y red</li>
+        <li><strong>Medios</strong>: la pista actual y su progreso, teñidos por la carátula</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Cápsulas de espacios de trabajo y reloj" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Espacios de trabajo</strong>: iconos de apps por espacio, la ventana enfocada, urgencia y espacios especiales</li>
+        <li><strong>Reloj</strong>: hora y fecha en los formatos compartidos de Remya</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="Cápsulas de temporizador y bandeja" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Temporizadores</strong>: la siguiente cuenta atrás, alarma o cronómetro</li>
+        <li><strong>Bandeja del sistema</strong>: iconos y menús StatusNotifierItem, con plegado</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="Cápsulas de uso de IA, tiempo, batería y Ajustes rápidos" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>Uso de IA</strong>: cuota restante por suscripción de IA</li>
+        <li><strong>Tiempo</strong>: condiciones actuales de Open-Meteo</li>
+        <li><strong>Batería</strong>: nivel de carga y estado de carga</li>
+        <li><strong>Ajustes rápidos</strong>: estado de red, Bluetooth y volumen</li>
       </ul>
     </td>
   </tr>
 </table>
+
+### Tarjetas al pasar el cursor
+
+Cada cápsula abre una tarjeta de detalle que crece desde ella.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-resources.svg" alt="Tarjeta de recursos del sistema" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-media.svg" alt="Tarjeta de medios" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Monitor del sistema</b>: historial de CPU, GPU, memoria y red</sub></td>
+    <td align="center"><sub><b>Medios</b>: colores de la carátula, avance por la pista y volumen de salida</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-ai-usage.svg" alt="Tarjeta de uso de IA" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-weather.svg" alt="Tarjeta del tiempo" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Uso de IA</b>: cuotas de sesión y semanales, horas de reinicio y gasto por proveedor</sub></td>
+    <td align="center"><sub><b>Tiempo</b>: sensación térmica, humedad, viento, amanecer y atardecer, y previsión por horas</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-time.svg" alt="Tarjeta de tiempo" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-battery.svg" alt="Tarjeta de batería" width="100%">
+      <br><br>
+      <img src="../showcase/images/time-pinned.svg" alt="Temporizador fijado" width="75%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Temporizadores</b>: cuentas atrás, alarmas y un cronómetro</sub></td>
+    <td align="center"><sub><b>Batería y temporizadores fijados</b>: consumo, salud y perfiles de energía; temporizadores fijados al escritorio</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="../showcase/images/card-clock.svg" alt="Tarjeta del reloj con calendario y tareas" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>Reloj</b>: hora local, Google Calendar y Google Tasks con una lista local de tareas en curso</sub></td>
+  </tr>
+</table>
+
+### Ajustes rápidos y notificaciones
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/sidebar.svg" alt="Panel de Ajustes rápidos" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/notifications.svg" alt="Centro de notificaciones" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Ajustes rápidos</b>: brillo, volumen y micrófono; red, Bluetooth, audio y luz nocturna; accesos directos de utilidades</sub></td>
+    <td align="center"><sub><b>Centro de notificaciones</b>: notificaciones agrupadas por aplicación, con No molestar manual, programado y a pantalla completa</sub></td>
+  </tr>
+</table>
+
+### Indicador en pantalla y menús de la bandeja
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="../showcase/images/osd-volume.svg" alt="OSD de volumen" width="260">
+      <br>
+      <img src="../showcase/images/osd-brightness.svg" alt="OSD de brillo" width="260">
+    </td>
+    <td width="50%" align="center">
+      <img src="../showcase/images/tray-menu.svg" alt="Menú de la bandeja" width="240">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>OSD</b>: volumen con refuerzo, y brillo por hardware o software</sub></td>
+    <td align="center"><sub><b>Menús de la bandeja</b>: menús de apps con el tema propio de la barra</sub></td>
+  </tr>
+</table>
+
+### Ajustes
+
+<p align="center">
+  <img src="../showcase/images/settings-layout.svg" alt="Ajustes de la barra, página Distribución" width="100%">
+</p>
+
+Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificaciones y los anillos de cuota de IA, y los cambios se aplican de inmediato.
 
 ## ⌨️ Desarrollo
 
@@ -295,4 +355,4 @@ python tool/install.py
 
 ## 📜 Licencia
 
-Este proyecto se distribuye bajo la licencia [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Este proyecto se distribuye bajo la licencia [PolyForm Noncommercial License 1.0.0](../LICENSE). Los avisos de terceros están en `assets/licenses/`.

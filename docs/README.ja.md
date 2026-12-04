@@ -7,7 +7,7 @@
 <h3 align="center">Arch Linux Hyprland 向けの多機能ステータスバー</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Arch%20Linux%20%7C%20Hyprland-1793D1?logo=archlinux" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -25,21 +25,23 @@
 
 **Linux Hyprland** 向けのモダンで滑らかなデスクトップステータスバーです。**Flutter** と **Material Design 3 Expressive** で構築され、高性能な **Rust** エンジンによって支えられています。[illogical-impulse's Bar](https://github.com/end-4/dots-hyprland/tree/main/dots/.config/quickshell/ii/modules/ii/bar) からビジュアルの着想を得ており、豊富なステータスウィジェットを提供します。
 
-> [!WARNING]
-> このソフトウェアは現在 **ベータ版** であり、バグや不安定な動作が含まれる可能性があります。機能や挙動は引き続き改善されており、パフォーマンスの最適化も進行中です。
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
-<p align="center">
-  <video src="images/hero-demo.mp4" controls autoplay loop muted playsinline width="100%"></video>
-</p>
+> [!WARNING]
+> このソフトウェアは現在 **ベータ版** であり、バグや不安定な動作が含まれる可能性があります。機能、挙動、CLI オプション、設定インターフェースは引き続き改善されており、変更されることがあります。
 
 ## 🚀 インストール
 
-### 1a. Arch Linux に AUR からインストール（推奨）
+### 1a. Arch Linux に AUR からインストール
 
 お好みの AUR ヘルパーを使用して `remya-bar` をインストールします：
 
 ```bash
-paru -S remya-bar || yay -S remya-bar
+# paru
+paru -S remya-bar
+
+# または yay
+yay -S remya-bar
 ```
 
 ### 1b. NixOS x86_64 に flake でインストール
@@ -50,11 +52,11 @@ NixOS の flake 入力にリリースの flake を追加します。
 inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
 ```
 
-NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。このモジュールには Remya Core 0.3.0 が含まれます。
+NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。
 
 ### 1c. Arch Linux にリリースアーカイブから手動でインストール（x86_64）
 
-先に Remya Core 0.3.0 をインストールします。[Releases](https://github.com/remyhuang03/remya-bar/releases) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
+先に Remya Core をインストールします。[Releases](https://github.com/remyhuang03/remya-bar/releases) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
 
 ```bash
 # ファイルハッシュを検証
@@ -70,7 +72,7 @@ python tool/install.py
 
 ### 2. Hyprland の設定
 
-Hyprland の Lua 設定（例：`~/.config/hypr/hyprland.lua`）に以下のキーバインドを追加してください：
+Hyprland の Lua 設定（例：`~/.config/hypr/hyprland.lua`）に以下のキーバインドを追加し、必要に応じて変更してください。推奨例は次のとおりです：
 
 ```lua
 local barShortcutSignal = 'gdbus emit --session --object-path /top/remya/bar --signal top.remya.bar.Shortcuts.'
@@ -107,104 +109,162 @@ hl.bind(
     hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
     { locked = true, repeating = true }
 )
+
+hl.layer_rule({ match = { namespace = "^top\.remya\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
 ## ✨ 機能
 
-### ステータスバーピル
+<p align="center">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+</p>
+
+- **モニタごとに 1 本のバー**: 各出力に 40 px のカプセルを置き、モニタのホットプラグに追従します。
+- **設定できるレイアウト**: ピルはグループに並べ、中央に 1 グループを置きます。
+- **Material Design 3 Expressive**: 形状、動き、色を Remya Core 経由で Remy'a Settings と共有し、ライトとダークに対応します。
+- **Rust バックエンド**: Hyprland、メディア、通知、システムデータは Rust エンジンから得ます。
+
+### ステータスバーのピル
 
 <table>
   <tr>
-    <th>ピル</th>
-    <th>機能説明</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-sidebar.svg" alt="クイック設定切り替えピル" height="34"></td>
-    <td><strong>クイックコントロール入口</strong>：ネットワーク、Bluetooth、音量などのステータスを統合し、クリックでコントロールセンターを展開します。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-media.svg" alt="メディアコントロールピル" height="34"></td>
-    <td><strong>メディア再生</strong>：現在再生中のトラックを表示し、ワンクリックでの再生／一時停止や曲送りに対応します。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-clock.svg" alt="時計ピル" height="34"></td>
-    <td><strong>時計・日付</strong>：現在時刻と日付を正確に表示し、クリックまたはホバーでカレンダーを展開します。</td>
-  </tr>
-  <tr>
-    <td align="center"><code>remya_bar timer</code></td>
-    <td><strong>タイマー、アラーム、ストップウォッチ</strong>：次のカウントダウンを表示します。<code>remya_bar timer 25m tea</code> または <code>remya_bar timer 15:30 standup</code> で開始し、詳細は <code>remya_bar timer --help</code> を参照します。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-workspaces.svg" alt="ワークスペースピル" height="34"></td>
-    <td><strong>ワークスペース切り替え</strong>：各ワークスペース内のアプリアイコン、フォーカス中のウィンドウ、緊急通知を表示します。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-resources.svg" alt="システムリソースピル" height="34"></td>
-    <td><strong>システムリソース</strong>：CPU、メモリなどのシステムリソースをリアルタイムに表示します。</td>
-  </tr>
-  <tr>
-    <td align="center"><img src="images/pill-ai-quota.svg" alt="AI クォータピル" height="34"></td>
-    <td><strong>AI 使用量</strong>：各 AI サブスクリプションの残りクォータとリセット時刻を分かりやすく表示します。</td>
-  </tr>
-</table>
-
-### ホバーパネル＆コントロールセンター
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-resources.svg" alt="システムリソースモニターパネル" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/clock-card.png" alt="カレンダーとタスクを表示する時計カード" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>システムモニター</b>：CPU、GPU、メモリ割り当てと 60 秒間のネットワーク変動グラフ</sub></td>
-    <td align="center"><sub><b>時計カード</b>：現地時刻、Google カレンダー、Google ToDo リスト、ローカルの作業中リスト</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-media.svg" alt="メディアコントロールパネル" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-battery.svg" alt="バッテリー・電源モードパネル" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>メディアコントロール</b>：アルバムアート連動カラー、シークバー、音量調整に対応</sub></td>
-    <td align="center"><sub><b>バッテリー・電源</b>：残量、消費電力、バッテリー健康度、サイクル数、パフォーマンスモード切り替え</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-card-ai-quota.svg" alt="AI 使用量統計パネル" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="images/demo-sidebar.svg" alt="クイック設定コントロールセンター" width="97%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>AI 使用量</b>：複数プラットフォームのセッション／週間クォータ、リセットカウントダウン、日次消費統計</sub></td>
-    <td align="center"><sub><b>クイック設定</b>：システムクイック設定と便利なユーティリティショートカット</sub></td>
-  </tr>
-</table>
-
-### オンスクリーンディスプレイ（OSD）
-
-<table>
-  <tr>
-    <td width="45%" align="center">
-      <img src="images/demo-osd.svg" alt="オンスクリーンディスプレイ OSD" width="280">
-    </td>
+    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="通知、アクティブウィンドウ、リソース、メディアのピル" width="100%"></td>
     <td>
       <ul>
-        <li><strong>音量とブースト</strong>：音量の調整やオーバーブースト有効化時に、画面上部中央へリアルタイムの進捗カプセルを表示します。</li>
-        <li><strong>輝度とソフトウェア調光</strong>：ハードウェアバックライトとソフトウェア輝度調整の両方に対応し、現在のモードを明確に区別して表示します。</li>
-        <li><strong>通知とおやすみモード</strong>：見逃したデスクトップ通知を一元記録し、ワンクリックでの全消去とおやすみモードの切り替えに対応します。</li>
+        <li><strong>通知</strong>：未読数とおやすみモードの状態</li>
+        <li><strong>アクティブウィンドウ</strong>：フォーカス中の Hyprland ウィンドウのタイトル</li>
+        <li><strong>システムリソース</strong>：CPU、メモリ、ネットワーク速度のリアルタイム表示</li>
+        <li><strong>メディア</strong>：再生中の曲とその進行。色はアートワークに合わせます</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="ワークスペースと時計のピル" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>ワークスペース</strong>：ワークスペースごとのアプリアイコン、フォーカス中のウィンドウ、緊急表示、特別なワークスペース</li>
+        <li><strong>時計</strong>：Remya 共通形式の時刻と日付</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="タイマーとトレイのピル" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>タイマー</strong>：次のカウントダウン、アラーム、またはストップウォッチ</li>
+        <li><strong>システムトレイ</strong>：StatusNotifierItem のアイコンとメニュー。折りたたみに対応</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="AI 使用量、天気、バッテリー、クイック設定のピル" width="100%"></td>
+    <td>
+      <ul>
+        <li><strong>AI 使用量</strong>：AI サブスクリプションごとの残りクォータ</li>
+        <li><strong>天気</strong>：Open-Meteo の現在の気象</li>
+        <li><strong>バッテリー</strong>：残量と充電状態</li>
+        <li><strong>クイック設定</strong>：ネットワーク、Bluetooth、音量の状態</li>
       </ul>
     </td>
   </tr>
 </table>
+
+### ホバーカード
+
+各ピルは、そこから伸びる詳細カードを開きます。
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-resources.svg" alt="システムリソースカード" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-media.svg" alt="メディアカード" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>システムモニタ</b>：CPU、GPU、メモリ、ネットワークの履歴</sub></td>
+    <td align="center"><sub><b>メディア</b>：アルバムアートの色、シーク、出力音量</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-ai-usage.svg" alt="AI 使用量カード" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-weather.svg" alt="天気カード" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>AI 使用量</b>：プロバイダごとのセッションおよび週間クォータ、リセット時刻、支出</sub></td>
+    <td align="center"><sub><b>天気</b>：体感温度、湿度、風、日の出と日の入り、1 時間ごとの予報</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-time.svg" alt="時間カード" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/card-battery.svg" alt="バッテリーカード" width="100%">
+      <br><br>
+      <img src="../showcase/images/time-pinned.svg" alt="ピン留めしたタイマー" width="75%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>タイマー</b>：カウントダウン、アラーム、ストップウォッチ</sub></td>
+    <td align="center"><sub><b>バッテリーとピン留めタイマー</b>：消費電力、健全性、電源プロファイル。デスクトップにピン留めしたタイマー</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <img src="../showcase/images/card-clock.svg" alt="カレンダーとタスク付きの時計カード" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub><b>時計</b>：現地時刻、Google カレンダー、Google ToDo リスト、ローカルの作業中リスト</sub></td>
+  </tr>
+</table>
+
+### クイック設定と通知
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/sidebar.svg" alt="クイック設定パネル" width="100%">
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="../showcase/images/notifications.svg" alt="通知センター" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>クイック設定</b>：明るさ、音量、マイク。ネットワーク、Bluetooth、オーディオ、ナイトライト。ユーティリティのショートカット</sub></td>
+    <td align="center"><sub><b>通知センター</b>：アプリごとにまとめた通知。手動、スケジュール、フルスクリーンのおやすみモードに対応</sub></td>
+  </tr>
+</table>
+
+### オンスクリーンディスプレイとトレイメニュー
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260">
+      <br>
+      <img src="../showcase/images/osd-brightness.svg" alt="明るさ OSD" width="260">
+    </td>
+    <td width="50%" align="center">
+      <img src="../showcase/images/tray-menu.svg" alt="トレイメニュー" width="240">
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>OSD</b>：ブースト付きの音量と、ハードウェアまたはソフトウェアの明るさ</sub></td>
+    <td align="center"><sub><b>トレイメニュー</b>：バー自身のテーマで表示するアプリメニュー</sub></td>
+  </tr>
+</table>
+
+### 設定
+
+<p align="center">
+  <img src="../showcase/images/settings-layout.svg" alt="バーの設定、レイアウトページ" width="100%">
+</p>
+
+専用の設定ウィンドウでレイアウト、天気、通知、AI クォータリングを扱い、変更はすぐに反映されます。
 
 ## ⌨️ 開発
 
@@ -295,4 +355,4 @@ python tool/install.py
 
 ## 📜 ライセンス
 
-本プロジェクトは [PolyForm Noncommercial License 1.0.0](../LICENSE) のもとで公開されています。
+本プロジェクトは [PolyForm Noncommercial License 1.0.0](../LICENSE) のもとで公開されています。サードパーティの表記は `assets/licenses/` に含まれます。

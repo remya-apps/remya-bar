@@ -110,7 +110,7 @@ hl.bind(
     { locked = true, repeating = true }
 )
 
-hl.layer_rule({ match = { namespace = "^top\.remya\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
 ## ✨ 功能特色

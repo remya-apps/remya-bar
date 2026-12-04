@@ -251,6 +251,7 @@ pub(crate) struct SensorWorker {
     sensors: Option<Sensors>,
     running: Option<tokio::task::JoinHandle<(Sensors, Instant, SensorSample)>>,
     last_sample: Option<(Instant, SensorSample)>,
+    last_requested: Option<Instant>,
     last_published: Option<Instant>,
 }
 
@@ -270,14 +271,23 @@ impl SensorWorker {
         }
     }
 
-    pub(crate) fn request(&mut self) {
+    pub(crate) fn request(&mut self, full: bool, min_interval: Duration) {
         if self.running.is_some() {
             return;
         }
+        if !full
+            && self.last_sample.is_some()
+            && self
+                .last_requested
+                .is_some_and(|requested| requested.elapsed() < min_interval)
+        {
+            return;
+        }
+        self.last_requested = Some(Instant::now());
         let mut sensors = self.sensors.take().unwrap_or_default();
         self.running = Some(tokio::task::spawn_blocking(move || {
             let sampled_at = Instant::now();
-            let sample = sensors.sample();
+            let sample = sensors.sample(full);
             (sensors, sampled_at, sample)
         }));
     }
@@ -317,37 +327,42 @@ struct SensorSample {
 }
 
 impl Sensors {
-    fn sample(&mut self) -> SensorSample {
+    fn sample(&mut self, full: bool) -> SensorSample {
         let mut sample = SensorSample::default();
-        let info = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
-        let (last, previous) = self
-            .topology
-            .get_or_insert_with(|| (Instant::now(), crate::resources::cpu_topology(&info)));
-        if last.elapsed() >= DISCOVERY_INTERVAL {
-            *last = Instant::now();
-            *previous = crate::resources::cpu_topology(&info);
+        if full {
+            let info = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
+            let (last, previous) = self
+                .topology
+                .get_or_insert_with(|| (Instant::now(), crate::resources::cpu_topology(&info)));
+            if last.elapsed() >= DISCOVERY_INTERVAL {
+                *last = Instant::now();
+                *previous = crate::resources::cpu_topology(&info);
+            }
+            sample.cpu_cores = *previous;
+            sample.cpu_frequency_ghz = crate::resources::cpu_frequency(&info);
+            sample.cpu_temperature_celsius = self.cpu_temperature.read(
+                Path::new("/sys/class/hwmon"),
+                &[
+                    "coretemp",
+                    "k10temp",
+                    "zenpower",
+                    "cpu_thermal",
+                    "cpu-thermal",
+                ],
+                &["Package id", "Tdie", "Tctl"],
+            );
         }
-        sample.cpu_cores = *previous;
-        sample.cpu_frequency_ghz = crate::resources::cpu_frequency(&info);
-        sample.cpu_temperature_celsius = self.cpu_temperature.read(
-            Path::new("/sys/class/hwmon"),
-            &[
-                "coretemp",
-                "k10temp",
-                "zenpower",
-                "cpu_thermal",
-                "cpu-thermal",
-            ],
-            &["Package id", "Tdie", "Tctl"],
-        );
         let (discovered, devices) = self.drm.get_or_insert_with(drm_gpus);
         if discovered.elapsed() >= DISCOVERY_INTERVAL
             || devices.iter().any(|gpu| !gpu.path.exists())
         {
             (*discovered, *devices) = drm_gpus();
         }
-        sample.gpus = devices.iter_mut().map(DrmGpu::sample).collect();
-        if let Some(nvidia) = crate::nvml::gpus() {
+        sample.gpus = devices
+            .iter_mut()
+            .map(|device| device.sample(full))
+            .collect();
+        if let Some(nvidia) = crate::nvml::gpus(full) {
             sample.gpus.extend(nvidia);
         }
         sample
@@ -362,19 +377,27 @@ struct DrmGpu {
 }
 
 impl DrmGpu {
-    fn sample(&mut self) -> GpuSnapshot {
+    fn sample(&mut self, full: bool) -> GpuSnapshot {
         GpuSnapshot {
             id: self.id.clone(),
             name: self.name.clone(),
             utilization_percent: read_number(self.path.join("gpu_busy_percent"))
                 .filter(|v| *v <= 100.0),
-            memory_used_bytes: read_number(self.path.join("mem_info_vram_used")),
-            memory_total_bytes: read_number(self.path.join("mem_info_vram_total")),
-            temperature_celsius: self.temperature.read(
-                &self.path.join("hwmon"),
-                &["amdgpu", "i915", "xe"],
-                &["edge", "gpu"],
-            ),
+            memory_used_bytes: full
+                .then(|| read_number(self.path.join("mem_info_vram_used")))
+                .flatten(),
+            memory_total_bytes: full
+                .then(|| read_number(self.path.join("mem_info_vram_total")))
+                .flatten(),
+            temperature_celsius: full
+                .then(|| {
+                    self.temperature.read(
+                        &self.path.join("hwmon"),
+                        &["amdgpu", "i915", "xe"],
+                        &["edge", "gpu"],
+                    )
+                })
+                .flatten(),
         }
     }
 }

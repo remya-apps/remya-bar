@@ -256,16 +256,19 @@ pub struct NetworkOverview {
     pub upload_bytes_per_second: Option<f64>,
 }
 
-static INCLUDE_SENSORS: AtomicBool = AtomicBool::new(false);
+static INCLUDE_GPU: AtomicBool = AtomicBool::new(true);
+static INCLUDE_FULL_SENSORS: AtomicBool = AtomicBool::new(false);
 static INCLUDE_BATTERIES: AtomicBool = AtomicBool::new(true);
 static FULL_BATTERY_REFRESH: AtomicBool = AtomicBool::new(false);
 
 pub fn configure_hardware_sampling(
-    include_sensors: bool,
+    include_gpu: bool,
+    include_full_sensors: bool,
     include_batteries: bool,
     full_battery_refresh: bool,
 ) {
-    INCLUDE_SENSORS.store(include_sensors, Ordering::Relaxed);
+    INCLUDE_GPU.store(include_gpu, Ordering::Relaxed);
+    INCLUDE_FULL_SENSORS.store(include_full_sensors, Ordering::Relaxed);
     INCLUDE_BATTERIES.store(include_batteries, Ordering::Relaxed);
     FULL_BATTERY_REFRESH.store(full_battery_refresh, Ordering::Relaxed);
 }
@@ -277,7 +280,7 @@ pub async fn hardware_snapshot(
 ) -> Result<SystemSnapshot, String> {
     #[derive(Default)]
     struct Cache {
-        updated: Option<(Instant, u64, u64, bool)>,
+        updated: Option<(Instant, u64, u64, bool, bool)>,
         snapshot: Option<SystemSnapshot>,
         resources: crate::resources::History,
         sensors: crate::metrics::SensorWorker,
@@ -291,25 +294,36 @@ pub async fn hardware_snapshot(
     let ttl = Duration::from_millis((interval_ms * 9 / 10).min(900));
     let stale_after =
         Duration::from_secs(3).max(refresh_interval.saturating_mul(2) + Duration::from_secs(1));
-    let include_sensors = INCLUDE_SENSORS.load(Ordering::Relaxed);
+    let include_gpu = INCLUDE_GPU.load(Ordering::Relaxed);
+    let full_sensors = INCLUDE_FULL_SENSORS.load(Ordering::Relaxed);
+    let sample_sensors = include_gpu || full_sensors;
     let include_batteries = INCLUDE_BATTERIES.load(Ordering::Relaxed);
     let full_battery_refresh = FULL_BATTERY_REFRESH.load(Ordering::Relaxed);
+    let bg_gpu_interval =
+        Duration::from_millis((window_secs * 1000 / 20).clamp(interval_ms, 2_000));
 
     let mut cache = CACHE.get_or_init(Default::default).lock().await;
-    if cache
-        .updated
-        .is_some_and(|(time, cached_interval, cached_window, cached_sensors)| {
+    if cache.updated.is_some_and(
+        |(time, cached_interval, cached_window, cached_gpu, cached_full)| {
             cached_interval == interval_ms
                 && cached_window == window_secs
-                && (!include_sensors || cached_sensors)
+                && (!sample_sensors || cached_gpu)
+                && (!full_sensors || cached_full)
                 && time.elapsed() < ttl
-        })
-    {
+        },
+    ) {
         return Ok(cache.snapshot.as_ref().unwrap().clone());
     }
-    if include_sensors {
+    if sample_sensors {
         cache.sensors.poll().await;
-        cache.sensors.request();
+        cache.sensors.request(
+            full_sensors,
+            if full_sensors {
+                Duration::ZERO
+            } else {
+                bg_gpu_interval
+            },
+        );
     }
     let (sampled_at, mut snapshot) = tokio::task::spawn_blocking(move || {
         SAMPLER
@@ -320,7 +334,7 @@ pub async fn hardware_snapshot(
     })
     .await
     .map_err(|error| error.to_string())??;
-    let gpu_measured = if include_sensors {
+    let gpu_measured = if sample_sensors {
         cache.sensors.poll().await;
         cache.sensors.apply(&mut snapshot, stale_after)
     } else {
@@ -333,7 +347,13 @@ pub async fn hardware_snapshot(
         &mut snapshot,
         gpu_measured,
     );
-    cache.updated = Some((sampled_at, interval_ms, window_secs, include_sensors));
+    cache.updated = Some((
+        sampled_at,
+        interval_ms,
+        window_secs,
+        sample_sensors,
+        full_sensors,
+    ));
     cache.snapshot = Some(snapshot.clone());
     Ok(snapshot)
 }

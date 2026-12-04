@@ -74,7 +74,7 @@ class SystemBackend extends ChangeNotifier {
   final _resourcePill = ValueNotifier<api.SystemSnapshot?>(null);
   final _batteryPill = ValueNotifier<api.BatterySnapshot?>(null);
   Timer? _resourcePillTimer;
-  bool _includeSensors = false;
+  bool _includeFullSensors = false;
 
   ValueListenable<api.SystemSnapshot?> get resourcePill => _resourcePill;
   ValueListenable<api.BatterySnapshot?> get batteryPill => _batteryPill;
@@ -213,28 +213,28 @@ class SystemBackend extends ChangeNotifier {
   }
 
   bool _syncHardwareSampling() {
-    final includeSensors =
-        _hardwareHolders.isNotEmpty ||
-        (_hasResources && layout.resources.contains('gpu'));
+    final includeGpu = _hasResources || _hardwareHolders.isNotEmpty;
+    final includeFullSensors = _hardwareHolders.isNotEmpty;
     final includeBatteries = _hasBattery || _hardwareHolders.isNotEmpty;
     final fullBatteryRefresh = _hardwareHolders.isNotEmpty;
-    final sensorsTurnedOn = includeSensors && !_includeSensors;
-    _includeSensors = includeSensors;
+    final upgradedToFull = includeFullSensors && !_includeFullSensors;
+    _includeFullSensors = includeFullSensors;
     if (SystemRustLib.instance.initialized) {
       unawaited(
         api.configureHardwareSampling(
-          includeSensors: includeSensors,
+          includeGpu: includeGpu,
+          includeFullSensors: includeFullSensors,
           includeBatteries: includeBatteries,
           fullBatteryRefresh: fullBatteryRefresh,
         ),
       );
     }
-    return sensorsTurnedOn;
+    return upgradedToFull;
   }
 
   void _syncHardwareTimer() {
     if (_disposed || !_started) return;
-    final sensorsTurnedOn = _syncHardwareSampling();
+    final upgradedToFull = _syncHardwareSampling();
     final desired = _desiredHardwareInterval;
     if (desired == null) {
       _timer?.cancel();
@@ -243,14 +243,14 @@ class SystemBackend extends ChangeNotifier {
       return;
     }
     if (_timer != null && _timerInterval == desired) {
-      if (sensorsTurnedOn) unawaited(_refresh());
+      if (upgradedToFull) unawaited(_refresh());
       return;
     }
     final refreshNow = _timer == null || desired < _timerInterval!;
     _timer?.cancel();
     _timerInterval = desired;
     _timer = Timer.periodic(desired, (_) => unawaited(_refresh()));
-    if (refreshNow || sensorsTurnedOn) unawaited(_refresh());
+    if (refreshNow || upgradedToFull) unawaited(_refresh());
   }
 
   Future<void> _refresh() async {

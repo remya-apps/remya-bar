@@ -99,7 +99,8 @@ abstract class SystemRustLibApi extends BaseApi {
   Future<int?> crateApiCodexbarServerPort({required String token});
 
   Future<void> crateApiConfigureHardwareSampling({
-    required bool includeSensors,
+    required bool includeGpu,
+    required bool includeFullSensors,
     required bool includeBatteries,
     required bool fullBatteryRefresh,
   });
@@ -326,7 +327,8 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
 
   @override
   Future<void> crateApiConfigureHardwareSampling({
-    required bool includeSensors,
+    required bool includeGpu,
+    required bool includeFullSensors,
     required bool includeBatteries,
     required bool fullBatteryRefresh,
   }) {
@@ -334,7 +336,8 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_bool(includeSensors, serializer);
+          sse_encode_bool(includeGpu, serializer);
+          sse_encode_bool(includeFullSensors, serializer);
           sse_encode_bool(includeBatteries, serializer);
           sse_encode_bool(fullBatteryRefresh, serializer);
           pdeCallFfi(
@@ -349,7 +352,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           decodeErrorData: null,
         ),
         constMeta: kCrateApiConfigureHardwareSamplingConstMeta,
-        argValues: [includeSensors, includeBatteries, fullBatteryRefresh],
+        argValues: [
+          includeGpu,
+          includeFullSensors,
+          includeBatteries,
+          fullBatteryRefresh,
+        ],
         apiImpl: this,
       ),
     );
@@ -358,7 +366,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   TaskConstMeta get kCrateApiConfigureHardwareSamplingConstMeta =>
       const TaskConstMeta(
         debugName: "configure_hardware_sampling",
-        argNames: ["includeSensors", "includeBatteries", "fullBatteryRefresh"],
+        argNames: [
+          "includeGpu",
+          "includeFullSensors",
+          "includeBatteries",
+          "fullBatteryRefresh",
+        ],
       );
 
   @override

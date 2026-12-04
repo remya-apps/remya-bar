@@ -72,9 +72,9 @@ struct State {
 }
 
 /// Call only from a blocking worker. A loaded driver stays resident for the process.
-pub(crate) fn gpus() -> Option<Vec<GpuSnapshot>> {
+pub(crate) fn gpus(full: bool) -> Option<Vec<GpuSnapshot>> {
     static NVML: OnceLock<Option<Nvml>> = OnceLock::new();
-    NVML.get_or_init(Nvml::load).as_ref()?.sample()
+    NVML.get_or_init(Nvml::load).as_ref()?.sample(full)
 }
 
 impl Nvml {
@@ -102,7 +102,7 @@ impl Nvml {
         }
     }
 
-    fn sample(&self) -> Option<Vec<GpuSnapshot>> {
+    fn sample(&self, full: bool) -> Option<Vec<GpuSnapshot>> {
         let mut state = self.state.lock().ok()?;
         // SAFETY: The symbols are from the retained NVML library, and all
         // pointers refer to writable values of the corresponding C types.
@@ -131,7 +131,7 @@ impl Nvml {
         (0..count)
             .map(|index| {
                 let identity = &mut state.identities[index as usize];
-                let snapshot = self.sample_device(index, identity);
+                let snapshot = self.sample_device(index, identity, full);
                 if snapshot.is_none() {
                     *identity = None;
                 }
@@ -144,6 +144,7 @@ impl Nvml {
         &self,
         index: c_uint,
         identity: &mut Option<(usize, String, String)>,
+        full: bool,
     ) -> Option<GpuSnapshot> {
         let mut device = ptr::null_mut();
         // SAFETY: Each output points to an initialized, writable C value.
@@ -164,6 +165,16 @@ impl Nvml {
             }
             let (_, id, name) = identity.as_ref()?;
             let utilization = read_metric(|out| (self.utilization)(device, out))?;
+            if !full {
+                return Some(GpuSnapshot {
+                    id: id.clone(),
+                    name: name.clone(),
+                    utilization_percent: utilization.filter(|v| v.gpu <= 100).map(|v| v.gpu.into()),
+                    memory_used_bytes: None,
+                    memory_total_bytes: None,
+                    temperature_celsius: None,
+                });
+            }
             let memory = if let Some(query) = self.memory_v2 {
                 // Derive application VRAM usage independently of the driver's used field.
                 read_metric(|out| query(device, out))?.map(|m| {

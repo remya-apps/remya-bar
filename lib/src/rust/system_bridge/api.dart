@@ -67,11 +67,13 @@ Future<void> trayMenuAction({
 );
 
 Future<void> configureHardwareSampling({
-  required bool includeSensors,
+  required bool includeGpu,
+  required bool includeFullSensors,
   required bool includeBatteries,
   required bool fullBatteryRefresh,
 }) => SystemRustLib.instance.api.crateApiConfigureHardwareSampling(
-  includeSensors: includeSensors,
+  includeGpu: includeGpu,
+  includeFullSensors: includeFullSensors,
   includeBatteries: includeBatteries,
   fullBatteryRefresh: fullBatteryRefresh,
 );

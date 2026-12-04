@@ -493,4 +493,41 @@ mod tests {
         );
         assert_eq!(snapshot.resources.as_ref().unwrap().cpu_history.len(), BARS);
     }
+
+    #[test]
+    fn lightweight_gpu_samples_preserve_history_across_full_upgrade() {
+        let time = Instant::now();
+        let mut history = History::default();
+        let mut snapshot = crate::metrics::Sampler::default().sample().unwrap().1;
+        let window = Duration::from_secs(30);
+        let refresh = Duration::from_secs(5);
+
+        snapshot.gpus = vec![crate::api::GpuSnapshot {
+            id: "gpu-0".into(),
+            name: "GPU".into(),
+            utilization_percent: Some(25.0),
+            memory_used_bytes: None,
+            memory_total_bytes: None,
+            temperature_celsius: None,
+        }];
+        history.record(time, window, refresh, &mut snapshot, true);
+        snapshot.gpus[0].utilization_percent = Some(55.0);
+        snapshot.gpus[0].memory_used_bytes = Some(1024.0);
+        snapshot.gpus[0].memory_total_bytes = Some(4096.0);
+        snapshot.gpus[0].temperature_celsius = Some(60.0);
+        history.record(
+            time + Duration::from_secs(5),
+            window,
+            refresh,
+            &mut snapshot,
+            true,
+        );
+
+        let resources = snapshot.resources.as_ref().unwrap();
+        assert_eq!(resources.gpu_id.as_deref(), Some("gpu-0"));
+        assert_eq!(
+            resources.gpu_history,
+            vec![None, None, None, None, Some(25.0), Some(55.0)]
+        );
+    }
 }

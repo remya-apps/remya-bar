@@ -105,6 +105,15 @@ class _MediaApi implements SystemRustLibApi {
   Completer<void>? action;
   int subscriptions = 0;
   final hardwareCalls = <({int refreshIntervalMs, int timeRangeSeconds})>[];
+  final samplingConfigs =
+      <
+        ({
+          bool includeGpu,
+          bool includeFullSensors,
+          bool includeBatteries,
+          bool fullBatteryRefresh,
+        })
+      >[];
 
   @override
   Stream<List<MediaPlayerSnapshot>> crateApiSubscribeMedia() {
@@ -120,10 +129,18 @@ class _MediaApi implements SystemRustLibApi {
 
   @override
   Future<void> crateApiConfigureHardwareSampling({
-    required bool includeSensors,
+    required bool includeGpu,
+    required bool includeFullSensors,
     required bool includeBatteries,
     required bool fullBatteryRefresh,
-  }) async {}
+  }) async {
+    samplingConfigs.add((
+      includeGpu: includeGpu,
+      includeFullSensors: includeFullSensors,
+      includeBatteries: includeBatteries,
+      fullBatteryRefresh: fullBatteryRefresh,
+    ));
+  }
 
   @override
   Future<SystemSnapshot> crateApiHardwareSnapshot({
@@ -453,6 +470,37 @@ void main() {
         settings.updates.add((topic: 'power', value: {}));
         await tester.pump();
         expect(api.hardwareCalls, hasLength(1));
+        backend.dispose();
+      },
+    );
+
+    testWidgets(
+      'keeps lightweight gpu utilization sampling enabled when idle and upgrades to full sensors on hold',
+      (tester) async {
+        final (:api, :settings, :backend) = await _startTimedBackend(tester);
+        expect(api.samplingConfigs.last, (
+          includeGpu: true,
+          includeFullSensors: false,
+          includeBatteries: true,
+          fullBatteryRefresh: false,
+        ));
+        final owner = Object();
+        backend.holdHardware(owner);
+        await tester.pump();
+        expect(api.samplingConfigs.last, (
+          includeGpu: true,
+          includeFullSensors: true,
+          includeBatteries: true,
+          fullBatteryRefresh: true,
+        ));
+        backend.releaseHardware(owner);
+        await tester.pump();
+        expect(api.samplingConfigs.last, (
+          includeGpu: true,
+          includeFullSensors: false,
+          includeBatteries: true,
+          fullBatteryRefresh: false,
+        ));
         backend.dispose();
       },
     );

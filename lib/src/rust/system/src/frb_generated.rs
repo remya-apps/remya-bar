@@ -184,7 +184,8 @@ fn wire__crate__api__configure_hardware_sampling_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_include_sensors = <bool>::sse_decode(&mut deserializer);
+            let api_include_gpu = <bool>::sse_decode(&mut deserializer);
+            let api_include_full_sensors = <bool>::sse_decode(&mut deserializer);
             let api_include_batteries = <bool>::sse_decode(&mut deserializer);
             let api_full_battery_refresh = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
@@ -192,7 +193,8 @@ fn wire__crate__api__configure_hardware_sampling_impl(
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
                         crate::api::configure_hardware_sampling(
-                            api_include_sensors,
+                            api_include_gpu,
+                            api_include_full_sensors,
                             api_include_batteries,
                             api_full_battery_refresh,
                         );

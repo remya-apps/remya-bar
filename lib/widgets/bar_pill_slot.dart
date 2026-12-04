@@ -87,11 +87,14 @@ class _BarPillSlotState extends State<BarPillSlot>
         },
         child: child,
       ),
-      child: AnimatedSize(
-        duration: duration,
-        curve: BarPillSlot.curve,
-        child: child,
-      ),
+      // A zero-length AnimatedSize re-dirties itself during layout.
+      child: still
+          ? child
+          : AnimatedSize(
+              duration: duration,
+              curve: BarPillSlot.curve,
+              child: child,
+            ),
     );
   }
 }

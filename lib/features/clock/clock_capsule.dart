@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
@@ -30,6 +32,7 @@ class ClockCapsule extends StatelessWidget {
       height: 1.25,
       letterSpacing: 0,
       color: color,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
     final formats = RemyaFormats.of(context);
     final period = formats.customTime ? null : formats.dayPeriod(time);
@@ -57,58 +60,70 @@ class ClockCapsule extends StatelessWidget {
               if (period != null) TextSpan(text: ' $period', style: secondary),
             ],
           );
-    final timeWidth = formats.customTime
-        ? (TextPainter(
-            text: TextSpan(style: style, children: [clock]),
-            textDirection: .ltr,
-            textScaler: MediaQuery.textScalerOf(context),
-          )..layout()).width.ceilToDouble()
-        // The 12-hour day period needs room beside the digits.
-        : period == null
-        ? 60.0
-        : 80.0;
+    // Measured with every digit as 0: tabular digits share one width, so the
+    // slot fits the text exactly and stays still as the time changes.
+    final timeWidth = (TextPainter(
+      text: TextSpan(style: style, children: [_zeroed(clock)]),
+      textDirection: .ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout()).width.ceilToDouble();
     final minimumWidthWithDate =
         timeWidth + 2 * (_horizontalPadding + _spacing) + _separatorSize;
 
     return LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: .symmetric(
-          horizontal: ((constraints.maxWidth - timeWidth) / 2).clamp(
-            0.0,
-            _horizontalPadding,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: .min,
-          spacing: _spacing,
-          children: [
-            SizedBox(
-              width: timeWidth,
-              child: FittedBox(
-                fit: .scaleDown,
-                alignment: .centerRight,
-                child: Text.rich(clock, style: style),
-              ),
-            ),
-            if (constraints.maxWidth > minimumWidthWithDate) ...[
-              SizedBox.square(
-                dimension: _separatorSize,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(color: color, shape: .circle),
+      builder: (context, constraints) {
+        final padding = ((constraints.maxWidth - timeWidth) / 2).clamp(
+          0.0,
+          _horizontalPadding,
+        );
+        // A narrow pill scales the time down instead of overflowing.
+        final slot = math.min(
+          timeWidth,
+          math.max(0.0, constraints.maxWidth - 2 * padding),
+        );
+        return Padding(
+          padding: .symmetric(horizontal: padding),
+          child: Row(
+            mainAxisSize: .min,
+            spacing: _spacing,
+            children: [
+              SizedBox(
+                width: slot,
+                child: FittedBox(
+                  fit: .scaleDown,
+                  alignment: .centerRight,
+                  child: Text.rich(clock, style: style),
                 ),
               ),
-              Flexible(
-                child: Text(
-                  '${formats.monthDay(time)} ${_weekdays[time.weekday - 1]}',
-                  style: style,
-                  maxLines: 1,
-                  overflow: .ellipsis,
+              if (constraints.maxWidth > minimumWidthWithDate) ...[
+                SizedBox.square(
+                  dimension: _separatorSize,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: color, shape: .circle),
+                  ),
                 ),
-              ),
+                Flexible(
+                  child: Text(
+                    '${formats.monthDay(time)} ${_weekdays[time.weekday - 1]}',
+                    style: style,
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                  ),
+                ),
+              ],
             ],
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
+
+TextSpan _zeroed(TextSpan span) => TextSpan(
+  text: span.text?.replaceAll(RegExp(r'\d'), '0'),
+  style: span.style,
+  children: [
+    for (final child in span.children ?? const <InlineSpan>[])
+      if (child is TextSpan) _zeroed(child) else child,
+  ],
+);

@@ -19,18 +19,21 @@ const _menuKind = 'tray-menu';
 const _motion = Duration(milliseconds: 240);
 
 class BarTray extends StatefulWidget {
-  const BarTray({super.key, this.popup, required this.backend});
+  const BarTray({super.key, this.popup, required this.backend, this.settings});
 
   /// Null for a display-only tray, such as a settings preview.
   final BarPopup? popup;
   final TrayBackend backend;
+
+  /// Core client for folded-app preferences; a private one when null.
+  final SettingsClient? settings;
 
   @override
   State<BarTray> createState() => BarTrayState();
 }
 
 class BarTrayState extends State<BarTray> {
-  final _settings = SettingsClient();
+  late final _settings = widget.settings ?? SettingsClient();
   late final _preferences = BarPreferences(client: _settings);
   late final StreamSubscription<SettingsChange> _changes;
   List<api.TrayItem> get _items => widget.backend.items;
@@ -301,7 +304,11 @@ class BarTrayState extends State<BarTray> {
   @override
   void dispose() {
     if (_visible) widget.backend.removeListener(_onTrayChanged);
-    unawaited(_changes.cancel().whenComplete(_settings.close));
+    unawaited(
+      _changes.cancel().whenComplete(
+        widget.settings == null ? _settings.close : () {},
+      ),
+    );
     if (_expanded) {
       if (widget.popup case final popup?) {
         _send(popup.watchTrayOutside(false));

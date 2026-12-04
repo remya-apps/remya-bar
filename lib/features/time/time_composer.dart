@@ -166,10 +166,14 @@ class _Composer extends StatelessWidget {
                   decoration: InputDecoration(
                     counterText: '',
                     hintText: 'Label or 15:30',
+                    // Smaller than typed text, so the hint fits beside the
+                    // ring and start buttons.
+                    hintStyle: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: colors.onSurfaceVariant),
                     filled: true,
                     fillColor: colors.surfaceContainerHighest,
                     contentPadding: const .symmetric(
-                      horizontal: 18,
+                      horizontal: 14,
                       vertical: 14,
                     ),
                     border: border,
@@ -189,16 +193,15 @@ class _Composer extends StatelessWidget {
                 selectedIcon: const Icon(Icons.notifications_active_rounded),
                 style: roundIconStyle(48),
               ),
-              FilledButton.icon(
+              // Icon-only, so the input keeps room for its hint; Enter is the
+              // keyboard path and its hint names the action.
+              IconButton.filled(
+                tooltip: alarm ? 'Set' : 'Start',
                 onPressed: onStart,
                 icon: Icon(
                   alarm ? Icons.alarm_add_rounded : Icons.play_arrow_rounded,
                 ),
-                label: Text(alarm ? 'Set' : 'Start'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 48),
-                  padding: const .symmetric(horizontal: 20),
-                ),
+                style: roundIconStyle(48),
               ),
             ],
           ),

@@ -541,71 +541,74 @@ class _OutputVolume extends StatelessWidget {
       ),
       child: Padding(
         padding: const .symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          spacing: 12,
+        // The slider gets its own line so device names have the full width.
+        child: Column(
+          spacing: 4,
           children: [
-            Icon(soundOutputIcon(output['kind'], muted: muted), size: 24),
-            Flexible(
-              child: Tooltip(
-                message: description,
-                child: Column(
-                  crossAxisAlignment: .start,
-                  spacing: 2,
-                  children: [
-                    Text(
-                      description,
-                      maxLines: 1,
-                      overflow: .ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 14,
-                        height: 1.2,
-                      ),
+            Row(
+              spacing: 12,
+              children: [
+                Icon(soundOutputIcon(output['kind'], muted: muted), size: 24),
+                Expanded(
+                  child: Tooltip(
+                    message: description,
+                    child: Column(
+                      crossAxisAlignment: .start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          description,
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 14,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          percent == null
+                              ? 'Unavailable'
+                              : muted
+                              ? 'Muted'
+                              : 'Default output',
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            height: 1.2,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      percent == null
-                          ? 'Unavailable'
-                          : muted
-                          ? 'Muted'
-                          : 'Default output',
-                      maxLines: 1,
-                      overflow: .ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                        height: 1.2,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                Builder(
+                  builder: (context) {
+                    final style = theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      height: 1.2,
+                    );
+                    return percent == null
+                        ? Text('—', style: style)
+                        : PercentText('${percent.round()}', style: style);
+                  },
+                ),
+              ],
             ),
-            Expanded(
-              flex: 2,
-              child: MediaSlider(
-                key: ValueKey(name),
-                label: 'Output volume',
-                live: true,
-                value: ((percent ?? 0) / 100).clamp(0, 1),
-                displayValue: (value) => '${(value * 100).round()}%',
-                onCommit: percent != null && name.isNotEmpty
-                    ? (value) => onAction({
-                        'action': 'media.volume',
-                        'output': name,
-                        'percent': (value * 100).round(),
-                      })
-                    : null,
-              ),
-            ),
-            Builder(
-              builder: (context) {
-                final style = theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 14,
-                  height: 1.2,
-                );
-                return percent == null
-                    ? Text('—', style: style)
-                    : PercentText('${percent.round()}', style: style);
-              },
+            MediaSlider(
+              key: ValueKey(name),
+              label: 'Output volume',
+              live: true,
+              value: ((percent ?? 0) / 100).clamp(0, 1),
+              displayValue: (value) => '${(value * 100).round()}%',
+              onCommit: percent != null && name.isNotEmpty
+                  ? (value) => onAction({
+                      'action': 'media.volume',
+                      'output': name,
+                      'percent': (value * 100).round(),
+                    })
+                  : null,
             ),
           ],
         ),

@@ -143,6 +143,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn background_gpu_interval_honors_slow_refresh() {
+        assert_eq!(background_gpu_interval(5_000, 60), Duration::from_secs(5));
+        assert_eq!(background_gpu_interval(1_000, 60), Duration::from_secs(2));
+    }
+
+    #[test]
     fn battery_estimates_require_known_state_and_positive_rate() {
         assert_eq!(
             remaining_seconds("Charging", Some(20.0), Some(50.0), Some(10.0)),
@@ -273,6 +279,10 @@ pub fn configure_hardware_sampling(
     FULL_BATTERY_REFRESH.store(full_battery_refresh, Ordering::Relaxed);
 }
 
+fn background_gpu_interval(interval_ms: u64, window_secs: u64) -> Duration {
+    Duration::from_millis((window_secs * 1000 / 20).min(2_000).max(interval_ms))
+}
+
 /// All views share one sample and one set of CPU/network baselines.
 pub async fn hardware_snapshot(
     refresh_interval_ms: u32,
@@ -299,8 +309,7 @@ pub async fn hardware_snapshot(
     let sample_sensors = include_gpu || full_sensors;
     let include_batteries = INCLUDE_BATTERIES.load(Ordering::Relaxed);
     let full_battery_refresh = FULL_BATTERY_REFRESH.load(Ordering::Relaxed);
-    let bg_gpu_interval =
-        Duration::from_millis((window_secs * 1000 / 20).clamp(interval_ms, 2_000));
+    let bg_gpu_interval = background_gpu_interval(interval_ms, window_secs);
 
     let mut cache = CACHE.get_or_init(Default::default).lock().await;
     if cache.updated.is_some_and(

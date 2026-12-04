@@ -52,7 +52,7 @@ void main() {
     final removed = layout.removeGroup(0);
     expect(removed.hidden, contains('window'));
     expect(removed.center, 0);
-    expect(BarLayout.defaults.hidden, ['media']);
+    expect(BarLayout.defaults.hidden, ['window', 'media']);
     final enabled = layout.copyWith(mediaMarquee: true).movePill('media', 0);
     expect(BarLayout.fromJson(enabled.toJson()).mediaMarquee, isTrue);
     expect(

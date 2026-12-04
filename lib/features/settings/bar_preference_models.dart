@@ -48,7 +48,7 @@ class BarLayout {
 
   static const defaults = BarLayout(
     groups: [
-      ['notifications', 'window', 'resources'],
+      ['notifications', 'resources'],
       ['workspaces', 'clock'],
       ['time', 'shelf', 'tray'],
       ['ai-usage', 'weather', 'battery', 'sidebar'],

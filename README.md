@@ -49,7 +49,7 @@ yay -S remya-bar
 Add the release flake to your NixOS flake inputs.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
 ```
 
 Add `inputs.remya-bar.nixosModules.default` to your system's `modules` list and rebuild.
@@ -63,8 +63,8 @@ Install Remya Core first. Download the Linux x86_64 release archive and `SHA256S
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
-cd remya_bar-0.3.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
+cd remya_bar-0.4.0-linux-x86_64
 python tool/install.py
 ```
 

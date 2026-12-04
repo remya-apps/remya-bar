@@ -49,7 +49,7 @@ yay -S remya-bar
 Добавьте flake релиза в список входов вашего flake NixOS.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
 ```
 
 Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему.
@@ -63,8 +63,8 @@ inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/release
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковка и установка
-tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
-cd remya_bar-0.3.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
+cd remya_bar-0.4.0-linux-x86_64
 python tool/install.py
 ```
 

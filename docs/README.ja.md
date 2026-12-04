@@ -49,7 +49,7 @@ yay -S remya-bar
 NixOS の flake 入力にリリースの flake を追加します。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
 ```
 
 NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。
@@ -63,8 +63,8 @@ NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` �
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
-cd remya_bar-0.3.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
+cd remya_bar-0.4.0-linux-x86_64
 python tool/install.py
 ```
 

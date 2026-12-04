@@ -49,7 +49,7 @@ yay -S remya-bar
 将发行版 flake 添加到 NixOS 配置的 flake 输入中。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
 ```
 
 在系统配置的 `modules` 列表中加入 `inputs.remya-bar.nixosModules.default`，然后重建系统。
@@ -63,8 +63,8 @@ inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/release
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_bar-0.3.0-linux-x86_64.tar.zst
-cd remya_bar-0.3.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
+cd remya_bar-0.4.0-linux-x86_64
 python tool/install.py
 ```
 

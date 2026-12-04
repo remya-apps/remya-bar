@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../widgets/data_freshness.dart';
+import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_tiles.dart';
 import 'weather_controller.dart';
 import 'weather_location_picker.dart';
@@ -197,11 +199,36 @@ class WeatherSettings extends StatelessWidget {
             SettingsGroup(
               title: 'Updates',
               children: [
-                choice('Refresh interval', 'interval', const {
-                  15: '15 min',
-                  30: '30 min',
-                  60: '60 min',
-                }),
+                settingTile(
+                  'Refresh interval',
+                  control: SettingChoice<int>(
+                    selected: settings['interval'] as int,
+                    choices: const {15: '15 min', 30: '30 min', 60: '60 min'},
+                    onSelected: busy
+                        ? null
+                        : (value) => weather.writeSettings({
+                            'interval': value,
+                            // Keep at least one refresh before data is stale.
+                            if (!weatherStaleValid({
+                              ...settings,
+                              'interval': value,
+                            }))
+                              'stale-after': weatherChoices['stale-after']!
+                                  .cast<int>()
+                                  .firstWhere((minutes) => minutes > value),
+                          }),
+                  ),
+                ),
+                choice(
+                  staleAfterTitle,
+                  'stale-after',
+                  staleAfterLabels(
+                    weatherChoices['stale-after']!.cast<int>().where(
+                      (minutes) => minutes > (settings['interval'] as int),
+                    ),
+                  ),
+                  detail: staleAfterDetail,
+                ),
                 toggle(
                   'Background refresh',
                   'background',

@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
+import '../../widgets/data_freshness.dart';
 import '../formats/bar_formats.dart';
 
 const aiUsageKind = 'ai-usage';
 const aiRefreshInterval = Duration(minutes: 5);
-const aiStaleAfter = Duration(minutes: 10);
 const quotaSlots = ['primary', 'secondary', 'tertiary'];
 
 Map<String, Object?> aiMap(Object? value) =>
@@ -32,9 +32,16 @@ Iterable<AiQuotaProvider> aiVisibleProviders(
   DateTime now,
 ) sync* {
   final threshold = aiPercent(data['threshold']) ?? 20;
+  final staleAfter = aiNumber(data['staleAfter'])?.round() ?? 15;
   for (final row in aiRows(data['providers'])) {
-    final provider = AiQuotaProvider(row, now, threshold);
-    if (provider.pillWindows.isNotEmpty) yield provider;
+    final provider = AiQuotaProvider(
+      row,
+      now,
+      threshold,
+      staleAfter: staleAfter,
+    );
+    // Out-of-date and expired values stay listed; only errors hide a provider.
+    if (provider.error == null && provider.hasQuota) yield provider;
   }
 }
 
@@ -57,28 +64,39 @@ double aiLowPercent(Object? bar) =>
     aiNumber(aiMap(bar)['lowPercent'])?.clamp(1, 100).toDouble() ?? 20;
 
 class AiQuotaProvider {
-  AiQuotaProvider(this.data, this.now, this.threshold);
+  AiQuotaProvider(this.data, this.now, this.threshold, {this.staleAfter = 15});
 
   final Map<String, Object?> data;
   final DateTime now;
   final double threshold;
 
+  /// Minutes after `updatedAt` when the sample is out of date.
+  final int staleAfter;
+
   String get id => aiText(data['id']) ?? '';
   String get name => aiText(data['name']) ?? id;
-  String? get error {
-    if (aiText(data['error']) case final error?) return error;
-    final updated = aiDate(data['updatedAt']);
-    return updated != null && now.difference(updated) > aiStaleAfter
-        ? 'Usage data is out of date.'
-        : null;
-  }
+  String? get error => aiText(data['error']);
+  DateTime? get updated => aiDate(data['updatedAt']);
+  bool get stale => isStale(updated, now, staleAfter);
 
+  /// Whether any window reported usage, including windows past their reset.
+  bool get hasQuota =>
+      quotaSlots.any((slot) => aiPercent(aiMap(data[slot])['used']) != null);
+
+  /// A window's last value, or null once its reset time has passed.
   AiQuotaWindow? window(String slot) {
     final data = aiMap(this.data[slot]);
-    return error == null && aiPercent(data['used']) != null
-        ? AiQuotaWindow(data, slot, now, threshold)
-        : null;
+    if (error != null || aiPercent(data['used']) == null) return null;
+    final window = AiQuotaWindow(data, slot, now, threshold);
+    return window.reset?.isAfter(now) == false ? null : window;
   }
+
+  /// The earliest reset still ahead, when the next sample changes.
+  DateTime? get nextReset =>
+      [for (final slot in quotaSlots) ?window(slot)?.reset]
+          .fold<DateTime?>(null, (soonest, reset) {
+            return soonest == null || reset.isBefore(soonest) ? reset : soonest;
+          });
 
   List<AiQuotaWindow> get pillWindows {
     final windows = [?window('primary'), ?window('secondary')];
@@ -150,6 +168,8 @@ class AiQuotaProvider {
   String tooltipText({bool showUsed = false}) => [
     [name, ?aiText(data['plan'])].join(' · '),
     ?error,
+    if (updated case final updated? when stale)
+      updatedAgo(now.difference(updated)),
     for (final window in pillWindows)
       [
         '${window.cadence} ${window.percentText(showUsed: showUsed)} '

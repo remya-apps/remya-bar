@@ -7,6 +7,7 @@ const tasksClockDefaults = <String, Object>{
   'working-on-enabled': true,
   'working-on-limit': 3,
   'show-assigned': true,
+  'stale-after': 60,
 };
 
 class TasksPreferences {
@@ -17,6 +18,7 @@ class TasksPreferences {
     this.workingOnEnabled = true,
     this.workingOnLimit = 3,
     this.showAssigned = true,
+    this.staleAfter = 60,
   });
 
   factory TasksPreferences.fromJson(Map value) => TasksPreferences(
@@ -28,6 +30,7 @@ class TasksPreferences {
     workingOnEnabled: value['working-on-enabled'] as bool,
     workingOnLimit: value['working-on-limit'] as int,
     showAssigned: value['show-assigned'] as bool,
+    staleAfter: value['stale-after'] as int,
   );
 
   final List<String> visibleLists;
@@ -36,6 +39,7 @@ class TasksPreferences {
   final bool workingOnEnabled;
   final int workingOnLimit;
   final bool showAssigned;
+  final int staleAfter;
 
   List<String> visibleListsFor(String? accountId) =>
       accountId == visibleListsAccount ? visibleLists : const [];

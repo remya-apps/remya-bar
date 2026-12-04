@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bar_pill.dart';
+import '../../widgets/data_freshness.dart';
 import '../../widgets/percent_text.dart';
 import 'ai_quota_ring.dart';
 import 'ai_usage_backend.dart';
@@ -109,7 +110,7 @@ class _Segment extends StatelessWidget {
     return Semantics(
       label: provider.tooltipText(showUsed: showUsed),
       child: Opacity(
-        opacity: tightest == null ? .6 : 1,
+        opacity: tightest == null || provider.stale ? staleOpacity : 1,
         child: Row(
           mainAxisSize: .min,
           spacing: 6,

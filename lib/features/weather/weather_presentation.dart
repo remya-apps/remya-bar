@@ -217,10 +217,4 @@ class WeatherFormat {
     unawaited(_datesReady);
     return DateFormat(null, locale).addPattern(pattern);
   }
-
-  String age(Duration age) {
-    if (age.inMinutes < 1) return 'just now';
-    if (age.inHours < 1) return '${number(age.inMinutes)} min ago';
-    return '${number(age.inHours)} hr ago';
-  }
 }

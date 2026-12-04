@@ -7,6 +7,7 @@ import '../popups/bar_card_surface.dart';
 
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../../widgets/percent_text.dart';
 import 'ai_quota_ring.dart';
 import 'ai_usage_data.dart';
@@ -26,6 +27,15 @@ class AiUsageCard extends StatelessWidget {
     final updated = aiDate(data['updatedAt']);
     final age = updated == null ? null : now.difference(updated);
     final refresh = data['refreshing'] == true ? null : onRefresh;
+    final providers = aiVisibleProviders(data, now).toList();
+    final stale = providers.where((provider) => provider.stale).toList();
+    final oldest = stale
+        .map((provider) => provider.updated!)
+        .fold<DateTime?>(
+          null,
+          (oldest, time) =>
+              oldest == null || time.isBefore(oldest) ? time : oldest,
+        );
     return BarCardSections(
       header: Row(
         children: [
@@ -65,7 +75,17 @@ class AiUsageCard extends StatelessWidget {
         ],
       ),
       children: [
-        for (final (index, provider) in aiVisibleProviders(data, now).indexed)
+        if (oldest != null)
+          BarStatusBanner(
+            message: stale.length == providers.length
+                ? 'Showing saved usage'
+                : 'Some usage is out of date',
+            detail: updatedAgo(now.difference(oldest)),
+            icon: Icons.cloud_off_rounded,
+            action: 'Refresh',
+            onAction: refresh,
+          ),
+        for (final (index, provider) in providers.indexed)
           _ProviderTile(
             key: ValueKey(provider.id),
             provider: provider,
@@ -74,13 +94,8 @@ class AiUsageCard extends StatelessWidget {
             ringOrder: data['ringOrder'] as String? ?? '5h-inner',
           ),
         _SpendTile(rows: aiRows(data['cost']), now: now),
-        if (age != null)
-          Text(
-            age.inMinutes <= 0
-                ? 'Updated <1 min ago'
-                : 'Updated ${age.inMinutes} min ago',
-            style: _style(context, 12),
-          ),
+        if (age != null && oldest == null)
+          Text(updatedAgo(age), style: _style(context, 12)),
       ],
     );
   }
@@ -103,10 +118,13 @@ TextStyle _style(
 );
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.children, this.spacing = 14});
+  const _Tile({required this.children, this.spacing = 14, this.dim = false});
 
   final List<Widget> children;
   final double spacing;
+
+  /// Dims the content, not the tile, for out-of-date values.
+  final bool dim;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -114,12 +132,15 @@ class _Tile extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: .circular(20),
     ),
-    child: Padding(
-      padding: const .all(16),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        spacing: spacing,
-        children: children,
+    child: Opacity(
+      opacity: dim ? staleOpacity : 1,
+      child: Padding(
+        padding: const .all(16),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          spacing: spacing,
+          children: children,
+        ),
       ),
     ),
   );
@@ -152,6 +173,7 @@ class _ProviderTile extends StatelessWidget {
       weight: .w500,
     );
     return _Tile(
+      dim: provider.stale,
       children: [
         Row(
           spacing: 8,

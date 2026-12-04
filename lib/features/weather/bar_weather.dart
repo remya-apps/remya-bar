@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
+import '../../widgets/data_freshness.dart';
 import '../popups/bar_card_surface.dart';
 import '../popups/bar_popup.dart';
 import 'weather_card.dart';
@@ -35,6 +36,7 @@ class BarWeather extends StatelessWidget {
           current?.weatherCode,
         );
         final unavailable = weather.result != null && weather.snapshot == null;
+        final stale = weather.snapshot != null && weather.stale;
         final temperature = current?.temperatureC == null
             ? '—°'
             : format.temperature(
@@ -53,8 +55,7 @@ class BarWeather extends StatelessWidget {
                 ' · Feels like ${format.temperature(current.feelsLikeC, withUnit: true, precise: true)}',
             'Weather valid at ${format.time(current.validAt, weather.snapshot!.timezone)}',
           ],
-          if (weather.snapshot != null && weather.stale)
-            'Showing saved weather',
+          if (weather.age case final age? when stale) updatedAgo(age),
           weatherSource,
         ].join('\n');
 
@@ -77,46 +78,43 @@ class BarWeather extends StatelessWidget {
               hoverOpens: false,
             ),
             builder: (context, state) => ExcludeSemantics(
-              child: Row(
-                mainAxisSize: .min,
-                spacing: 4,
-                children: [
-                  if (content != 'temperature')
-                    IconTheme.merge(
-                      data: IconThemeData(color: state.foreground),
-                      child: WeatherIcon(
-                        current?.condition,
-                        size: 24,
-                        statusIcon: location == null
-                            ? Icons.location_on_outlined
-                            : unavailable
-                            ? Icons.cloud_off_rounded
-                            : null,
-                      ),
-                    ),
-                  if (content != 'icon')
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 28),
-                      child: Text(
-                        temperature,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: .visible,
-                        textAlign: .left,
-                        style: TextStyle(
-                          fontWeight: .w400,
-                          fontSize: 14,
-                          color: state.foreground,
+              child: Opacity(
+                opacity: stale ? staleOpacity : 1,
+                child: Row(
+                  mainAxisSize: .min,
+                  spacing: 4,
+                  children: [
+                    if (content != 'temperature')
+                      IconTheme.merge(
+                        data: IconThemeData(color: state.foreground),
+                        child: WeatherIcon(
+                          current?.condition,
+                          size: 24,
+                          statusIcon: location == null
+                              ? Icons.location_on_outlined
+                              : unavailable
+                              ? Icons.cloud_off_rounded
+                              : null,
                         ),
                       ),
-                    ),
-                  if (weather.snapshot != null && weather.stale)
-                    Icon(
-                      Icons.history_rounded,
-                      size: 11,
-                      color: state.foreground,
-                    ),
-                ],
+                    if (content != 'icon')
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 28),
+                        child: Text(
+                          temperature,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: .visible,
+                          textAlign: .left,
+                          style: TextStyle(
+                            fontWeight: .w400,
+                            fontSize: 14,
+                            color: state.foreground,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

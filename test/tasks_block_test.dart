@@ -31,7 +31,15 @@ GoogleTask _task(
 );
 
 class _Tasks extends TasksStore {
-  _Tasks(this.tasks, {this.state = .ready, this.pendingCount = 0});
+  _Tasks(
+    this.tasks, {
+    this.state = .ready,
+    this.pendingCount = 0,
+    this.lastSync,
+  });
+
+  @override
+  final DateTime? lastSync;
 
   @override
   final List<GoogleTask> tasks;
@@ -369,5 +377,23 @@ void main() {
     expect(store.refreshes, 1);
     expect(store.undid, isTrue);
     expect(find.text('Task completed'), findsNothing);
+  });
+
+  testWidgets('tasks older than stale-after show the saved-data banner', (
+    tester,
+  ) async {
+    final store = _Tasks([
+      _task('Write report', days: 0),
+    ], lastSync: _today.subtract(const Duration(minutes: 61)));
+    await _mount(tester, store);
+    expect(find.text('Showing saved tasks\nUpdated 1 hr ago'), findsOneWidget);
+    await tester.tap(find.text('Retry'));
+    expect(store.refreshes, 1);
+
+    final fresh = _Tasks([
+      _task('Write report', days: 0),
+    ], lastSync: _today.subtract(const Duration(minutes: 59)));
+    await _mount(tester, fresh);
+    expect(find.textContaining('Showing saved tasks'), findsNothing);
   });
 }

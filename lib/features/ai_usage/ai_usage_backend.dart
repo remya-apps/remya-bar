@@ -76,10 +76,24 @@ class AiUsageBackend extends ChangeNotifier {
     _pollTimer?.cancel();
     _pollTimer = null;
     if (_disposed || !_started) return;
-    _pollTimer = Timer(
-      _polling.nextDelay(),
-      () => unawaited(_runScheduledPoll()),
-    );
+    final delay = _polling.nextDelay();
+    // Poll as soon as a quota window resets, after a short grace for CodexBar.
+    final reset = aiVisibleProviders(data, DateTime.now())
+        .map((provider) => provider.nextReset)
+        .nonNulls
+        .fold<DateTime?>(
+          null,
+          (soonest, reset) =>
+              soonest == null || reset.isBefore(soonest) ? reset : soonest,
+        );
+    final untilReset = reset == null
+        ? null
+        : reset.difference(DateTime.now()) + const Duration(seconds: 5);
+    final atReset = untilReset != null && untilReset < delay;
+    _pollTimer = Timer(atReset ? untilReset : delay, () {
+      if (atReset) _polling.invalidate();
+      unawaited(_runScheduledPoll());
+    });
   }
 
   void _syncTickTimer() {
@@ -128,6 +142,7 @@ class AiUsageBackend extends ChangeNotifier {
       'showUsed': _bar?['showUsed'] == true,
       'ringOrder': _bar?['ringOrder'] == '5h-outer' ? '5h-outer' : '5h-inner',
       'threshold': aiLowPercent(_bar),
+      'staleAfter': _bar?['staleAfter'] ?? 15,
       'pinned': [...?(_bar?['pinned'] as List?)?.whereType<String>()],
     };
     _publishedVisible = visible;

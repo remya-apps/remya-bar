@@ -329,12 +329,23 @@ keyboard is visible. Core owns output-device volume writes.
 
 The application owns one AI usage poller and applies Core preference updates
 from change and service-availability signals. Normal and forced reads share the
-same single-flight logic. A failed fetch leaves the latest sample available
-until its freshness window expires. Large response bodies decode off the UI
-isolate.
+same single-flight logic. A failed fetch keeps the latest sample; providers
+older than `ai-ring.stale-after` (10, 15, 30 or 60 minutes, default 15) are
+dimmed, not hidden. A quota window past its `resetsAt` has no known value, and
+the poller reads again five seconds after the earliest upcoming reset. Large
+response bodies decode off the UI isolate.
 
 The AI quota pill shows providers with usable quota data in pinned order. With
 no providers pinned, it shows every tracked provider with usable data.
+
+## Data freshness
+
+Retrieved data is fresh, out of date or expired. Each source has its own
+`stale-after` preference, sized to its refresh cadence. Out-of-date data stays
+visible: its pill content is dimmed, its tooltip adds `Updated … ago`, and its
+card shows a status banner with Retry. Expired data is dropped: weather after
+24 hours and AI quota windows at reset. Calendar and Tasks data never expires.
+Errors such as a required sign-in take precedence over the out-of-date state.
 
 ## Weather
 
@@ -367,7 +378,9 @@ fetching off, opening a forecast can refresh the cache and closing the last
 forecast stops automatic requests. Refresh errors retain cached data for the
 same coordinates for up to 24 hours. The controller applies retry backoff and
 honors a provider Retry-After response. The UI distinguishes retrieval time
-from model validity.
+from model validity. A forecast older than `weather.stale-after` (30, 60, 120
+or 180 minutes, default 60, always longer than the refresh interval) or with a
+refresh error is out of date.
 
 Weather condition icons come from [Meteocons](https://meteocons.com/) by Bas
 Milius. The forecast hero uses animated fill Lottie assets. The pill,
@@ -413,6 +426,8 @@ Refresh runs when the clock card opens and its data is older than 60 seconds,
 every five minutes while any clock card is open, every 15 minutes in the
 background, and after resume or renewed connectivity. Failures back off for
 one, two, five and 15 minutes. Cached tasks remain visible during failures.
+A last sync older than `tasks-clock.stale-after` (30, 60, 120 or 360 minutes,
+default 60) shows an out-of-date banner.
 The card shows progress for the first load without a cache.
 
 The account-specific cache, completion journal and Working on IDs live in
@@ -480,5 +495,7 @@ The card and Settings call Core’s read-only Google Calendar interface. Core
 owns OAuth, Secret Service, fixed HTTPS endpoints and the private calendar
 cache. Bar watches Core’s Google account invalidation, network reconnection
 and logind resume, and schedules refresh while the card is open and in the
-background. The agenda retains cached events during a refresh failure. Google
+background. The agenda retains cached events during a refresh failure. Events
+synced longer ago than `calendar.stale-after` (30, 60, 120 or 360 minutes,
+default 60) show an out-of-date banner. Google
 Calendar handles creating, editing and responding to events in the browser.

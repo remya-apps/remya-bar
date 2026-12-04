@@ -6,7 +6,7 @@ void main() {
     expect(
       nextWeatherDeadline(
         automatic: false,
-        background: false,
+        staleAfterMinutes: 30,
         intervalMinutes: 15,
         cacheAge: null,
         hasSnapshot: false,
@@ -25,7 +25,7 @@ void main() {
     expect(
       nextWeatherDeadline(
         automatic: true,
-        background: true,
+        staleAfterMinutes: 30,
         intervalMinutes: 15,
         cacheAge: const Duration(minutes: 5),
         hasSnapshot: true,
@@ -44,7 +44,7 @@ void main() {
     expect(
       nextWeatherDeadline(
         automatic: false,
-        background: false,
+        staleAfterMinutes: 30,
         intervalMinutes: 15,
         cacheAge: const Duration(minutes: 5),
         hasSnapshot: true,
@@ -63,7 +63,7 @@ void main() {
     expect(
       nextWeatherDeadline(
         automatic: false,
-        background: false,
+        staleAfterMinutes: 30,
         intervalMinutes: 15,
         cacheAge: const Duration(minutes: 45),
         hasSnapshot: true,
@@ -76,6 +76,25 @@ void main() {
         sinceManual: Duration.zero,
       ),
       const Duration(hours: 23, minutes: 15),
+    );
+
+    // The stale-after setting moves the staleness boundary.
+    expect(
+      nextWeatherDeadline(
+        automatic: false,
+        staleAfterMinutes: 60,
+        intervalMinutes: 15,
+        cacheAge: const Duration(minutes: 45),
+        hasSnapshot: true,
+        hasError: false,
+        waitingFailure: false,
+        retryAfterRequired: false,
+        sinceFailure: Duration.zero,
+        retryDelay: Duration.zero,
+        manualRunning: false,
+        sinceManual: Duration.zero,
+      ),
+      const Duration(minutes: 15),
     );
   });
 }

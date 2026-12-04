@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../popups/bar_card_surface.dart';
 
 import '../settings/bar_settings_entry.dart';
@@ -102,15 +103,16 @@ class _WeatherCardState extends State<WeatherCard> {
       ),
       children: [
         if (stale)
-          _WeatherBanner(
-            title: _weather.rateLimited
+          BarStatusBanner(
+            message: _weather.rateLimited
                 ? 'Updates paused · Try again later'
                 : _weather.result?.error != null
                 ? 'Couldn’t refresh · Showing saved weather'
                 : 'Showing saved weather',
-            detail: age == null ? null : 'Last retrieved ${format.age(age)}',
+            detail: age == null ? null : updatedAgo(age),
             icon: Icons.cloud_off_rounded,
-            retry: _weather.canRefresh
+            action: 'Retry',
+            onAction: _weather.canRefresh
                 ? () => _weather.refresh(manual: true)
                 : null,
           ),
@@ -154,8 +156,8 @@ class _WeatherCardState extends State<WeatherCard> {
               (current == null ||
                   snapshot.hourly.isEmpty ||
                   snapshot.daily.isEmpty))
-            const _WeatherBanner(
-              title: 'Some forecast data is missing',
+            const BarStatusBanner(
+              message: 'Some forecast data is missing',
               detail: 'Missing fields are shown as —.',
               icon: Icons.info_outline_rounded,
             ),
@@ -257,45 +259,6 @@ class _WeatherHeader extends StatelessWidget {
     minimumSize: const Size.square(40),
     tapTargetSize: .shrinkWrap,
   );
-}
-
-class _WeatherBanner extends StatelessWidget {
-  const _WeatherBanner({
-    required this.title,
-    this.detail,
-    required this.icon,
-    this.retry,
-  });
-  final String title;
-  final String? detail;
-  final IconData icon;
-  final VoidCallback? retry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.secondaryContainer,
-      borderRadius: .circular(16),
-      child: Padding(
-        padding: const .all(12),
-        child: Row(
-          spacing: 12,
-          children: [
-            Icon(icon, size: 20),
-            Expanded(
-              child: Text(
-                [title, ?detail].join('\n'),
-                style: theme.textTheme.bodySmall,
-              ),
-            ),
-            if (retry != null)
-              TextButton(onPressed: retry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _WeatherMessage extends StatelessWidget {

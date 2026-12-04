@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../widgets/data_freshness.dart';
+import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_tiles.dart';
 import 'tasks_integration.dart';
 import 'tasks_preferences.dart';
@@ -232,6 +234,22 @@ class TasksSettings extends StatelessWidget {
                         }
                       },
                     ),
+                ],
+              ),
+              SettingsGroup(
+                title: 'Updates',
+                children: [
+                  settingTile(
+                    staleAfterTitle,
+                    detail: 'Older tasks show a notice in the calendar',
+                    control: SettingChoice<int>(
+                      selected: preferences.staleAfter,
+                      choices: staleAfterLabels(syncStaleChoices),
+                      onSelected: busy
+                          ? null
+                          : (value) => update('stale-after', value),
+                    ),
+                  ),
                 ],
               ),
             ],

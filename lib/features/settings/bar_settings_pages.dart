@@ -3,10 +3,11 @@ import 'package:remya_ui/settings_ui.dart';
 
 import '../ai_usage/ai_usage_data.dart';
 import '../ai_usage/ai_quota_ring.dart';
+import '../../widgets/data_freshness.dart';
 import '../weather/weather_settings.dart';
 import 'bar_calendar_settings.dart';
 import 'bar_pill_layout.dart';
-import 'bar_preference_models.dart';
+import 'bar_preferences.dart';
 import 'bar_priority_apps.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_tiles.dart';
@@ -614,6 +615,18 @@ class BarSettingsPage extends StatelessWidget {
                   ? null
                   : (value) =>
                         controller.update('ai-ring', 'ring-order', value),
+            ),
+          ),
+          settingTile(
+            staleAfterTitle,
+            detail: staleAfterDetail,
+            control: SettingChoice<int>(
+              selected: ring['stale-after'] as int,
+              choices: staleAfterLabels(aiStaleChoices),
+              onSelected: busy
+                  ? null
+                  : (value) =>
+                        controller.update('ai-ring', 'stale-after', value),
             ),
           ),
         ],

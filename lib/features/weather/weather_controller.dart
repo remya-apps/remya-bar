@@ -71,9 +71,9 @@ class WeatherController extends ChangeNotifier {
       : DateTime.now().difference(
           DateTime.fromMillisecondsSinceEpoch(snapshot!.fetchedAt * 1000),
         );
+  int get staleAfter => settings['stale-after'] as int;
   bool get stale =>
-      result?.error != null ||
-      (age?.inMinutes ?? 0) >= (_background ? max(30, minutes * 2) : 30);
+      result?.error != null || (age?.inMinutes ?? 0) >= staleAfter;
   bool get canRefresh =>
       enabled &&
       location != null &&
@@ -272,7 +272,7 @@ class WeatherController extends ChangeNotifier {
     }
     final deadline = nextWeatherDeadline(
       automatic: _automatic,
-      background: _background,
+      staleAfterMinutes: staleAfter,
       intervalMinutes: minutes,
       cacheAge: cacheAge,
       hasSnapshot: snapshot != null,
@@ -364,7 +364,7 @@ String weatherRegion(WeatherLocation location) =>
 @visibleForTesting
 Duration? nextWeatherDeadline({
   required bool automatic,
-  required bool background,
+  required int staleAfterMinutes,
   required int intervalMinutes,
   required Duration? cacheAge,
   required bool hasSnapshot,
@@ -396,9 +396,7 @@ Duration? nextWeatherDeadline({
   if (hasSnapshot && cacheAge != null && !cacheAge.isNegative) {
     const maxAge = Duration(hours: 24);
     if (cacheAge < maxAge) consider(maxAge - cacheAge);
-    final staleAfter = Duration(
-      minutes: background ? max(30, intervalMinutes * 2) : 30,
-    );
+    final staleAfter = Duration(minutes: staleAfterMinutes);
     if (!hasError && cacheAge < staleAfter) {
       consider(staleAfter - cacheAge);
     }

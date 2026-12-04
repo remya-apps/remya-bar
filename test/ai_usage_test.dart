@@ -126,11 +126,21 @@ void main() {
       expect(data.toString(), isNot(contains('fixture@example.test')));
       final stale = AiQuotaProvider(
         data,
-        now.add(const Duration(minutes: 11)),
+        now.add(const Duration(minutes: 16)),
         20,
       );
-      expect(stale.tightest, isNull);
-      expect(stale.error, 'Usage data is out of date.');
+      // Out-of-date readings stay visible and are marked, not hidden.
+      expect(stale.stale, isTrue);
+      expect(stale.error, isNull);
+      expect(stale.tightest?.cadence, '5H');
+      expect(stale.tooltip, contains('Updated 16 min ago'));
+      expect(AiQuotaProvider(data, now, 20, staleAfter: 10).stale, isFalse);
+      // A window past its reset time has no known value.
+      final reset = provider.window('primary')!.reset!;
+      final expired = AiQuotaProvider(data, reset, 20);
+      expect(expired.window('primary'), isNull);
+      expect(expired.hasQuota, isTrue);
+      expect(expired.nextReset, isNot(reset));
       final invalid = AiQuotaProvider(
         aiProviderData(_codex, _usage(now, used: -1)),
         now,

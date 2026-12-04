@@ -301,4 +301,29 @@ void main() {
       );
     },
   );
+
+  test('stale-after uses per-source choices and outlasts weather refresh', () {
+    BarPreferences.validate('weather', weatherDefaults);
+    BarPreferences.validate('weather', {
+      ...weatherDefaults,
+      'interval': 60,
+      'stale-after': 120,
+    });
+    for (final (key, value) in [
+      ('weather', {...weatherDefaults, 'interval': 60, 'stale-after': 60}),
+      ('weather', {...weatherDefaults, 'stale-after': 15}),
+      ('calendar', {...calendarDefaults, 'stale-after': 15}),
+      (tasksClockPreferenceKey, {...tasksClockDefaults, 'stale-after': 10}),
+      ('ai-ring', {..._defaults()['ai-ring'] as Map, 'stale-after': 120}),
+    ]) {
+      expect(
+        () => BarPreferences.validate(key, value),
+        throwsFormatException,
+        reason: '$key $value',
+      );
+    }
+    for (final key in ['calendar', tasksClockPreferenceKey, 'ai-ring']) {
+      BarPreferences.validate(key, _defaults()[key]);
+    }
+  });
 }

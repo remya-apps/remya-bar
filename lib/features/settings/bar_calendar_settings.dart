@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../clock/calendar_integration.dart';
 import '../formats/bar_formats.dart';
 import '../tasks/tasks_settings.dart';
@@ -108,6 +109,23 @@ class BarCalendarSettings extends StatelessWidget {
               }),
               toggle('Show declined events', 'show-declined'),
               toggle('Fold finished events', 'fold-finished'),
+            ],
+          ),
+          SettingsGroup(
+            title: 'Updates',
+            children: [
+              settingTile(
+                staleAfterTitle,
+                detail: 'Older events show a notice in the calendar',
+                control: SettingChoice<int>(
+                  selected: preferences['stale-after'] as int,
+                  choices: staleAfterLabels(syncStaleChoices),
+                  onSelected: busy
+                      ? null
+                      : (value) =>
+                            controller.update('calendar', 'stale-after', value),
+                ),
+              ),
             ],
           ),
         ],

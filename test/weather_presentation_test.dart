@@ -5,6 +5,7 @@ import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
+import 'package:remya_bar/widgets/data_freshness.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/weather/bar_weather.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
@@ -101,9 +102,17 @@ void main() {
       await tester.pump();
       final fahrenheit = temperature('104 °F');
       expect(tester.getSize(fahrenheit).width, greaterThan(originalWidth));
+      // Saved weather is dimmed instead of marked with an icon.
+      expect(find.byIcon(Icons.history_rounded), findsNothing);
       expect(
-        tester.getTopRight(fahrenheit).dx,
-        lessThan(tester.getTopLeft(find.byIcon(Icons.history_rounded)).dx),
+        tester
+            .widget<Opacity>(
+              find
+                  .ancestor(of: fahrenheit, matching: find.byType(Opacity))
+                  .first,
+            )
+            .opacity,
+        staleOpacity,
       );
     },
   );
@@ -132,7 +141,8 @@ void main() {
       );
       expect(
         find.text(
-          'Couldn’t refresh · Showing saved weather\nLast retrieved 42 min ago',
+          'Couldn’t refresh · Showing saved weather\nUpdated 42 min ago',
+          findRichText: true,
         ),
         findsOneWidget,
       );

@@ -41,6 +41,32 @@ void main() {
     expect(find.text('29/11 Sun'), findsOneWidget);
   });
 
+  testWidgets('the time slot fits its text and keeps one width', (
+    tester,
+  ) async {
+    final formats = await fixedFormats();
+    addTearDown(formats.dispose);
+    Future<double> slot(DateTime time) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              RemyaFormatsScope(controller: formats, child: child!),
+          home: Center(child: ClockCapsule(time: time, showSeconds: false)),
+        ),
+      );
+      final box = tester.getSize(find.byType(FittedBox)).width;
+      final text = tester.getSize(find.byType(RichText).first).width;
+      // No blank lead-in before the digits.
+      expect(box, moreOrLessEquals(text, epsilon: 1));
+      return box;
+    }
+
+    expect(
+      await slot(DateTime(2026, 12, 4, 20, 53)),
+      await slot(DateTime(2026, 12, 4, 11, 11)),
+    );
+  });
+
   testWidgets('a custom pattern is shown whole in the capsule', (tester) async {
     final formats = await fixedFormats(
       const FormatsConfig(

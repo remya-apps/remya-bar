@@ -40,7 +40,7 @@ class BarMedia extends StatelessWidget {
         card: BarPillCard(
           kind: 'media',
           seedColor: scheme?.primary,
-          size: const Size(420, 505),
+          size: const Size(420, 560),
           data: {
             ...mediaPopupData(players, error: error),
             'output': output,

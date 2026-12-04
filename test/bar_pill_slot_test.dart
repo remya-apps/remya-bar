@@ -26,6 +26,19 @@ Widget _bar(Widget? pill) => Directionality(
 );
 
 void main() {
+  testWidgets('pills resize at once when animations are disabled', (
+    tester,
+  ) async {
+    Widget still(double width) => MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: _bar(SizedBox(key: const Key('b'), width: width)),
+    );
+    await tester.pumpWidget(still(100));
+    await tester.pumpWidget(still(60));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(Row).first).width, 118);
+  });
+
   testWidgets('hidden pills collapse smoothly before unmounting', (
     tester,
   ) async {

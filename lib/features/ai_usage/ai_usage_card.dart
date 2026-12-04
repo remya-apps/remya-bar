@@ -535,12 +535,7 @@ class _SpendTile extends StatelessWidget {
         Row(
           spacing: 8,
           children: [
-            Expanded(
-              child: Text(
-                'Spend',
-                style: _style(context, 14, color: colors.onSurface),
-              ),
-            ),
+            Text('Spend', style: _style(context, 14, color: colors.onSurface)),
             Expanded(
               child: Text(
                 partial

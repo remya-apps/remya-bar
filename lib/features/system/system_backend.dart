@@ -16,9 +16,11 @@ export '../../src/rust/system_bridge/api.dart';
 
 class SystemBackend extends ChangeNotifier {
   SystemBackend({SettingsClient? settings})
-    : _settings = settings ?? SettingsClient();
+    : _settings = settings ?? SettingsClient(),
+      _ownsSettings = settings == null;
 
   final SettingsClient _settings;
+  final bool _ownsSettings;
   late final _preferences = BarPreferences(client: _settings);
   Timer? _timer;
   Duration? _timerInterval;
@@ -639,7 +641,7 @@ class SystemBackend extends ChangeNotifier {
     unawaited(_mediaSubscription?.cancel());
     unawaited(_settingsChanges?.cancel());
     unawaited(_serviceChanges?.cancel());
-    unawaited(_settings.close());
+    if (_ownsSettings) unawaited(_settings.close());
     _hardware.dispose();
     _resourcePill.dispose();
     super.dispose();

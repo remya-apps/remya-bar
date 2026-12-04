@@ -405,7 +405,7 @@ class _PowerModes extends StatelessWidget {
       builder: (context, constraints) {
         final stacked =
             constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) <
-            330;
+            280;
         final buttons = [
           for (final mode in modes.entries)
             Semantics(

@@ -23,6 +23,9 @@ class TimeBackend extends ChangeNotifier {
   /// Called when the command line asks for the panel.
   final showRequests = ValueNotifier(0);
 
+  /// Whether the time pill should appear on the bar.
+  final activity = ValueNotifier<bool>(false);
+
   List<Countdown> get items => _snapshot?.items ?? const [];
   Countdown? get primary =>
       items.where((item) => item.id == _snapshot?.primary).firstOrNull;
@@ -71,6 +74,7 @@ class TimeBackend extends ChangeNotifier {
   void update(api.TimeSnapshot next) {
     if (_disposed) return;
     _snapshot = next;
+    activity.value = active;
     notifyListeners();
     final seen = _showRequests;
     _showRequests = next.showRequests;
@@ -98,6 +102,7 @@ class TimeBackend extends ChangeNotifier {
     _disposed = true;
     _retry?.cancel();
     unawaited(_subscription?.cancel());
+    activity.dispose();
     showRequests.dispose();
     super.dispose();
   }

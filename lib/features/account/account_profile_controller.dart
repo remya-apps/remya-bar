@@ -6,9 +6,11 @@ import 'package:remya_client/remya_client.dart';
 /// Observes Core’s shared profile for the Bar sidebar.
 class AccountProfileController extends ChangeNotifier {
   AccountProfileController({SettingsClient? client})
-    : _client = client ?? SettingsClient();
+    : _client = client ?? SettingsClient(),
+      _ownsClient = client == null;
 
   final SettingsClient _client;
+  final bool _ownsClient;
   StreamSubscription<SettingsChange>? _changes;
   Timer? _timer;
   bool _loading = false;
@@ -72,7 +74,7 @@ class AccountProfileController extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     unawaited(_changes?.cancel());
-    unawaited(_client.close());
+    if (_ownsClient) unawaited(_client.close());
     super.dispose();
   }
 }

@@ -19,6 +19,35 @@ class ClockCapsule extends StatelessWidget {
   final DateTime time;
   final bool showSeconds;
   final Color? foreground;
+  static final _widthCache = <Object, double>{};
+
+  static double _measureZeroedWidth(
+    TextStyle style,
+    TextSpan clock,
+    double textScale,
+  ) {
+    final zeroed = _zeroed(clock);
+    final key = (
+      style.fontFamily,
+      style.fontFamilyFallback?.join(','),
+      style.fontSize,
+      style.fontWeight,
+      textScale,
+      _spanKey(zeroed),
+    );
+    final cached = _widthCache[key];
+    if (cached != null) return cached;
+    final painter = TextPainter(
+      text: TextSpan(style: style, children: [zeroed]),
+      textDirection: .ltr,
+      textScaler: .linear(textScale),
+    )..layout();
+    final width = painter.width.ceilToDouble();
+    painter.dispose();
+    if (_widthCache.length >= 16) _widthCache.clear();
+    _widthCache[key] = width;
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +91,11 @@ class ClockCapsule extends StatelessWidget {
           );
     // Measured with every digit as 0: tabular digits share one width, so the
     // slot fits the text exactly and stays still as the time changes.
-    final timeWidth = (TextPainter(
-      text: TextSpan(style: style, children: [_zeroed(clock)]),
-      textDirection: .ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout()).width.ceilToDouble();
+    final timeWidth = _measureZeroedWidth(
+      style,
+      clock,
+      MediaQuery.textScalerOf(context).scale(1),
+    );
     final minimumWidthWithDate =
         timeWidth + 2 * (_horizontalPadding + _spacing) + _separatorSize;
 
@@ -119,11 +148,29 @@ class ClockCapsule extends StatelessWidget {
   }
 }
 
+final _digits = RegExp(r'\d');
+
 TextSpan _zeroed(TextSpan span) => TextSpan(
-  text: span.text?.replaceAll(RegExp(r'\d'), '0'),
+  text: span.text?.replaceAll(_digits, '0'),
   style: span.style,
   children: [
     for (final child in span.children ?? const <InlineSpan>[])
       if (child is TextSpan) _zeroed(child) else child,
   ],
 );
+
+String _spanKey(TextSpan span) {
+  final buffer = StringBuffer()
+    ..write(span.text ?? '')
+    ..write('|')
+    ..write(span.style?.fontSize ?? '');
+  for (final child in span.children ?? const <InlineSpan>[]) {
+    if (child is TextSpan) {
+      buffer
+        ..write('(')
+        ..write(_spanKey(child))
+        ..write(')');
+    }
+  }
+  return buffer.toString();
+}

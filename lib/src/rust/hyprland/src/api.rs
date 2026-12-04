@@ -189,7 +189,7 @@ pub async fn subscribe_hyprland(sink: StreamSink<HyprlandUpdate>) {
         return;
     }
     loop {
-        let update = match tokio::time::timeout(Duration::from_secs(1), receiver.recv()).await {
+        let update = match tokio::time::timeout(Duration::from_secs(15), receiver.recv()).await {
             Ok(Ok(update)) => update,
             Ok(Err(broadcast::error::RecvError::Lagged(_))) => HyprlandUpdate {
                 kind: "resync".into(),
@@ -252,8 +252,9 @@ async fn watch_super<F: Future<Output = bool>>(hub: Arc<Hub>, read: impl Fn() ->
             }
             continue;
         }
-        publish_super(&hub, read().await);
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        let held = read().await;
+        publish_super(&hub, held);
+        tokio::time::sleep(Duration::from_millis(if held { 80 } else { 150 })).await;
     }
 }
 

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bar_pill.dart';
@@ -8,6 +9,7 @@ import '../system/system_backend.dart';
 const _batteryGreen = Color(0xFF0AC20A);
 const _batteryYellow = Color(0xFFF2E70D);
 const _batteryRed = Color(0xFFC2230A);
+final _onPrimaryCache = <int, Color>{};
 
 Color _batteryFillColor({required bool isLow, required bool isPowerSaver}) {
   if (isLow) return _batteryRed;
@@ -15,21 +17,37 @@ Color _batteryFillColor({required bool isLow, required bool isPowerSaver}) {
   return _batteryGreen;
 }
 
-Color _batteryOnPrimary(Color seed) {
-  final brightness =
-      ThemeData.estimateBrightnessForColor(seed) == Brightness.dark
-      ? Brightness.light
-      : Brightness.dark;
-  return ColorScheme.fromSeed(
-    seedColor: seed,
-    brightness: brightness,
-  ).onPrimary;
-}
+Color _batteryOnPrimary(Color seed) =>
+    _onPrimaryCache.putIfAbsent(seed.toARGB32(), () {
+      final brightness =
+          ThemeData.estimateBrightnessForColor(seed) == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark;
+      return ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: brightness,
+      ).onPrimary;
+    });
+
+Map<String, Object?> _batteryCardData(
+  BatterySnapshot? battery,
+  Map<String, Object?> power,
+) => {
+  'present': battery != null,
+  'percent': battery?.percent,
+  'status': battery?.state,
+  'secondsRemaining': battery?.remainingSeconds,
+  'powerWatts': battery?.powerWatts,
+  'healthPercent': battery?.healthPercent,
+  'cycleCount': battery?.cycleCount,
+  'power': power,
+};
 
 class BarBattery extends StatelessWidget {
   const BarBattery({
     super.key,
     this.battery,
+    this.cardSnapshot,
     this.level,
     this.isLow,
     this.isPowerSaver,
@@ -38,6 +56,7 @@ class BarBattery extends StatelessWidget {
   });
 
   final BatterySnapshot? battery;
+  final ValueListenable<SystemSnapshot?>? cardSnapshot;
   final int? level;
   final bool? isLow;
   final bool? isPowerSaver;
@@ -94,16 +113,14 @@ class BarBattery extends StatelessWidget {
         card: BarPillCard(
           kind: 'battery',
           size: const Size(420, 560),
-          data: {
-            'present': battery != null,
-            'percent': battery?.percent,
-            'status': battery?.state,
-            'secondsRemaining': battery?.remainingSeconds,
-            'powerWatts': battery?.powerWatts,
-            'healthPercent': battery?.healthPercent,
-            'cycleCount': battery?.cycleCount,
-            'power': power,
-          },
+          data: _batteryCardData(battery, power),
+          loadData: cardSnapshot == null
+              ? null
+              : () => _batteryCardData(
+                  cardSnapshot!.value?.batteries.firstOrNull ?? battery,
+                  power,
+                ),
+          dataChanges: cardSnapshot,
         ),
         builder: (context, state) => Center(
           widthFactor: 1,

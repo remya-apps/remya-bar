@@ -60,6 +60,7 @@ class RemyaBarApp extends StatefulWidget {
     this.osd,
     this.onOpenSettingsPage,
     this.tray,
+    this.settings,
     this.onOpenSettings = openRemyaSettings,
     this.onOpenPowerSettings = _openPowerSettings,
     this.onLaunchScreenCapture = _defaultLaunchScreenCapture,
@@ -79,6 +80,7 @@ class RemyaBarApp extends StatefulWidget {
   final OsdController? osd;
   final Future<void> Function(String page)? onOpenSettingsPage;
   final TrayBackend? tray;
+  final SettingsClient? settings;
   final Future<void> Function() onOpenSettings;
   final Future<void> Function() onOpenPowerSettings;
   final Future<void> Function(List<String> arguments) onLaunchScreenCapture;
@@ -728,9 +730,8 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
               widget.hyprland,
               widget.system,
               widget.notifications,
-              widget.aiUsage,
-              widget.time,
-              widget.system?.resourcePill,
+              widget.aiUsage?.visibility,
+              widget.time?.activity,
             ]),
             builder: (context, _) => BarPopupScope(
               theme: widget.preferences.theme,
@@ -749,7 +750,12 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                 notificationsOpen: _notificationsOpen,
                 tray: widget.tray == null
                     ? null
-                    : BarTray(key: _tray, popup: _popup, backend: widget.tray!),
+                    : BarTray(
+                        key: _tray,
+                        popup: _popup,
+                        backend: widget.tray!,
+                        settings: widget.settings,
+                      ),
                 onToggleSidebar: _toggleSidebar,
                 onToggleNotifications: _toggleNotifications,
               ),

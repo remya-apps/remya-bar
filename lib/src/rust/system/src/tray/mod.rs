@@ -649,7 +649,7 @@ async fn watch_connection(
         }
 
         let mut next_plan = RefreshPlan::default();
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(60);
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(300);
         loop {
             match tokio::time::timeout_at(deadline, signals.next()).await {
                 Ok(Some(Ok(message))) => {

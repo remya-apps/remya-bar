@@ -1,5 +1,8 @@
 #include <errno.h>
 #include <glib-unix.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <unistd.h>
 
 #include "bar_cli.h"
@@ -24,6 +27,11 @@ static void prepare_for_sleep(GDBusConnection*, const gchar*, const gchar*,
 
 int main(int argc, char** argv) {
   if (is_bar_cli(argc, argv)) return run_bar_cli(argc, argv);
+#ifdef __GLIBC__
+  mallopt(M_ARENA_MAX, 4);
+  mallopt(M_MMAP_THRESHOLD, 128 * 1024);
+  mallopt(M_TRIM_THRESHOLD, 128 * 1024);
+#endif
   g_autoptr(MyApplication) app = my_application_new(restart_bar, argv);
   g_autoptr(GError) error = nullptr;
   g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);

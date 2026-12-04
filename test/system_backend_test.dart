@@ -119,6 +119,13 @@ class _MediaApi implements SystemRustLibApi {
   }) => this.action?.future ?? Future.value();
 
   @override
+  Future<void> crateApiConfigureHardwareSampling({
+    required bool includeSensors,
+    required bool includeBatteries,
+    required bool fullBatteryRefresh,
+  }) async {}
+
+  @override
   Future<SystemSnapshot> crateApiHardwareSnapshot({
     required int refreshIntervalMs,
     required int timeRangeSeconds,

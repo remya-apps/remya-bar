@@ -36,6 +36,8 @@ class AiUsageBackend extends ChangeNotifier {
   bool _publishedVisible = false;
   bool refreshing = false;
   int tick = 0;
+  List<Map<String, Object?>>? _configuredProviders;
+  final visibility = ValueNotifier<bool>(false);
 
   bool get visible => aiPillProviders(data, DateTime.now()).isNotEmpty;
 
@@ -46,12 +48,14 @@ class AiUsageBackend extends ChangeNotifier {
       if (change.topic == aiRingSettingId) {
         unawaited(_readBar());
       } else if (change.topic == aiProvidersSettingId) {
+        _configuredProviders = null;
         _polling.invalidate();
         unawaited(_runScheduledPoll());
       }
     }, onError: (Object _) {});
     _availability = _settings.serviceAvailableChanges.listen((available) {
       if (!available) return;
+      _configuredProviders = null;
       unawaited(_readBar());
       _polling.invalidate();
       unawaited(_runScheduledPoll());
@@ -146,6 +150,7 @@ class AiUsageBackend extends ChangeNotifier {
       'pinned': [...?(_bar?['pinned'] as List?)?.whereType<String>()],
     };
     _publishedVisible = visible;
+    visibility.value = _publishedVisible;
     _syncTickTimer();
     if (wasVisible || _publishedVisible) notifyListeners();
   }
@@ -170,6 +175,7 @@ class AiUsageBackend extends ChangeNotifier {
     _tickTimer?.cancel();
     unawaited(_changes?.cancel());
     unawaited(_availability?.cancel());
+    visibility.dispose();
     if (_ownsSettings) unawaited(_settings.close());
     super.dispose();
   }
@@ -189,7 +195,15 @@ class AiUsageBackend extends ChangeNotifier {
     try {
       await SystemBackend.initialize();
       final port = await rust.codexbarServerPort(token: _token);
-      final (shell, _, configured, (usage, _), (cost, costCurrent)) = await (
+      if (force) _configuredProviders = null;
+      final cachedProviders = _configuredProviders;
+      final (
+        shell,
+        _,
+        fetchedConfigured,
+        (usage, _),
+        (cost, costCurrent),
+      ) = await (
         _get(
           client,
           port,
@@ -197,10 +211,14 @@ class AiUsageBackend extends ChangeNotifier {
           authenticate: true,
         ),
         _readingBar ?? Future<void>.value(),
-        _cli('providers'),
-        _endpoint(client, port, 'usage', refresh: true),
+        cachedProviders != null
+            ? Future<List<Map<String, Object?>>?>.value(cachedProviders)
+            : _cli('providers'),
+        _endpoint(client, port, 'usage', refresh: force),
         _endpoint(client, port, 'cost', refresh: force),
       ).wait;
+      final configured = fetchedConfigured ?? cachedProviders;
+      if (fetchedConfigured != null) _configuredProviders = fetchedConfigured;
       if (_disposed || usage == null || (configured == null && shell is! Map)) {
         return false;
       }
@@ -233,7 +251,7 @@ class AiUsageBackend extends ChangeNotifier {
       tick++;
       _publish();
       _notifyAlerts(aiLowPercent(_bar));
-      return costCurrent;
+      return true;
     } finally {
       client.close(force: true);
     }

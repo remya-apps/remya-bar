@@ -66,6 +66,16 @@ Future<void> trayMenuAction({
   entry: entry,
 );
 
+Future<void> configureHardwareSampling({
+  required bool includeSensors,
+  required bool includeBatteries,
+  required bool fullBatteryRefresh,
+}) => SystemRustLib.instance.api.crateApiConfigureHardwareSampling(
+  includeSensors: includeSensors,
+  includeBatteries: includeBatteries,
+  fullBatteryRefresh: fullBatteryRefresh,
+);
+
 /// All views share one sample and one set of CPU/network baselines.
 Future<SystemSnapshot> hardwareSnapshot({
   required int refreshIntervalMs,

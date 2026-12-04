@@ -144,16 +144,33 @@ TextStyle _valueStyle(BuildContext context) => Theme.of(context)
       letterSpacing: 0,
     );
 
+final _measureCache = <Object, double>{};
+
 double _measure(BuildContext context, {required bool network}) {
+  final style = _valueStyle(context);
+  final direction = Directionality.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final key = (
+    style.fontFamily,
+    style.fontFamilyFallback?.join(','),
+    style.fontSize,
+    direction,
+    scaler.scale(1),
+    network,
+  );
+  final cached = _measureCache[key];
+  if (cached != null) return cached;
   final painter = TextPainter(
     text: network
-        ? TextSpan(text: '444M', style: _valueStyle(context))
-        : PercentText.span(context, '100', style: _valueStyle(context)),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
+        ? TextSpan(text: '444M', style: style)
+        : PercentText.span(context, '100', style: style),
+    textDirection: direction,
+    textScaler: scaler,
   )..layout();
   final width = painter.width.ceilToDouble();
   painter.dispose();
+  if (_measureCache.length >= 16) _measureCache.clear();
+  _measureCache[key] = width;
   return width;
 }
 

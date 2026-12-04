@@ -17,11 +17,24 @@ pub(crate) struct Sampler {
     cpu: Option<(u64, u64)>,
     networks: HashMap<String, (u64, u64)>,
     sampled: Option<Instant>,
+    batteries_at: Option<Instant>,
+    batteries: Vec<BatterySnapshot>,
     traffic: crate::resources::DailyTraffic,
 }
 
+const BATTERY_IDLE_CACHE: Duration = Duration::from_secs(10);
+
 impl Sampler {
+    #[cfg(test)]
     pub(crate) fn sample(&mut self) -> Result<(Instant, SystemSnapshot), String> {
+        self.sample_with(true, true)
+    }
+
+    pub(crate) fn sample_with(
+        &mut self,
+        include_batteries: bool,
+        full_battery_refresh: bool,
+    ) -> Result<(Instant, SystemSnapshot), String> {
         let now = Instant::now();
         let cpu = parse_cpu(&fs::read_to_string("/proc/stat").map_err(|e| e.to_string())?);
         let cpu_percent = self.cpu.zip(cpu).and_then(|(old, new)| cpu_delta(old, new));
@@ -66,10 +79,25 @@ impl Sampler {
         );
         self.networks = current;
         self.sampled = Some(now);
+        let batteries = if !include_batteries {
+            self.batteries_at = None;
+            self.batteries.clear();
+            vec![]
+        } else {
+            if full_battery_refresh
+                || self
+                    .batteries_at
+                    .is_none_or(|time| time.elapsed() >= BATTERY_IDLE_CACHE)
+            {
+                self.batteries = crate::api::batteries();
+                self.batteries_at = Some(now);
+            }
+            self.batteries.clone()
+        };
         Ok((
             now,
             SystemSnapshot {
-                batteries: crate::api::batteries(),
+                batteries,
                 cpu_percent,
                 memory_used_bytes: memory
                     .get("MemTotal")

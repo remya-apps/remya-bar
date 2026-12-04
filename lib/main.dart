@@ -67,16 +67,17 @@ class _BarApplication extends StatefulWidget {
 }
 
 class _BarApplicationState extends State<_BarApplication> {
+  final _settings = SettingsClient();
   final _hyprland = HyprlandStore();
-  final _system = SystemBackend();
-  final _aiUsage = AiUsageBackend();
-  final _account = AccountProfileController();
-  final _notifications = NotificationBackend();
+  late final _system = SystemBackend(settings: _settings);
+  late final _aiUsage = AiUsageBackend(settings: _settings);
+  late final _account = AccountProfileController(client: _settings);
+  late final _notifications = NotificationBackend(settings: _settings);
   late final _notificationSettings = NotificationSettings(
+    client: _settings,
     onToastSideChanged: _notifications.setToastOnRight,
   );
   final _tray = TrayBackend();
-  final _osdSettings = SettingsClient();
   late final _debugSettings = _debugExecutable(
     'remya-settings',
     'remya_settings',
@@ -114,7 +115,6 @@ class _BarApplicationState extends State<_BarApplication> {
     CalendarIntegration.shared.dispose();
     TasksIntegration.shared.dispose();
     unawaited(_notificationSettings.close());
-    unawaited(_osdSettings.close());
     _notifications.dispose();
     _tray.dispose();
     _account.dispose();
@@ -124,6 +124,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _hyprland.dispose();
     widget.preferences.dispose();
     barFormats.dispose();
+    unawaited(_settings.close());
     super.dispose();
   }
 
@@ -160,7 +161,7 @@ class _BarOutputState extends State<_BarOutput> {
     'top.remya.bar/bar/${widget.viewId}/window',
   );
   late final _hyprland = HyprlandBackend(store: widget.app._hyprland);
-  late final _osd = OsdController(settings: widget.app._osdSettings)..start();
+  late final _osd = OsdController(settings: widget.app._settings)..start();
 
   @override
   void initState() {
@@ -198,6 +199,7 @@ class _BarOutputState extends State<_BarOutput> {
       onOpenSettingsPage: (page) =>
           openRemyaSettings(debugExecutable: app._debugSettings, page: page),
       tray: app._tray,
+      settings: app._settings,
       onOpenSettings: () =>
           openRemyaSettings(debugExecutable: app._debugSettings),
       onOpenPowerSettings: () =>

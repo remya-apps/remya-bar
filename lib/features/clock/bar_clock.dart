@@ -55,16 +55,38 @@ class BarClockSource {
   }
 }
 
-class BarClock extends StatefulWidget {
+class BarClock extends StatelessWidget {
   const BarClock({super.key, this.showSeconds = true});
 
   final bool showSeconds;
 
   @override
-  State<BarClock> createState() => _BarClockState();
+  Widget build(BuildContext context) => BarPill(
+    card: BarPillCard(
+      kind: 'datetime',
+      size: const Size(clockCardWideWidth, clockCardMaxHeight),
+      openOnTap: true,
+    ),
+    builder: (context, state) => _BarClockBody(
+      showSeconds: showSeconds,
+      foreground: state.pressed
+          ? state.foreground
+          : Theme.of(context).colorScheme.primary,
+    ),
+  );
 }
 
-class _BarClockState extends State<BarClock> {
+class _BarClockBody extends StatefulWidget {
+  const _BarClockBody({required this.showSeconds, required this.foreground});
+
+  final bool showSeconds;
+  final Color foreground;
+
+  @override
+  State<_BarClockBody> createState() => _BarClockBodyState();
+}
+
+class _BarClockBodyState extends State<_BarClockBody> {
   DateTime _now = DateTime.now();
   bool _visible = false;
 
@@ -82,7 +104,7 @@ class _BarClockState extends State<BarClock> {
   }
 
   @override
-  void didUpdateWidget(BarClock oldWidget) {
+  void didUpdateWidget(_BarClockBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_visible && oldWidget.showSeconds != widget.showSeconds) _subscribe();
   }
@@ -99,18 +121,9 @@ class _BarClockState extends State<BarClock> {
   }
 
   @override
-  Widget build(BuildContext context) => BarPill(
-    card: BarPillCard(
-      kind: 'datetime',
-      size: const Size(clockCardWideWidth, clockCardMaxHeight),
-      openOnTap: true,
-    ),
-    builder: (context, state) => ClockCapsule(
-      time: _now,
-      showSeconds: widget.showSeconds,
-      foreground: state.pressed
-          ? state.foreground
-          : Theme.of(context).colorScheme.primary,
-    ),
+  Widget build(BuildContext context) => ClockCapsule(
+    time: _now,
+    showSeconds: widget.showSeconds,
+    foreground: widget.foreground,
   );
 }

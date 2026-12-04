@@ -224,21 +224,42 @@ class BarPills {
             showAppName: layout.windowAppName,
           ),
         ),
-      'resources' when BarResources.hasData(pillSnapshot, metrics: metrics) =>
-        SizedBox(
-          width: BarResources.widthFor(
-            context,
-            compact: compact,
-            snapshot: pillSnapshot,
+      'resources'
+          when BarResources.hasData(
+            system?.resourcePill.value ?? pillSnapshot,
             metrics: metrics,
-          ),
-          child: BarResources(
-            snapshot: pillSnapshot,
-            cardSnapshot: system?.hardware,
-            compact: compact,
-            metrics: metrics,
-          ),
-        ),
+          ) =>
+        system == null
+            ? SizedBox(
+                width: BarResources.widthFor(
+                  context,
+                  compact: compact,
+                  snapshot: pillSnapshot,
+                  metrics: metrics,
+                ),
+                child: BarResources(
+                  snapshot: pillSnapshot,
+                  compact: compact,
+                  metrics: metrics,
+                ),
+              )
+            : ValueListenableBuilder<SystemSnapshot?>(
+                valueListenable: system!.resourcePill,
+                builder: (context, sample, _) => SizedBox(
+                  width: BarResources.widthFor(
+                    context,
+                    compact: compact,
+                    snapshot: sample,
+                    metrics: metrics,
+                  ),
+                  child: BarResources(
+                    snapshot: sample,
+                    cardSnapshot: system!.hardware,
+                    compact: compact,
+                    metrics: metrics,
+                  ),
+                ),
+              ),
       'media' when system?.players.isNotEmpty == true => ConstrainedBox(
         constraints: const .new(maxWidth: BarMedia.width),
         // The title needs room; drop the pill rather than squeeze it.
@@ -260,7 +281,10 @@ class BarPills {
               hyprland!.workspaceSlots.isNotEmpty =>
         BarWorkspaces(backend: hyprland),
       'clock' => clock,
-      timeKind when time?.active == true => BarTime(backend: time!),
+      timeKind when time?.active == true => ListenableBuilder(
+        listenable: time!,
+        builder: (context, _) => BarTime(backend: time!),
+      ),
       'weather' when weather != null => BarWeather(weather: weather!),
       'notifications' when notifications != null => BarNotifications(
         backend: notifications!,
@@ -274,14 +298,16 @@ class BarPills {
               constraints.maxWidth < 44 ? const SizedBox.shrink() : tray!,
         ),
       ),
-      aiUsageKind when aiUsage?.visible == true => BarAiQuota(
-        backend: aiUsage!,
+      aiUsageKind when aiUsage?.visible == true => ListenableBuilder(
+        listenable: aiUsage!,
+        builder: (context, _) => BarAiQuota(backend: aiUsage!),
       ),
       'battery' when system?.battery?.percent?.isFinite == true =>
-        ValueListenableBuilder(
-          valueListenable: system!.hardware,
+        ValueListenableBuilder<BatterySnapshot?>(
+          valueListenable: system!.batteryPill,
           builder: (context, sample, _) => BarBattery(
-            battery: sample?.batteries.firstOrNull,
+            battery: sample,
+            cardSnapshot: system!.hardware,
             isPowerSaver: system!.isPowerSaver,
             power: system!.batteryPower,
           ),

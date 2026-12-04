@@ -68,7 +68,8 @@ void main() {
       expect(profile.data['avatar_path'], isNull);
       profile.dispose();
       await Future<void>.delayed(Duration.zero);
-      expect(client.closed, isTrue);
+      expect(client.closed, isFalse);
+      await client.close();
     },
   );
 
@@ -85,5 +86,6 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(profile.data['avatar_revision'], '2');
     profile.dispose();
+    await client.close();
   });
 }

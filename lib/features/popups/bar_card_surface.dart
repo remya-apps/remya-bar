@@ -271,19 +271,28 @@ class BarCardSurface extends StatelessWidget {
         : insets;
   }
 
+  static final _colorCache = <Object, ColorScheme>{};
+
   static ColorScheme colors(
     ThemeData theme,
     Color? seed,
     DynamicSchemeVariant variant, {
     double contrastLevel = 0,
-  }) => seed == null
-      ? theme.colorScheme
-      : ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: theme.brightness,
-          dynamicSchemeVariant: variant,
-          contrastLevel: contrastLevel,
-        );
+  }) {
+    if (seed == null) return theme.colorScheme;
+    final key = (seed.toARGB32(), theme.brightness, variant, contrastLevel);
+    final cached = _colorCache[key];
+    if (cached != null) return cached;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: theme.brightness,
+      dynamicSchemeVariant: variant,
+      contrastLevel: contrastLevel,
+    );
+    if (_colorCache.length >= 32) _colorCache.clear();
+    _colorCache[key] = scheme;
+    return scheme;
+  }
 
   @override
   Widget build(BuildContext context) {

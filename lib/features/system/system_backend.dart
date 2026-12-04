@@ -11,6 +11,7 @@ import '../../widgets/status_icons.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../src/rust/system_bridge/frb_generated.dart';
 import '../media/remote_media_artwork.dart';
+import '../resources/bar_resources.dart';
 
 export '../../src/rust/system_bridge/api.dart';
 
@@ -71,26 +72,53 @@ class SystemBackend extends ChangeNotifier {
   api.BatterySnapshot? get battery => resourceSnapshot?.batteries.firstOrNull;
   final _hardware = ValueNotifier<api.SystemSnapshot?>(null);
   final _resourcePill = ValueNotifier<api.SystemSnapshot?>(null);
+  final _batteryPill = ValueNotifier<api.BatterySnapshot?>(null);
   Timer? _resourcePillTimer;
+  bool _includeSensors = false;
 
   ValueListenable<api.SystemSnapshot?> get resourcePill => _resourcePill;
+  ValueListenable<api.BatterySnapshot?> get batteryPill => _batteryPill;
 
   ValueListenable<api.SystemSnapshot?> get hardware => _hardware;
   api.SystemSnapshot? get resourceSnapshot => _hardware.value;
   set resourceSnapshot(api.SystemSnapshot? value) {
-    final hadBattery = battery?.percent?.isFinite == true;
+    final prevBattery = _batteryPill.value;
+    final nextBattery = value?.batteries.firstOrNull;
+    final hadBattery = prevBattery?.percent?.isFinite == true;
+    final hasBattery = nextBattery?.percent?.isFinite == true;
     _hardware.value = value;
     if (_resourcePillTimer == null) _publishResourcePill();
-    if (hadBattery != (battery?.percent?.isFinite == true)) notifyListeners();
+    if (_batteryPillChanged(prevBattery, nextBattery)) {
+      _batteryPill.value = nextBattery;
+    }
+    if (hadBattery != hasBattery) notifyListeners();
+  }
+
+  static bool _batteryPillChanged(
+    api.BatterySnapshot? a,
+    api.BatterySnapshot? b,
+  ) {
+    final aPercent = a?.percent?.isFinite == true ? a!.percent!.round() : null;
+    final bPercent = b?.percent?.isFinite == true ? b!.percent!.round() : null;
+    return aPercent != bPercent || a?.state != b?.state;
   }
 
   void _publishResourcePill() {
     if (_resourcePill.value == _hardware.value) return;
+    final hadResources = BarResources.hasData(
+      _resourcePill.value,
+      metrics: layout.resources,
+    );
     _resourcePillTimer = Timer(const Duration(seconds: 3), () {
       _resourcePillTimer = null;
       _publishResourcePill();
     });
     _resourcePill.value = _hardware.value;
+    final hasResources = BarResources.hasData(
+      _resourcePill.value,
+      metrics: layout.resources,
+    );
+    if (hadResources != hasResources) notifyListeners();
   }
 
   static Future<void>? _initializing;
@@ -184,8 +212,29 @@ class SystemBackend extends ChangeNotifier {
     _syncHardwareTimer();
   }
 
+  bool _syncHardwareSampling() {
+    final includeSensors =
+        _hardwareHolders.isNotEmpty ||
+        (_hasResources && layout.resources.contains('gpu'));
+    final includeBatteries = _hasBattery || _hardwareHolders.isNotEmpty;
+    final fullBatteryRefresh = _hardwareHolders.isNotEmpty;
+    final sensorsTurnedOn = includeSensors && !_includeSensors;
+    _includeSensors = includeSensors;
+    if (SystemRustLib.instance.initialized) {
+      unawaited(
+        api.configureHardwareSampling(
+          includeSensors: includeSensors,
+          includeBatteries: includeBatteries,
+          fullBatteryRefresh: fullBatteryRefresh,
+        ),
+      );
+    }
+    return sensorsTurnedOn;
+  }
+
   void _syncHardwareTimer() {
     if (_disposed || !_started) return;
+    final sensorsTurnedOn = _syncHardwareSampling();
     final desired = _desiredHardwareInterval;
     if (desired == null) {
       _timer?.cancel();
@@ -193,12 +242,15 @@ class SystemBackend extends ChangeNotifier {
       _timerInterval = null;
       return;
     }
-    if (_timer != null && _timerInterval == desired) return;
+    if (_timer != null && _timerInterval == desired) {
+      if (sensorsTurnedOn) unawaited(_refresh());
+      return;
+    }
     final refreshNow = _timer == null || desired < _timerInterval!;
     _timer?.cancel();
     _timerInterval = desired;
     _timer = Timer.periodic(desired, (_) => unawaited(_refresh()));
-    if (refreshNow) unawaited(_refresh());
+    if (refreshNow || sensorsTurnedOn) unawaited(_refresh());
   }
 
   Future<void> _refresh() async {
@@ -644,6 +696,7 @@ class SystemBackend extends ChangeNotifier {
     if (_ownsSettings) unawaited(_settings.close());
     _hardware.dispose();
     _resourcePill.dispose();
+    _batteryPill.dispose();
     super.dispose();
   }
 }

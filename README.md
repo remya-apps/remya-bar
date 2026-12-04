@@ -7,7 +7,7 @@
 <h3 align="center">A feature-rich status bar for Arch Linux Hyprland</h3>
 
 <p align="center">
- <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
   <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
@@ -25,7 +25,7 @@
 
 A modern, fluid desktop status bar for **Linux Hyprland**, built with **Flutter** and **Material Design 3 Expressive**, powered by a high-performance **Rust** engine. Visually inspired by [illogical-impulse's Bar](https://github.com/end-4/dots-hyprland/tree/main/dots/.config/quickshell/ii/modules/ii/bar), it provides a rich set of status widgets.
 
-<!-- Insert showcase hero video here (using Github assets, local video will not show in Github README). -->
+<!-- Insert showcase hero video here (using GitHub assets, local video will not show in GitHub README). -->
 
 > [!WARNING]
 > This software is currently in **Beta** and may contain bugs or instability. Features, behavior, CLI options, and configuration interfaces are still being refined and are subject to change.
@@ -52,7 +52,7 @@ Add the release flake to your NixOS flake inputs.
 inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.3.0/remya-bar-0.3.0-nix-x86_64.tar.gz";
 ```
 
-Add `inputs.remya-bar.nixosModules.default` to your system’s `modules` list and rebuild.
+Add `inputs.remya-bar.nixosModules.default` to your system's `modules` list and rebuild.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 

@@ -22,6 +22,9 @@ import '../workspaces/workspace_overview.dart';
 import 'bar_detail_card.dart';
 import 'bar_popup.dart';
 import 'popup_measure.dart';
+import '../shelf/bar_shelf.dart';
+import '../shelf/shelf_backend.dart';
+import '../shelf/shelf_panel.dart';
 import '../sidebar/right_sidebar.dart';
 
 class BarPopupApp extends StatefulWidget {
@@ -167,6 +170,7 @@ class _BarPopupAppState extends State<BarPopupApp>
             'notifications',
             timeKind,
             timePinnedKind,
+            shelfKind,
             aiUsageKind,
             notificationToastsKind,
             osdKind,
@@ -285,6 +289,7 @@ class _BarPopupAppState extends State<BarPopupApp>
               onExit: (_) {
                 if (_kind != 'sidebar' &&
                     _kind != 'notifications' &&
+                    _kind != shelfKind &&
                     _kind != keyboardKind) {
                   _navigator.currentState?.popUntil((route) => route.isFirst);
                 }
@@ -348,7 +353,7 @@ class _BarPopupAppState extends State<BarPopupApp>
           : _kind == 'datetime'
           ? _content(details, textScale)
           : _ScrollUnlessCard(
-              card: _card,
+              card: _card || _kind == shelfKind,
               child: PopupMeasure(
                 generation: _contentGeneration,
                 onHeight: (height) => _send(
@@ -359,6 +364,7 @@ class _BarPopupAppState extends State<BarPopupApp>
                 child:
                     _kind == 'tooltip' ||
                         _card ||
+                        _kind == shelfKind ||
                         _kind == notificationToastsKind
                     ? _content(details, textScale)
                     : TweenAnimationBuilder<double>(
@@ -430,6 +436,13 @@ class _BarPopupAppState extends State<BarPopupApp>
                 }),
               ),
             ),
+          ),
+          shelfKind => ShelfPanel(
+            key: ValueKey(_opening),
+            backend: ShelfBackend.instance,
+            dragging: details['dragging'] == true,
+            onAction: (action) =>
+                widget.channel.invokeMethod<Object?>('action', action),
           ),
           'tray-menu' => TrayMenuPopup(
             key: ValueKey(_data['token']),

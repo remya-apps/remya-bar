@@ -169,6 +169,10 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
   </tr>
 </table>
 
+The **Shelf** holds files, text, and new downloads. Drag items to the bar, paste
+with Ctrl+V in the Shelf panel, or use `remya_bar shelf add`. Run
+`remya_bar shelf --help` for the available commands.
+
 ### Hover Cards
 
 Each pill opens a detail card that grows out of it.
@@ -317,6 +321,7 @@ A dedicated settings window covers the layout, weather, notifications, and AI qu
 |:----------------------------------------------------------------- |:------------------------------------------------------------------- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell surfaces, input handling, and `wayland-scanner` |
 | `sqlite`                                                          | Persistent notification history                                     |
+| `wl-clipboard` *(optional)*                                       | Copying from and pasting into the Shelf                             |
 | `inter-font`, `noto-fonts-cjk` *(optional)*                       | System typography and CJK fallback                                  |
 | `networkmanager`, `bluez`                                         | Network and Bluetooth Quick Settings toggles                        |
 | `nvidia-utils` *(optional)*                                       | Provides `libnvidia-ml.so.1` for NVIDIA GPU metrics                 |

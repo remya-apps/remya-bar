@@ -73,7 +73,7 @@ class SystemRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -663165042;
+  int get rustContentHash => -2015075229;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -151,6 +151,38 @@ abstract class SystemRustLibApi extends BaseApi {
 
   Future<ResourceDetails> crateApiResourceDetailsDefault();
 
+  Future<int> crateApiShelfAddFiles({required List<String> paths});
+
+  Future<void> crateApiShelfAddText({required String text});
+
+  Future<void> crateApiShelfAutoStage({required bool enabled});
+
+  Future<void> crateApiShelfClosed();
+
+  Future<void> crateApiShelfCopy({required List<int> ids});
+
+  Future<void> crateApiShelfKeep({required int id, required bool keep});
+
+  Future<void> crateApiShelfOpen({required int id});
+
+  Future<int> crateApiShelfPaste();
+
+  Future<void> crateApiShelfRemove({required List<int> ids});
+
+  Future<void> crateApiShelfSeen();
+
+  Future<ShelfSnapshot> crateApiShelfSnapshotDefault();
+
+  Future<String> crateApiShelfText({required List<int> ids});
+
+  Future<String> crateApiShelfTextPreview({required int id});
+
+  Future<ShelfThumbnail> crateApiShelfThumbnail({required int id});
+
+  Future<void> crateApiShelfUndo();
+
+  Future<void> crateApiShelfUsed({required List<int> ids});
+
   Future<void> crateApiSidebarSessionAction({required String action});
 
   Future<double?> crateApiSidebarUptime();
@@ -162,6 +194,8 @@ abstract class SystemRustLibApi extends BaseApi {
   Stream<List<MediaPlayerSnapshot>> crateApiSubscribeMedia();
 
   Stream<NotificationCenter> crateApiSubscribeNotifications();
+
+  Stream<ShelfSnapshot> crateApiSubscribeShelf();
 
   Stream<TimeSnapshot> crateApiSubscribeTime();
 
@@ -813,6 +847,450 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       const TaskConstMeta(debugName: "resource_details_default", argNames: []);
 
   @override
+  Future<int> crateApiShelfAddFiles({required List<String> paths}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_String(paths, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfAddFilesConstMeta,
+        argValues: [paths],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfAddFilesConstMeta =>
+      const TaskConstMeta(debugName: "shelf_add_files", argNames: ["paths"]);
+
+  @override
+  Future<void> crateApiShelfAddText({required String text}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(text, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfAddTextConstMeta,
+        argValues: [text],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfAddTextConstMeta =>
+      const TaskConstMeta(debugName: "shelf_add_text", argNames: ["text"]);
+
+  @override
+  Future<void> crateApiShelfAutoStage({required bool enabled}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(enabled, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiShelfAutoStageConstMeta,
+        argValues: [enabled],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfAutoStageConstMeta =>
+      const TaskConstMeta(debugName: "shelf_auto_stage", argNames: ["enabled"]);
+
+  @override
+  Future<void> crateApiShelfClosed() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiShelfClosedConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfClosedConstMeta =>
+      const TaskConstMeta(debugName: "shelf_closed", argNames: []);
+
+  @override
+  Future<void> crateApiShelfCopy({required List<int> ids}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_32_loose(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfCopyConstMeta,
+        argValues: [ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfCopyConstMeta =>
+      const TaskConstMeta(debugName: "shelf_copy", argNames: ["ids"]);
+
+  @override
+  Future<void> crateApiShelfKeep({required int id, required bool keep}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(id, serializer);
+          sse_encode_bool(keep, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfKeepConstMeta,
+        argValues: [id, keep],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfKeepConstMeta =>
+      const TaskConstMeta(debugName: "shelf_keep", argNames: ["id", "keep"]);
+
+  @override
+  Future<void> crateApiShelfOpen({required int id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfOpenConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfOpenConstMeta =>
+      const TaskConstMeta(debugName: "shelf_open", argNames: ["id"]);
+
+  @override
+  Future<int> crateApiShelfPaste() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfPasteConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfPasteConstMeta =>
+      const TaskConstMeta(debugName: "shelf_paste", argNames: []);
+
+  @override
+  Future<void> crateApiShelfRemove({required List<int> ids}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_32_loose(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfRemoveConstMeta,
+        argValues: [ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfRemoveConstMeta =>
+      const TaskConstMeta(debugName: "shelf_remove", argNames: ["ids"]);
+
+  @override
+  Future<void> crateApiShelfSeen() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiShelfSeenConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfSeenConstMeta =>
+      const TaskConstMeta(debugName: "shelf_seen", argNames: []);
+
+  @override
+  Future<ShelfSnapshot> crateApiShelfSnapshotDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_shelf_snapshot,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiShelfSnapshotDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfSnapshotDefaultConstMeta =>
+      const TaskConstMeta(debugName: "shelf_snapshot_default", argNames: []);
+
+  @override
+  Future<String> crateApiShelfText({required List<int> ids}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_32_loose(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfTextConstMeta,
+        argValues: [ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfTextConstMeta =>
+      const TaskConstMeta(debugName: "shelf_text", argNames: ["ids"]);
+
+  @override
+  Future<String> crateApiShelfTextPreview({required int id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfTextPreviewConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfTextPreviewConstMeta =>
+      const TaskConstMeta(debugName: "shelf_text_preview", argNames: ["id"]);
+
+  @override
+  Future<ShelfThumbnail> crateApiShelfThumbnail({required int id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_shelf_thumbnail,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfThumbnailConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfThumbnailConstMeta =>
+      const TaskConstMeta(debugName: "shelf_thumbnail", argNames: ["id"]);
+
+  @override
+  Future<void> crateApiShelfUndo() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiShelfUndoConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfUndoConstMeta =>
+      const TaskConstMeta(debugName: "shelf_undo", argNames: []);
+
+  @override
+  Future<void> crateApiShelfUsed({required List<int> ids}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_32_loose(ids, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiShelfUsedConstMeta,
+        argValues: [ids],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiShelfUsedConstMeta =>
+      const TaskConstMeta(debugName: "shelf_used", argNames: ["ids"]);
+
+  @override
   Future<void> crateApiSidebarSessionAction({required String action}) {
     return handler.executeNormal(
       NormalTask(
@@ -822,7 +1300,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 35,
             port: port_,
           );
         },
@@ -852,7 +1330,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 36,
             port: port_,
           );
         },
@@ -880,7 +1358,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 37,
             port: port_,
           );
         },
@@ -907,7 +1385,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 38,
             port: port_,
           );
         },
@@ -940,7 +1418,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 23,
+              funcId: 39,
               port: port_,
             );
           },
@@ -972,7 +1450,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 24,
+              funcId: 40,
               port: port_,
             );
           },
@@ -996,6 +1474,38 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       );
 
   @override
+  Stream<ShelfSnapshot> crateApiSubscribeShelf() {
+    final sink = RustStreamSink<ShelfSnapshot>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_StreamSink_shelf_snapshot_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 41,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiSubscribeShelfConstMeta,
+          argValues: [sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiSubscribeShelfConstMeta =>
+      const TaskConstMeta(debugName: "subscribe_shelf", argNames: ["sink"]);
+
+  @override
   Stream<TimeSnapshot> crateApiSubscribeTime() {
     final sink = RustStreamSink<TimeSnapshot>();
     unawaited(
@@ -1007,7 +1517,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 25,
+              funcId: 42,
               port: port_,
             );
           },
@@ -1039,7 +1549,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 26,
+              funcId: 43,
               port: port_,
             );
           },
@@ -1070,7 +1580,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1099,7 +1609,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1127,7 +1637,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1155,7 +1665,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1182,7 +1692,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1209,7 +1719,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1243,7 +1753,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1272,7 +1782,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1304,7 +1814,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 52,
             port: port_,
           );
         },
@@ -1338,7 +1848,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 53,
             port: port_,
           );
         },
@@ -1372,7 +1882,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1408,7 +1918,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1444,7 +1954,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 56,
             port: port_,
           );
         },
@@ -1488,6 +1998,14 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   @protected
   RustStreamSink<NotificationCenter>
   dco_decode_StreamSink_notification_center_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<ShelfSnapshot> dco_decode_StreamSink_shelf_snapshot_Sse(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -1656,6 +2174,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
   List<BatterySnapshot> dco_decode_list_battery_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_battery_snapshot).toList();
@@ -1726,6 +2250,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
+  }
+
+  @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint32List;
@@ -1735,6 +2265,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<ShelfItem> dco_decode_list_shelf_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_shelf_item).toList();
   }
 
   @protected
@@ -2017,6 +2553,54 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  ShelfItem dco_decode_shelf_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return ShelfItem(
+      id: dco_decode_u_32(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      title: dco_decode_String(arr[2]),
+      path: dco_decode_String(arr[3]),
+      size: dco_decode_i_64(arr[4]),
+      lines: dco_decode_i_32(arr[5]),
+      addedMs: dco_decode_i_64(arr[6]),
+      autoStaged: dco_decode_bool(arr[7]),
+      kept: dco_decode_bool(arr[8]),
+      isNew: dco_decode_bool(arr[9]),
+      used: dco_decode_bool(arr[10]),
+    );
+  }
+
+  @protected
+  ShelfSnapshot dco_decode_shelf_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ShelfSnapshot(
+      items: dco_decode_list_shelf_item(arr[0]),
+      canUndo: dco_decode_bool(arr[1]),
+      showRequests: dco_decode_u_32(arr[2]),
+      error: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  ShelfThumbnail dco_decode_shelf_thumbnail(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ShelfThumbnail(
+      width: dco_decode_u_32(arr[0]),
+      height: dco_decode_u_32(arr[1]),
+      png: dco_decode_list_prim_u_8_strict(arr[2]),
+    );
+  }
+
+  @protected
   StopwatchState dco_decode_stopwatch_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2278,6 +2862,14 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  RustStreamSink<ShelfSnapshot> sse_decode_StreamSink_shelf_snapshot_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<TimeSnapshot> sse_decode_StreamSink_time_snapshot_Sse(
     SseDeserializer deserializer,
   ) {
@@ -2464,6 +3056,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<BatterySnapshot> sse_decode_list_battery_snapshot(
     SseDeserializer deserializer,
   ) {
@@ -2595,6 +3199,13 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
+  }
+
+  @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -2606,6 +3217,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<ShelfItem> sse_decode_list_shelf_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ShelfItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_shelf_item(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -3071,6 +3694,59 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  ShelfItem sse_decode_shelf_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_u_32(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_size = sse_decode_i_64(deserializer);
+    var var_lines = sse_decode_i_32(deserializer);
+    var var_addedMs = sse_decode_i_64(deserializer);
+    var var_autoStaged = sse_decode_bool(deserializer);
+    var var_kept = sse_decode_bool(deserializer);
+    var var_isNew = sse_decode_bool(deserializer);
+    var var_used = sse_decode_bool(deserializer);
+    return ShelfItem(
+      id: var_id,
+      kind: var_kind,
+      title: var_title,
+      path: var_path,
+      size: var_size,
+      lines: var_lines,
+      addedMs: var_addedMs,
+      autoStaged: var_autoStaged,
+      kept: var_kept,
+      isNew: var_isNew,
+      used: var_used,
+    );
+  }
+
+  @protected
+  ShelfSnapshot sse_decode_shelf_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_items = sse_decode_list_shelf_item(deserializer);
+    var var_canUndo = sse_decode_bool(deserializer);
+    var var_showRequests = sse_decode_u_32(deserializer);
+    var var_error = sse_decode_String(deserializer);
+    return ShelfSnapshot(
+      items: var_items,
+      canUndo: var_canUndo,
+      showRequests: var_showRequests,
+      error: var_error,
+    );
+  }
+
+  @protected
+  ShelfThumbnail sse_decode_shelf_thumbnail(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_u_32(deserializer);
+    var var_height = sse_decode_u_32(deserializer);
+    var var_png = sse_decode_list_prim_u_8_strict(deserializer);
+    return ShelfThumbnail(width: var_width, height: var_height, png: var_png);
+  }
+
+  @protected
   StopwatchState sse_decode_stopwatch_state(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_accumulatedMs = sse_decode_i_64(deserializer);
@@ -3420,6 +4096,23 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_StreamSink_shelf_snapshot_Sse(
+    RustStreamSink<ShelfSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_shelf_snapshot,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_time_snapshot_Sse(
     RustStreamSink<TimeSnapshot> self,
     SseSerializer serializer,
@@ -3599,6 +4292,15 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_battery_snapshot(
     List<BatterySnapshot> self,
     SseSerializer serializer,
@@ -3717,6 +4419,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_prim_u_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(
+      self is Uint32List ? self : Uint32List.fromList(self),
+    );
+  }
+
+  @protected
   void sse_encode_list_prim_u_32_strict(
     Uint32List self,
     SseSerializer serializer,
@@ -3734,6 +4448,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_shelf_item(
+    List<ShelfItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_shelf_item(item, serializer);
+    }
   }
 
   @protected
@@ -4098,6 +4824,42 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     sse_encode_list_opt_box_autoadd_f_64(self.gpuHistory, serializer);
     sse_encode_list_opt_box_autoadd_f_64(self.downloadHistory, serializer);
     sse_encode_list_opt_box_autoadd_f_64(self.uploadHistory, serializer);
+  }
+
+  @protected
+  void sse_encode_shelf_item(ShelfItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.id, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_i_64(self.size, serializer);
+    sse_encode_i_32(self.lines, serializer);
+    sse_encode_i_64(self.addedMs, serializer);
+    sse_encode_bool(self.autoStaged, serializer);
+    sse_encode_bool(self.kept, serializer);
+    sse_encode_bool(self.isNew, serializer);
+    sse_encode_bool(self.used, serializer);
+  }
+
+  @protected
+  void sse_encode_shelf_snapshot(ShelfSnapshot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_shelf_item(self.items, serializer);
+    sse_encode_bool(self.canUndo, serializer);
+    sse_encode_u_32(self.showRequests, serializer);
+    sse_encode_String(self.error, serializer);
+  }
+
+  @protected
+  void sse_encode_shelf_thumbnail(
+    ShelfThumbnail self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.width, serializer);
+    sse_encode_u_32(self.height, serializer);
+    sse_encode_list_prim_u_8_strict(self.png, serializer);
   }
 
   @protected

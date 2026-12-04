@@ -15,6 +15,8 @@ import 'features/weather/weather_controller.dart';
 import 'features/account/account_profile_controller.dart';
 import 'features/ai_usage/ai_usage_backend.dart';
 import 'features/ai_usage/ai_usage_data.dart';
+import 'features/shelf/bar_shelf.dart';
+import 'features/shelf/shelf_backend.dart';
 import 'features/sidebar/right_sidebar.dart';
 import 'features/sidebar/sidebar_backend.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
@@ -39,6 +41,7 @@ import 'features/workspaces/bar_workspaces.dart';
 
 part 'app_popup_actions.dart';
 part 'app_time.dart';
+part 'app_shelf.dart';
 
 Future<void> _openPowerSettings() => openRemyaSettings(page: 'power');
 Future<void> _defaultLaunchScreenCapture(List<String> arguments) =>
@@ -56,6 +59,7 @@ class RemyaBarApp extends StatefulWidget {
     this.account,
     this.aiUsage,
     this.time,
+    this.shelf,
     this.notifications,
     this.osd,
     this.onOpenSettingsPage,
@@ -76,6 +80,7 @@ class RemyaBarApp extends StatefulWidget {
   final AccountProfileController? account;
   final AiUsageBackend? aiUsage;
   final TimeBackend? time;
+  final ShelfBackend? shelf;
   final NotificationBackend? notifications;
   final OsdController? osd;
   final Future<void> Function(String page)? onOpenSettingsPage;
@@ -430,6 +435,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   void _updatePopupThemes() {
     _updateSidebar();
     _updateNotifications();
+    _updateShelf();
     if (_showingOsd) unawaited(_syncOsd());
     if (_pinnedOwner == this) unawaited(_sendPinned(_popup.update));
     unawaited(
@@ -488,6 +494,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     });
     widget.time?.showRequests.addListener(_showTime);
     widget.time?.addListener(_syncPinned);
+    widget.shelf?.showRequests.addListener(_showShelf);
     _popup.channel.setMethodCallHandler(_popupAction);
     if (widget.hyprland != null) unawaited(_loadOutput());
   }
@@ -508,6 +515,17 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
         detail: detail,
       );
     }
+  }
+
+  final _shelfPill = GlobalKey<BarShelfState>();
+  final _shelfDrags = <String>{};
+  bool _shelfOpen = false;
+  // Opened by a drag, so it closes by itself once the drag is over.
+  bool _shelfTransient = false;
+  Timer? _shelfTimer;
+
+  void _rebuildShelf() {
+    if (mounted) setState(() {});
   }
 
   bool _showingToasts = false;
@@ -698,6 +716,8 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     widget.time?.showRequests.removeListener(_showTime);
     widget.time?.removeListener(_syncPinned);
     if (_pinnedOwner == this) _pinnedOwner = null;
+    _shelfTimer?.cancel();
+    widget.shelf?.showRequests.removeListener(_showShelf);
     widget.account?.removeListener(_updateSidebar);
     widget.preferences.removeListener(_updatePopupThemes);
     _window?.setMethodCallHandler(null);
@@ -732,6 +752,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
               widget.notifications,
               widget.aiUsage?.visibility,
               widget.time?.activity,
+              widget.shelf,
             ]),
             builder: (context, _) => BarPopupScope(
               theme: widget.preferences.theme,
@@ -745,6 +766,11 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                 notifications: widget.notifications,
                 aiUsage: widget.aiUsage,
                 time: widget.time,
+                shelf: widget.shelf,
+                shelfKey: _shelfPill,
+                shelfOpen: _shelfOpen,
+                shelfDragging: _shelfDrags.isNotEmpty,
+                onToggleShelf: (_, _) => unawaited(_toggleShelf()),
                 pillSnapshot: widget.system?.resourcePill.value,
                 sidebarOpen: _sidebarOpen,
                 notificationsOpen: _notificationsOpen,

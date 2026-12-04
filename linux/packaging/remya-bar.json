@@ -176,6 +176,7 @@
           ],
           [
             "time",
+            "shelf",
             "tray"
           ],
           [
@@ -215,6 +216,7 @@
                   "workspaces",
                   "clock",
                   "time",
+                  "shelf",
                   "tray",
                   "ai-usage",
                   "weather",
@@ -224,7 +226,7 @@
               },
               "uniqueItems": true,
               "minItems": 1,
-              "maxItems": 12
+              "maxItems": 13
             },
             "contains": {
               "contains": {
@@ -564,6 +566,13 @@
         "additionalProperties": false
       }
     },
+    "shelf-downloads": {
+      "title": "Stage new downloads",
+      "page": "layout",
+      "keywords": ["shelf", "downloads", "staging"],
+      "default": true,
+      "schema": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "boolean"}
+    },
     "keyboard-preview": {
       "title": "Keyboard preview",
       "page": "layout",
@@ -613,7 +622,8 @@
         "airplane",
         "power-saver",
         "clipboard",
-        "mic-mute"
+        "mic-mute",
+        "shelf"
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -637,11 +647,12 @@
             "keyboard",
             "time",
             "clipboard",
-            "mic-mute"
+            "mic-mute",
+            "shelf"
           ]
         },
         "uniqueItems": true,
-        "maxItems": 18
+        "maxItems": 19
       }
     },
     "osd": {

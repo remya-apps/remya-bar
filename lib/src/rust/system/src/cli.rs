@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Duration;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
@@ -10,10 +11,10 @@ pub(crate) struct CliReply {
 }
 
 impl CliReply {
-    pub(crate) fn ok(text: impl Into<String>) -> Self {
+    pub(crate) fn ok(stdout: impl Into<Vec<u8>>) -> Self {
         Self {
             code: 0,
-            stdout: text.into().into_bytes(),
+            stdout: stdout.into(),
             stderr: vec![],
         }
     }
@@ -76,7 +77,12 @@ impl Cli {
     }
 }
 
-async fn dispatch(args: Vec<String>, _cwd: String, _stdin: Vec<u8>) -> CliReply {
+async fn dispatch(args: Vec<String>, cwd: String, stdin: Vec<u8>) -> CliReply {
+    if let [command, args @ ..] = args.as_slice()
+        && command == "shelf"
+    {
+        return crate::shelf::cli(args, Path::new(&cwd), &stdin).await;
+    }
     match args.first().map(String::as_str) {
         Some("timer" | "stopwatch") => crate::time::cli(&args).await,
         _ => CliReply::fail(2, "Unknown command\n"),

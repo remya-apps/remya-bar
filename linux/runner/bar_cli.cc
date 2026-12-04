@@ -1,5 +1,6 @@
 #include "bar_cli.h"
 
+#include <dlfcn.h>
 #include <gio/gio.h>
 #include <unistd.h>
 
@@ -52,7 +53,8 @@ bool connection_lost(const GError* error) {
 
 bool is_bar_cli(int argc, char** argv) {
   return argc > 1 && (g_strcmp0(argv[1], "timer") == 0 ||
-                      g_strcmp0(argv[1], "stopwatch") == 0);
+                      g_strcmp0(argv[1], "stopwatch") == 0 ||
+                      g_strcmp0(argv[1], "shelf") == 0);
 }
 
 int run_bar_cli(int argc, char** argv) {
@@ -108,4 +110,15 @@ int run_bar_cli(int argc, char** argv) {
   write_bytes(reply, 1, stdout);
   write_bytes(reply, 2, stderr);
   return code;
+}
+
+int run_image_preview() {
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  if (executable == nullptr) return 1;
+  g_autofree gchar* directory = g_path_get_dirname(executable);
+  g_autofree gchar* path = g_build_filename(directory, "lib", "libremya_bar_system.so", nullptr);
+  void* library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+  if (library == nullptr) return 1;
+  auto* worker = reinterpret_cast<int (*)()>(dlsym(library, "remya_bar_preview_image"));
+  return worker == nullptr ? 1 : worker();
 }

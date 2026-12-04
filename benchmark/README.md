@@ -77,6 +77,16 @@ closure reasons and the retained history after 60 seconds. It samples resource
 use and observes toast surfaces at checkpoints. It uses temporary history and
 sends no notifications to the installed session bus.
 
+## Quick idle residency probe (`idle_residency.py`)
+
+For a fast live check of single-core CPU%, top per-thread CPU breakdown, voluntary wakeups/sec, `Pss`/`Pss_Anon`/`Pss_File`/`VmRSS`, mapped GPU libraries (`libcuda`/`libnvidia-ml`), and child `codexbar` residency on the running `remya_bar` process:
+
+```sh
+python benchmark/idle_residency.py --windows 3 --seconds 30
+```
+
+Pass `--json` for machine-readable output or `--max-cpu-pct <threshold>` to gate CI/release checks.
+
 ## Verification
 
 ```sh

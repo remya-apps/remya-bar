@@ -60,3 +60,6 @@ config/*.local.toml
 
 # Python development tools
 __pycache__/
+
+# Showcase scratch output (artwork, draft hero video)
+/showcase/out/

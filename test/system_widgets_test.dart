@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/battery/bar_battery.dart';
+import 'package:remya_bar/features/battery/battery_card.dart';
 import 'package:remya_bar/features/media/media_preview.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/system/system_backend.dart';
@@ -22,6 +23,43 @@ Finder _batteryFill() => find.descendant(
 );
 
 void main() {
+  testWidgets('power modes share one row in a standard card body', (
+    tester,
+  ) async {
+    // A 420 px card window has a 340 px body.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Align(
+            alignment: .topCenter,
+            child: SizedBox(
+              width: 340,
+              child: SingleChildScrollView(
+                child: BatteryCard(
+                  data: const {
+                    'present': true,
+                    'percent': 78,
+                    'power': {
+                      'available': true,
+                      'profile': 'balanced',
+                      'profiles': ['power-saver', 'balanced', 'performance'],
+                    },
+                  },
+                  onAction: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rows = {
+      for (final label in ['Saver', 'Balanced', 'Performance'])
+        tester.getCenter(find.text(label)).dy,
+    };
+    expect(rows, hasLength(1));
+  });
+
   for (final seek in [true, false]) {
     testWidgets(
       '${seek ? 'seek' : 'volume'} holds a commit until match or timeout',

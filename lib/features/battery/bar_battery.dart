@@ -93,7 +93,7 @@ class BarBattery extends StatelessWidget {
         padding: const .symmetric(horizontal: 8),
         card: BarPillCard(
           kind: 'battery',
-          size: const Size(420, 506),
+          size: const Size(420, 560),
           data: {
             'present': battery != null,
             'percent': battery?.percent,

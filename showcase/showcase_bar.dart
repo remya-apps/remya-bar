@@ -100,7 +100,7 @@ class ShowcaseBar {
     (
       name: 'card-battery',
       pill: BarBattery,
-      size: const Size(420, 506),
+      size: const Size(420, 560),
       build: (pill, emergence) {
         final battery = systemSnapshot.batteries.single;
         return _detail(
@@ -117,6 +117,7 @@ class ShowcaseBar {
               'profile': 'balanced',
               'profiles': ['power-saver', 'balanced', 'performance'],
               'onBattery': true,
+              'threshold': 20,
             },
           },
           pill,

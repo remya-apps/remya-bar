@@ -1,4 +1,9 @@
+use super::payload::parse_body;
 use super::*;
+use flutter_rust_bridge::for_generated::futures::StreamExt;
+use tokio::io::AsyncBufReadExt;
+
+const BUS_GUID: &str = "5bf5d299a4d1477bac4413356c79fc33";
 
 #[test]
 fn dbus_calls_wait_for_history_and_abort_if_startup_fails() {
@@ -56,9 +61,130 @@ fn daemon_state_stays_available_while_dbus_ownership_is_pending() {
         });
 }
 
+#[test]
+fn dbus_notification_replies_and_signals_use_the_requesting_connection() {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(async {
+            tokio::time::timeout(Duration::from_secs(5), async {
+                let mut bus = tokio::process::Command::new("dbus-daemon")
+                    .args(["--session", "--nofork", "--print-address"])
+                    .stdout(std::process::Stdio::piped())
+                    .kill_on_drop(true)
+                    .spawn()
+                    .unwrap();
+                let mut address = String::new();
+                tokio::io::BufReader::new(bus.stdout.take().unwrap())
+                    .read_line(&mut address)
+                    .await
+                    .unwrap();
+                let connect = async || {
+                    zbus::connection::Builder::address(address.trim())
+                        .unwrap()
+                        .build()
+                        .await
+                        .unwrap()
+                };
+                let service = connect().await;
+                let (_ready, ready) = watch::channel(true);
+                service
+                    .object_server()
+                    .at(PATH, BoundedServer(Server { ready }))
+                    .await
+                    .unwrap();
+                service.request_name(NAME).await.unwrap();
+
+                let client = connect().await;
+                let owner = client.unique_name().unwrap();
+                let guid = service.server_guid().clone();
+                assert!(send::matches_client(&client, &guid, owner));
+                assert!(!send::matches_client(
+                    &client,
+                    &guid,
+                    service.unique_name().unwrap(),
+                ));
+                let other_guid = zbus::Guid::try_from(BUS_GUID).unwrap().into();
+                assert!(!send::matches_client(&client, &other_guid, owner));
+
+                let peer = zbus::Proxy::new(&client, NAME, PATH, NAME).await.unwrap();
+                let mut signals = peer.receive_all_signals().await.unwrap();
+                let hints = std::collections::HashMap::from([(
+                    "urgency",
+                    zbus::zvariant::Value::from(0u8),
+                )]);
+                let id: u32 = peer
+                    .call(
+                        "Notify",
+                        &(
+                            "App",
+                            0u32,
+                            "",
+                            "Complete",
+                            "",
+                            vec!["default", "Open"],
+                            hints,
+                            -1i32,
+                        ),
+                    )
+                    .await
+                    .unwrap();
+                let recipient = {
+                    let daemon = daemon().lock().await;
+                    let index = daemon.owned_index(id, owner).unwrap();
+                    daemon.entries[index].recipient()
+                };
+                let emitter = notification_emitter(Some(&service), &recipient).unwrap();
+                Server::action_invoked(&emitter, id, "default")
+                    .await
+                    .unwrap();
+                closed(Some(service), vec![recipient], DISMISSED).await;
+
+                let destination = zbus::names::BusName::Unique(owner.as_ref());
+                let message = signals.next().await.unwrap();
+                assert_eq!(message.header().destination(), Some(&destination));
+                assert_eq!(
+                    message.body().deserialize::<(u32, String)>().unwrap(),
+                    (id, "default".into())
+                );
+                let message = signals.next().await.unwrap();
+                assert_eq!(message.header().destination(), Some(&destination));
+                assert_eq!(
+                    message.body().deserialize::<(u32, u32)>().unwrap(),
+                    (id, DISMISSED)
+                );
+                peer.call::<_, _, ()>("CloseNotification", &(id,))
+                    .await
+                    .unwrap();
+                assert!(daemon().lock().await.owned_index(id, owner).is_none());
+                client.clone().close().await.unwrap();
+                assert!(!send::matches_client(&client, &guid, owner));
+                bus.kill().await.unwrap();
+            })
+            .await
+            .unwrap();
+        });
+}
+
+fn configured_daemon() -> Daemon {
+    let mut daemon = Daemon::new();
+    daemon.apply_preferences(daemon.preferences.clone(), now());
+    daemon
+}
+
+fn peer() -> UniqueName<'static> {
+    UniqueName::try_from(":1.1").unwrap()
+}
+
+fn ids(ended: Vec<Recipient>) -> Vec<u32> {
+    ended.into_iter().map(|recipient| recipient.id).collect()
+}
+
 fn entry(id: u32, urgency: u8, transient: bool) -> Entry {
     Entry {
         order: i64::from(id),
+        owner: None,
         snapshot: NotificationSnapshot {
             id,
             app_name: String::new(),
@@ -76,6 +202,8 @@ fn entry(id: u32, urgency: u8, transient: bool) -> Entry {
             image_path: String::new(),
             progress: None,
             popup: false,
+            breakthrough: false,
+            fullscreen_alarm: false,
             popup_sequence: 0,
             transient,
             resident: false,
@@ -91,17 +219,18 @@ fn entry(id: u32, urgency: u8, transient: bool) -> Entry {
 fn history_survives_reopen_without_replaying_actions_or_transient_popups() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path();
-    let (mut history, empty, next_id) = History::open(path).unwrap();
+    let (mut history, empty, next_id) = History::open(path, BUS_GUID).unwrap();
     assert!(empty.is_empty());
     assert_eq!(next_id, 1);
     assert!(
-        History::open(path).is_err(),
+        History::open(path, BUS_GUID).is_err(),
         "one writer per state directory"
     );
 
     let mut older = entry(1, 1, false);
     older.snapshot.popup = true;
     older.snapshot.default_action = true;
+    older.snapshot.fullscreen_alarm = true;
     older.snapshot.resident = true;
     older.snapshot.body = parse_body("<b>Hello</b>");
     older.snapshot.image_width = 1;
@@ -114,7 +243,7 @@ fn history_survives_reopen_without_replaying_actions_or_transient_popups() {
     history.save(&[entry(3, 1, true)], 4, Some(3), &[]).unwrap();
     drop(history);
 
-    let (mut history, mut entries, next_id) = History::open(path).unwrap();
+    let (mut history, mut entries, next_id) = History::open(path, BUS_GUID).unwrap();
     assert_eq!(next_id, 4);
     assert_eq!(
         entries
@@ -124,7 +253,8 @@ fn history_survives_reopen_without_replaying_actions_or_transient_popups() {
         [2, 1]
     );
     let restored = &entries[1].snapshot;
-    assert!(!restored.popup && !restored.default_action);
+    assert!(!restored.popup && !restored.default_action && !restored.fullscreen_alarm);
+    assert!(entries[1].owner.is_none());
     assert!(restored.resident);
     assert!(restored.body[0].bold);
     assert_eq!(restored.image_argb, [255, 1, 2, 3]);
@@ -132,23 +262,55 @@ fn history_survives_reopen_without_replaying_actions_or_transient_popups() {
     history.save(&entries, 4, Some(1), &[]).unwrap();
     drop(history);
 
-    let (mut history, entries, _) = History::open(path).unwrap();
+    let (mut history, entries, _) = History::open(path, BUS_GUID).unwrap();
     assert_eq!(
         entries[1].snapshot.summary, "Updated",
         "replacement keeps its place"
     );
     history.save(&[], 4, None, &[1, 2]).unwrap();
     drop(history);
-    let (_, empty, next_id) = History::open(path).unwrap();
+    let (_, empty, next_id) = History::open(path, BUS_GUID).unwrap();
     assert!(empty.is_empty(), "Clear all survives restart");
     assert_eq!(next_id, 4, "Clearing history does not recycle IDs");
+}
+
+#[test]
+fn history_restores_ownership_only_on_the_original_bus() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path();
+    let (mut history, _, _) = History::open(path, BUS_GUID).unwrap();
+    let mut active = entry(1, 1, false);
+    active.owner = Some(peer().into());
+    history.save(&[active], 2, Some(1), &[]).unwrap();
+    drop(history);
+
+    let (history, entries, _) = History::open(path, BUS_GUID).unwrap();
+    drop(history);
+    let mut daemon = Daemon::new();
+    daemon.entries = entries;
+    assert!(daemon.close_owned(1, &peer()).is_some());
+
+    let other_guid = "4dcf7144ae0b465988f48455d9e15e24";
+    let (_, entries, _) = History::open(path, other_guid).unwrap();
+    daemon.entries = entries;
+    assert!(daemon.close_owned(1, &peer()).is_none());
+    assert_eq!(
+        ids(remove_matching(
+            &mut daemon.entries,
+            Some(1),
+            None,
+            None,
+            true
+        )),
+        [1]
+    );
 }
 
 #[test]
 fn failed_history_transaction_rolls_back_and_retries_current_state() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path();
-    let (mut history, _, _) = History::open(path).unwrap();
+    let (mut history, _, _) = History::open(path, BUS_GUID).unwrap();
     history
         .save(&[entry(1, 1, false)], 2, Some(1), &[])
         .unwrap();
@@ -168,14 +330,14 @@ fn failed_history_transaction_rolls_back_and_retries_current_state() {
     db.execute_batch("DROP TRIGGER fail_insert;").unwrap();
     history.save(&entries, 3, None, &[]).unwrap();
     drop(history);
-    let (_, restored, next_id) = History::open(path).unwrap();
+    let (_, restored, next_id) = History::open(path, BUS_GUID).unwrap();
     assert_eq!(restored[0].snapshot.id, 2);
     assert_eq!(next_id, 3);
 }
 
 #[test]
 fn popups_expire_pause_and_respect_do_not_disturb() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     daemon.entries = vec![entry(1, 1, false), entry(2, 1, true), entry(3, 2, false)];
     for index in 0..3 {
         daemon.update_popup(index, true);
@@ -193,7 +355,7 @@ fn popups_expire_pause_and_respect_do_not_disturb() {
     );
     daemon.set_hovered(false);
     assert_eq!(
-        daemon.expire(Instant::now() + Duration::from_secs(5)),
+        ids(daemon.expire(Instant::now() + Duration::from_secs(5))),
         vec![2]
     );
     assert_eq!(daemon.entries.len(), 2, "transient leaves history");
@@ -208,8 +370,31 @@ fn popups_expire_pause_and_respect_do_not_disturb() {
 }
 
 #[test]
+fn breakthrough_tracks_urgency_and_priority_apps() {
+    let mut daemon = configured_daemon();
+    let mut chat = entry(3, 1, false);
+    chat.snapshot.desktop_entry = "org.telegram.desktop".into();
+    daemon.entries = vec![entry(1, 1, false), entry(2, 2, false), chat];
+    for index in 0..daemon.entries.len() {
+        daemon.update_popup(index, true);
+    }
+    assert!(!daemon.entries[0].snapshot.breakthrough);
+    assert!(daemon.entries[1].snapshot.breakthrough);
+    assert!(!daemon.entries[2].snapshot.breakthrough);
+
+    daemon.preferences.priority_apps = vec![crate::api::NotificationPriorityApp {
+        id: "org.telegram.desktop".into(),
+        name: "Telegram".into(),
+    }];
+    daemon.refresh_quiet(now());
+    assert!(!daemon.entries[0].snapshot.breakthrough);
+    assert!(daemon.entries[1].snapshot.breakthrough);
+    assert!(daemon.entries[2].snapshot.breakthrough);
+}
+
+#[test]
 fn silent_delivery_is_filtered_and_positive_timeouts_have_a_minimum() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     assert_eq!(daemon.timeout(-1), Some(Duration::from_secs(5)));
     assert_eq!(daemon.timeout(50), Some(Duration::from_secs(2)));
     assert_eq!(daemon.timeout(0), None);
@@ -225,31 +410,87 @@ fn silent_delivery_is_filtered_and_positive_timeouts_have_a_minimum() {
 
 #[test]
 fn replacement_only_realerts_for_changed_titles_and_preserves_history_order() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     let timeout = daemon.timeout(5000);
     let mut first = entry(0, 1, false).snapshot;
     first.summary = "Downloading".into();
-    assert_eq!(daemon.receive(first.clone(), 0, timeout), (0, true));
+    assert_eq!(
+        daemon.receive(first.clone(), 0, &peer(), timeout),
+        (0, true)
+    );
     let id = daemon.entries[0].snapshot.id;
     let deadline = daemon.entries[0].deadline;
     let sequence = daemon.entries[0].snapshot.popup_sequence;
-    daemon.receive(entry(0, 1, false).snapshot, 0, timeout);
+    daemon.receive(entry(0, 1, false).snapshot, 0, &peer(), timeout);
 
     first.progress = Some(50);
-    assert_eq!(daemon.receive(first.clone(), id, timeout), (1, false));
+    assert_eq!(
+        daemon.receive(first.clone(), id, &peer(), timeout),
+        (1, false)
+    );
     assert_eq!(daemon.entries[1].deadline, deadline);
     assert_eq!(daemon.entries[1].snapshot.popup_sequence, sequence);
     assert_eq!(daemon.entries[1].snapshot.progress, Some(50));
 
     daemon.expire(Instant::now() + Duration::from_secs(6));
     first.progress = Some(99);
-    assert_eq!(daemon.receive(first.clone(), id, timeout), (1, false));
+    assert_eq!(
+        daemon.receive(first.clone(), id, &peer(), timeout),
+        (1, false)
+    );
     assert!(!daemon.entries[1].snapshot.popup);
 
     first.summary = "Downloaded".into();
-    assert_eq!(daemon.receive(first, id, timeout), (1, false));
+    assert_eq!(daemon.receive(first, id, &peer(), timeout), (1, false));
     assert!(daemon.entries[1].snapshot.popup);
     assert!(daemon.entries[1].snapshot.popup_sequence > daemon.entries[0].snapshot.popup_sequence);
+}
+
+#[test]
+fn replacement_and_app_closure_follow_the_unique_sender() {
+    let mut daemon = configured_daemon();
+    let owner = peer();
+    let other = UniqueName::try_from(":1.2").unwrap();
+    let original = entry(0, 1, false).snapshot;
+    daemon.receive(original.clone(), 0, &owner, None);
+    let saved = daemon.entries[0].snapshot.clone();
+    let id = saved.id;
+
+    let mut next = original.clone();
+    next.summary = "Another app".into();
+    assert_eq!(daemon.receive(next, id, &other, None), (0, true));
+    assert_ne!(daemon.entries[0].snapshot.id, id);
+    assert_eq!(daemon.entries[1].snapshot, saved);
+    assert!(daemon.close_owned(id, &other).is_none());
+    let closed = daemon.close_owned(id, &owner).unwrap();
+    assert_eq!(closed.id, id);
+    assert_eq!(closed.owner.as_deref(), Some(&owner));
+}
+
+#[test]
+fn startup_waits_for_preferences_and_only_reveals_pending_countdowns() {
+    let mut daemon = Daemon::new();
+    daemon.receive(
+        entry(0, 1, false).snapshot,
+        0,
+        &peer(),
+        Some(Duration::from_secs(1)),
+    );
+    let mut alarm = entry(0, 2, true).snapshot;
+    alarm.fullscreen_alarm = true;
+    daemon.receive(alarm, 0, &peer(), None);
+    assert_eq!(daemon.center().do_not_disturb, None);
+    assert!(daemon.entries.iter().all(|entry| !entry.snapshot.popup));
+    assert!(daemon.next_deadline().is_none());
+
+    let mut preferences = daemon.preferences.clone();
+    preferences.do_not_disturb = true;
+    preferences.sounds = false;
+    daemon.apply_preferences(preferences, now());
+    assert_eq!(daemon.center().do_not_disturb, Some(true));
+    assert!(daemon.entries[0].snapshot.popup);
+    assert!(!daemon.entries[1].snapshot.popup);
+    assert!(!daemon.entries[1].snapshot.transient);
 }
 
 #[test]
@@ -267,13 +508,25 @@ fn bulk_clear_filters_groups_and_sections_and_keeps_resident_entries() {
     entries[0].snapshot.desktop_entry = "org.example.Chat".into();
     entries[3].snapshot.resident = true;
     assert_eq!(
-        remove_matching(&mut entries, None, Some(0), Some("org.example.Chat"), true),
+        ids(remove_matching(
+            &mut entries,
+            None,
+            Some(0),
+            Some("org.example.Chat"),
+            true
+        )),
         [1]
     );
-    assert_eq!(remove_matching(&mut entries, None, None, None, false), [2]);
-    assert_eq!(remove_matching(&mut entries, None, None, None, true), [3]);
     assert_eq!(
-        remove_matching(&mut entries, Some(4), None, None, false),
+        ids(remove_matching(&mut entries, None, None, None, false)),
+        [2]
+    );
+    assert_eq!(
+        ids(remove_matching(&mut entries, None, None, None, true)),
+        [3]
+    );
+    assert_eq!(
+        ids(remove_matching(&mut entries, Some(4), None, None, false)),
         [4]
     );
     assert_eq!(entries[0].snapshot.id, 5);
@@ -281,7 +534,7 @@ fn bulk_clear_filters_groups_and_sections_and_keeps_resident_entries() {
 
 #[test]
 fn resident_actions_end_the_alert_without_closing_history() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     let mut resident = entry(1, 2, false);
     resident.snapshot.resident = true;
     resident.snapshot.default_action = true;
@@ -290,7 +543,7 @@ fn resident_actions_end_the_alert_without_closing_history() {
     daemon.set_hovered(true);
     assert!(daemon.apply_action(1, "unknown").is_err());
     assert!(daemon.entries[0].snapshot.popup);
-    assert!(!daemon.apply_action(1, "default").unwrap());
+    assert!(!daemon.apply_action(1, "default").unwrap().1);
     assert_eq!(daemon.entries[0].snapshot.id, 1);
     assert!(!daemon.entries[0].snapshot.popup);
     release_host(&mut daemon);
@@ -302,7 +555,7 @@ fn resident_actions_end_the_alert_without_closing_history() {
 
 #[test]
 fn one_output_hosts_popups_until_they_end() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     assert!(!daemon.claim("DP-1".into()), "nothing to host");
     daemon.entries.push(entry(1, 1, false));
     daemon.update_popup(0, true);
@@ -361,7 +614,7 @@ fn schedules_cross_midnight_from_their_start_day() {
 
 #[test]
 fn quiet_reasons_and_priority_bypass() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     daemon.preferences.fullscreen = true;
     daemon.fullscreen.insert("DP-1".into());
     let mut call = entry(1, 1, false);
@@ -415,7 +668,7 @@ fn quiet_reasons_and_priority_bypass() {
 
 #[test]
 fn zero_timeout_never_expires() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     let mut never = entry(1, 1, false);
     never.timeout = None;
     daemon.entries.push(never);
@@ -426,7 +679,7 @@ fn zero_timeout_never_expires() {
 
 #[test]
 fn ids_start_at_one_and_skip_zero_and_live_ids() {
-    let mut daemon = Daemon::new();
+    let mut daemon = configured_daemon();
     assert_eq!(daemon.allocate_id(), 1);
     daemon.entries.push(entry(2, 1, false));
     assert_eq!(daemon.allocate_id(), 3);

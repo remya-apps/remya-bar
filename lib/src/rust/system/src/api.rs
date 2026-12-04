@@ -105,6 +105,7 @@ pub struct MediaPlayerSnapshot {
     pub artist: String,
     pub album: String,
     pub art_url: String,
+    pub artwork_owner: String,
     pub playback_status: String,
     pub can_control: bool,
     pub can_go_next: bool,
@@ -118,6 +119,10 @@ pub struct MediaPlayerSnapshot {
 
 pub async fn media_players() -> Result<Vec<MediaPlayerSnapshot>, String> {
     crate::media::players().await
+}
+
+pub async fn media_artwork(url: String) -> Option<Vec<u8>> {
+    crate::media_artwork::fetch(&url).await
 }
 
 pub async fn subscribe_media(sink: crate::frb_generated::StreamSink<Vec<MediaPlayerSnapshot>>) {
@@ -363,6 +368,12 @@ pub struct NotificationSnapshot {
     /// Whether the notification is currently shown as a popup.
     #[serde(skip)]
     pub popup: bool,
+    /// Whether the popup breaks through Do Not Disturb and shows over fullscreen.
+    #[serde(skip)]
+    pub breakthrough: bool,
+    /// Whether this authenticated Bar countdown waits for interaction over fullscreen.
+    #[serde(skip)]
+    pub fullscreen_alarm: bool,
     /// Sequence of the most recent heads-up alert, independent of history order.
     #[serde(skip)]
     pub popup_sequence: u32,
@@ -394,6 +405,7 @@ pub struct NotificationCenter {
 
 /// Starts the shared notification server and streams its state.
 pub async fn subscribe_notifications(sink: crate::frb_generated::StreamSink<NotificationCenter>) {
+    crate::cli::start();
     crate::notifications::subscribe(sink).await;
 }
 
@@ -571,4 +583,75 @@ pub async fn weather_refresh(
 
 pub async fn weather_cached(latitude: f64, longitude: f64) -> Result<WeatherResult, String> {
     crate::weather::cached(latitude, longitude).await
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CountdownItem {
+    pub id: u32,
+    pub label: String,
+    pub alarm: bool,
+    pub ring: bool,
+    pub status: String,
+    pub due_ms: i64,
+    pub left_ms: i64,
+    pub total_ms: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StopwatchState {
+    pub accumulated_ms: i64,
+    pub started_ms: Option<i64>,
+    pub laps_ms: Vec<i64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TimeSnapshot {
+    pub items: Vec<CountdownItem>,
+    pub stopwatch: StopwatchState,
+    pub primary: Option<u32>,
+    pub pinned: Option<u32>,
+    pub show_requests: u32,
+    pub can_undo: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimePreview {
+    pub alarm: bool,
+    pub due_ms: i64,
+    pub label: String,
+}
+
+pub async fn subscribe_time(sink: crate::frb_generated::StreamSink<TimeSnapshot>) {
+    crate::time::start();
+    let mut updates = crate::time::subscribe().await;
+    loop {
+        let snapshot = updates.borrow_and_update().clone();
+        if sink.add(snapshot).is_err() || updates.changed().await.is_err() {
+            break;
+        }
+    }
+}
+
+pub fn time_preview(text: String) -> Result<TimePreview, String> {
+    crate::time::preview(&text)
+}
+
+pub async fn time_add(text: String, ring: Option<bool>) -> Result<u32, String> {
+    crate::time::add(text, ring).await
+}
+
+pub async fn time_action(id: u32, action: String) -> Result<(), String> {
+    crate::time::action(id, &action).await
+}
+
+pub async fn time_undo() -> Result<(), String> {
+    crate::time::undo().await
+}
+
+pub async fn stopwatch_action(action: String) -> Result<(), String> {
+    crate::time::stopwatch_action(&action).await
+}
+
+pub async fn time_pin(target: Option<u32>) -> Result<(), String> {
+    crate::time::pin(target).await
 }

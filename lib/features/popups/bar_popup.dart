@@ -130,6 +130,7 @@ final class BarPopup {
       mode: theme.mode.name,
       contrast: theme.contrast,
     ).toMap(),
+    'typography': theme.typography.toMap(),
   });
 
   Future<void> _invoke(String method, [Object? arguments]) => _disposed

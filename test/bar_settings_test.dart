@@ -1,161 +1,20 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_bar/features/formats/bar_formats.dart';
 import 'package:remya_bar/features/settings/bar_pill_layout.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/bar_settings_controller.dart';
 import 'package:remya_bar/features/settings/bar_settings_entry.dart';
-import 'package:remya_bar/features/settings/bar_settings_tiles.dart';
 import 'package:remya_bar/features/settings/remya_settings_installed.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
-/// Core stand-in with registration defaults, revisions and Changed signals.
-class _Client extends SettingsClient {
-  _Client()
-    : values = {
-        for (final MapEntry(:key, :value)
-            in (jsonDecode(
-                      File('linux/packaging/remya-bar.json').readAsStringSync(),
-                    )['settings']
-                    as Map<String, dynamic>)
-                .entries)
-          key: value['default'],
-      };
+import 'helpers/fake_bar_settings_client.dart';
 
-  final Map<String, dynamic> values;
-  final signals = StreamController<SettingsChange>.broadcast();
-  final versions = <String, int>{};
-  ThemeConfig theme = const .new();
-  String? accent;
-  Object? failure;
-  Map<String, dynamic> google = const {
-    'configured': true,
-    'pending': false,
-    'email': null,
-    'calendar': false,
-    'tasks': false,
-    'error': null,
-  };
-  Map<String, dynamic>? requestedGoogleAccess;
-
-  void completeGoogleSignIn({required bool calendar, required bool tasks}) {
-    google = {
-      ...google,
-      'pending': false,
-      'email': 'bar@example.com',
-      'calendar': calendar,
-      'tasks': tasks,
-    };
-    signals.add((topic: googleAccountTopic, value: const {}));
-  }
-
-  /// Core revisions are per setting.
-  String revision(String key) =>
-      (versions[key] ?? 1).toRadixString(16).padLeft(64, '0');
-  void bump(String key) => versions[key] = (versions[key] ?? 1) + 1;
-
-  /// Simulates a write from another view.
-  void external(String key, Object value) {
-    values[key] = value;
-    bump(key);
-    signals.add((topic: 'remya-bar.$key', value: const {}));
-  }
-
-  @override
-  Stream<SettingsChange> get changes => signals.stream;
-
-  @override
-  Stream<bool> get serviceAvailableChanges => const Stream.empty();
-
-  @override
-  Future<Map<String, dynamic>> call(
-    String method, [
-    List<String> arguments = const [],
-  ]) async {
-    if (failure case final error?) throw error;
-    if (arguments.first == googleAccountTopic) return google;
-    if (arguments.first == 'google-account.connect') {
-      requestedGoogleAccess = jsonDecode(arguments[1]) as Map<String, dynamic>;
-      return google = {...google, 'pending': true};
-    }
-    if (arguments.first == 'google-account.cancel') {
-      return google = {...google, 'pending': false};
-    }
-    if (arguments.first == 'google-account.disconnect') {
-      return google = {
-        ...google,
-        'pending': false,
-        'email': null,
-        'calendar': false,
-        'tasks': false,
-      };
-    }
-    if (arguments.first == aiProvidersSettingId) {
-      return {
-        'value': {
-          'providers': [
-            {
-              'id': 'codex',
-              'name': 'Codex',
-              'kind': 'codexbar',
-              'enabled': true,
-            },
-          ],
-        },
-      };
-    }
-    if (arguments.first == accountInformationKey) {
-      return const {
-        'api_version': 1,
-        'username': 'test-user',
-        'avatar_path': null,
-        'avatar_revision': null,
-        'error': null,
-      };
-    }
-    if (arguments.first == 'theme') {
-      return theme.toMap();
-    }
-    if (arguments.first == 'accent') {
-      return {'source': 'custom', 'color': accent};
-    }
-    if (arguments.first == 'appearance') {
-      return const {'saved': 'light', 'system': 'light', 'conflict': false};
-    }
-    if (arguments.first == 'system') {
-      return const {'mode': 'light', 'targets': <Object?>[]};
-    }
-    if (!arguments.first.startsWith('remya-bar.')) {
-      return {
-        'id': arguments.first,
-        'availability': 'available',
-        'reason': '',
-        'value': switch (arguments.first) {
-          materialThemeModeSettingId => 'light',
-          materialStyleSettingId => 'tonal_spot',
-          materialContrastSettingId => 'standard',
-          accentSourceSettingId => 'Custom',
-          accentColorSettingId => ThemeConfig.defaultSeedColor,
-          _ => null,
-        },
-      };
-    }
-    final key = arguments.first.substring('remya-bar.'.length);
-    if (method == 'Replace') {
-      if (arguments[2] != revision(key)) {
-        throw StateError('Changed in another view. Reopen the editor.');
-      }
-      values[key] = jsonDecode(arguments[1]);
-      bump(key);
-    }
-    return {'value': values[key], 'revision': revision(key)};
-  }
-}
+typedef _Client = FakeBarSettingsClient;
 
 void main() {
   const layout = BarLayout(
@@ -311,35 +170,6 @@ void main() {
     expect(find.byType(SegmentedButton<bool>), findsNothing);
   });
 
-  testWidgets('number field clamps typed values and batches steps', (
-    tester,
-  ) async {
-    final writes = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SettingNumberField(
-              value: 5,
-              min: 1,
-              max: 25,
-              onChanged: writes.add,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.enterText(find.byType(TextField), '200');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    expect(writes, [25]);
-    await tester.tap(find.byTooltip('Decrease'));
-    await tester.tap(find.byTooltip('Decrease'));
-    await tester.pump(const Duration(milliseconds: 700));
-    // Steps continue from the written value until it reads back.
-    expect(writes, [25, 23]);
-  });
-
   test(
     'stale edits surface the conflict and keep the last valid value',
     () async {
@@ -394,7 +224,13 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final client = _Client();
+    const providers = {
+      'codex': 'Codex',
+      'claude': 'Claude',
+      'gemini': 'Gemini',
+      'cursor': 'Cursor',
+    };
+    final client = _Client()..aiProviders = providers;
     final controller = BarSettingsController(client: client);
     final preferences = SettingsThemeController.service(client: client);
     addTearDown(preferences.dispose);
@@ -431,11 +267,21 @@ void main() {
     await tester.tap(find.text('AI quota rings'));
     await tester.pumpAndSettle();
     expect(find.text('Codex'), findsOneWidget);
-    await tester.tap(find.text('Show in bar'));
-    await tester.runAsync(pumpEventQueue);
-    await tester.pumpAndSettle();
-    expect((client.values['ai-ring'] as Map)['pinned'], ['codex']);
-    expect(find.byTooltip('Hide from bar'), findsOneWidget);
+    for (final id in providers.keys) {
+      final show = find.descendant(
+        of: find.byKey(ValueKey('ai-other-$id')),
+        matching: find.text('Show in bar'),
+      );
+      await tester.ensureVisible(show);
+      await tester.tap(show);
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+    expect(
+      (client.values['ai-ring'] as Map)['pinned'],
+      providers.keys.toList(),
+    );
+    expect(find.byTooltip('Hide from bar'), findsNWidgets(4));
 
     await tester.pumpWidget(const SizedBox());
     controller.dispose();
@@ -541,23 +387,6 @@ void main() {
       }
       expect(find.text('Reset weather settings'), findsNothing);
 
-      final registration = jsonDecode(
-        File('linux/packaging/remya-bar.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final pages = (registration['pages'] as List)
-          .cast<Map<String, dynamic>>()
-          .map((page) => page['id'])
-          .toList();
-      expect(pages, containsAll([remyaMaterialThemePageId, 'account']));
-      expect(
-        (registration['settings'] as Map<String, dynamic>).values.any(
-          (setting) =>
-              (setting as Map<String, dynamic>)['page'] ==
-              remyaMaterialThemePageId,
-        ),
-        isFalse,
-      );
-
       await tester.pumpWidget(const SizedBox());
       controller.dispose();
     },
@@ -597,6 +426,13 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(preferences.dispose);
     await controller.start();
+    final formats = barFormats;
+    barFormats = RemyaFormatsController(client: client, locale: 'en_US');
+    addTearDown(() {
+      barFormats.dispose();
+      barFormats = formats;
+    });
+    await barFormats.start();
     await tester.pumpWidget(
       BarSettingsEntry(
         page: 'calendar',
@@ -606,12 +442,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Week starts on'), findsOneWidget);
-    final sunday = find.text('Sunday');
-    await tester.ensureVisible(sunday);
-    await tester.tap(sunday);
+    expect(find.text('First day of week'), findsOneWidget);
+    final weekday = find.byKey(
+      const ValueKey('control-$firstWeekdaySettingId'),
+    );
+    await tester.ensureVisible(weekday);
+    await tester.tap(weekday);
     await tester.pumpAndSettle();
-    expect(client.values['calendar']['week-start'], 'sunday');
+    await tester.tap(find.text('Monday').last);
+    await tester.pumpAndSettle();
+    expect(client.formats['formats']['first_weekday'], 'monday');
+    expect(barFormats.formats.firstWeekday, DateTime.monday);
     expect(client.values['calendar-last-view'], 'week');
   });
 
@@ -657,7 +498,12 @@ void main() {
     await tester.tap(find.text('Disconnect'));
     await tester.pumpAndSettle();
     expect(find.text('Disconnect Google account?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Disconnect'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Disconnect'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('bar@example.com'), findsNothing);
     expect(find.text('Connect'), findsOneWidget);

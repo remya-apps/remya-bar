@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter/gestures.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_bar/features/notifications/notification_artwork.dart';
 import 'package:remya_bar/features/notifications/notification_group.dart';
 import 'package:remya_bar/features/notifications/notification_tile.dart';
 import 'package:remya_bar/features/notifications/notification_toasts.dart';
@@ -229,6 +231,61 @@ void main() {
     expect(tester.getSize(find.text(body)).height, greaterThan(6 * 20));
     expect(tester.widget<Text>(find.text(summary)).maxLines, isNull);
     expect(tester.widget<Text>(find.text(body)).maxLines, isNull);
+  });
+
+  testWidgets('artwork keeps its scale and full-color icons keep their color', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    Widget tile({required bool picture, required int height}) => MaterialApp(
+      home: Center(
+        child: SizedBox(
+          width: 372,
+          child: NotificationTile(
+            data: {
+              'id': 1,
+              'urgency': 2,
+              'summary': 'Gemini',
+              'icon': png,
+              'image': png,
+              'imageWidth': 320,
+              'imageHeight': height,
+              'picture': picture,
+            },
+            onAction: (_) {},
+            expanded: true,
+            onToggle: null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(tile(picture: false, height: 320));
+    final leading = find.descendant(
+      of: find.byType(NotificationLeading),
+      matching: find.byType(Image),
+    );
+    expect(find.byType(Image), findsNWidgets(2));
+    expect(leading, findsNWidgets(2));
+    expect(tester.widgetList<Image>(leading).map((image) => image.color), [
+      null,
+      null,
+    ]);
+
+    await tester.pumpWidget(tile(picture: true, height: 100));
+    expect(leading, findsOneWidget);
+    expect(
+      tester.getSize(find.byType(NotificationPicture)),
+      const Size(284, 88.75),
+    );
+    await tester.pumpWidget(tile(picture: true, height: 304));
+    expect(
+      tester.getSize(find.byType(NotificationPicture)),
+      const Size(160, 152),
+    );
   });
 
   testWidgets('toasts announce new titles once at their urgency', (

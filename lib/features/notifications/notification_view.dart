@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/bar_empty_state.dart';
 import '../popups/popup_measure.dart';
 import 'notification_flow.dart';
 import 'notification_group.dart';
@@ -265,7 +267,7 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
     final quiet = widget.data['quietReason'];
     final status = switch ((quiet, widget.data['quietUntilMinutes'])) {
       ('schedule', final int minutes) =>
-        'Do not disturb · until ${_scheduleTime(minutes)}',
+        'Do not disturb · until ${_scheduleTime(context, minutes)}',
       ('schedule', _) => 'Do not disturb · schedule',
       ('fullscreen', _) => 'Do not disturb · fullscreen app',
       ('manual', _) => 'Do not disturb',
@@ -294,7 +296,10 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
                 widget.onAction(const {'action': 'notification.retry'}),
           )
         else if (items.isEmpty)
-          const _EmptyNotifications(),
+          const BarEmptyState(
+            icon: Icons.notifications_none_rounded,
+            label: 'No notifications',
+          ),
         if (widget.actionError case final message?)
           _StatusBanner(message: message, error: true),
         if (error == null)
@@ -603,34 +608,6 @@ class _StatusBanner extends StatelessWidget {
   }
 }
 
-class _EmptyNotifications extends StatelessWidget {
-  const _EmptyNotifications();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const .symmetric(vertical: 32),
-      child: Column(
-        spacing: 12,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: colors.surfaceContainerHigh,
-            child: Icon(
-              Icons.notifications_none_rounded,
-              size: 24,
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          Text('No notifications', style: theme.textTheme.labelLarge),
-        ],
-      ),
-    );
-  }
-}
-
 class _NotificationScroll extends StatefulWidget {
   const _NotificationScroll({
     required this.controller,
@@ -701,8 +678,5 @@ TextStyle? _supporting(ThemeData theme) => theme.textTheme.bodySmall?.copyWith(
   height: 18 / 13,
 );
 
-String _scheduleTime(int minutes) {
-  final hours = (minutes ~/ 60).toString().padLeft(2, '0');
-  final minute = (minutes % 60).toString().padLeft(2, '0');
-  return '$hours:$minute';
-}
+String _scheduleTime(BuildContext context, int minutes) =>
+    RemyaFormats.of(context).time(DateTime(2000, 1, 1, 0, minutes));

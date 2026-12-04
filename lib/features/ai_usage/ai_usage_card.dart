@@ -7,9 +7,12 @@ import '../popups/bar_card_surface.dart';
 
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../../widgets/percent_text.dart';
 import 'ai_quota_ring.dart';
 import 'ai_usage_data.dart';
+
+part 'ai_banked_resets.dart';
 
 class AiUsageCard extends StatelessWidget {
   const AiUsageCard({super.key, required this.data, required this.onRefresh});
@@ -24,6 +27,15 @@ class AiUsageCard extends StatelessWidget {
     final updated = aiDate(data['updatedAt']);
     final age = updated == null ? null : now.difference(updated);
     final refresh = data['refreshing'] == true ? null : onRefresh;
+    final providers = aiVisibleProviders(data, now).toList();
+    final stale = providers.where((provider) => provider.stale).toList();
+    final oldest = stale
+        .map((provider) => provider.updated!)
+        .fold<DateTime?>(
+          null,
+          (oldest, time) =>
+              oldest == null || time.isBefore(oldest) ? time : oldest,
+        );
     return BarCardSections(
       header: Row(
         children: [
@@ -63,20 +75,27 @@ class AiUsageCard extends StatelessWidget {
         ],
       ),
       children: [
-        for (final (index, provider) in aiVisibleProviders(data, now).indexed)
+        if (oldest != null)
+          BarStatusBanner(
+            message: stale.length == providers.length
+                ? 'Showing saved usage'
+                : 'Some usage is out of date',
+            detail: updatedAgo(now.difference(oldest)),
+            icon: Icons.cloud_off_rounded,
+            action: 'Refresh',
+            onAction: refresh,
+          ),
+        for (final (index, provider) in providers.indexed)
           _ProviderTile(
+            key: ValueKey(provider.id),
             provider: provider,
             accent: aiProviderAccent(provider.id, colors, index: index),
             showUsed: data['showUsed'] == true,
+            ringOrder: data['ringOrder'] as String? ?? '5h-inner',
           ),
         _SpendTile(rows: aiRows(data['cost']), now: now),
-        if (age != null)
-          Text(
-            age.inMinutes <= 0
-                ? 'Updated <1 min ago'
-                : 'Updated ${age.inMinutes} min ago',
-            style: _style(context, 12),
-          ),
+        if (age != null && oldest == null)
+          Text(updatedAgo(age), style: _style(context, 12)),
       ],
     );
   }
@@ -99,10 +118,13 @@ TextStyle _style(
 );
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.children, this.spacing = 14});
+  const _Tile({required this.children, this.spacing = 14, this.dim = false});
 
   final List<Widget> children;
   final double spacing;
+
+  /// Dims the content, not the tile, for out-of-date values.
+  final bool dim;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -110,12 +132,15 @@ class _Tile extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: .circular(20),
     ),
-    child: Padding(
-      padding: const .all(16),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        spacing: spacing,
-        children: children,
+    child: Opacity(
+      opacity: dim ? staleOpacity : 1,
+      child: Padding(
+        padding: const .all(16),
+        child: Column(
+          crossAxisAlignment: .stretch,
+          spacing: spacing,
+          children: children,
+        ),
       ),
     ),
   );
@@ -123,19 +148,24 @@ class _Tile extends StatelessWidget {
 
 class _ProviderTile extends StatelessWidget {
   const _ProviderTile({
+    super.key,
     required this.provider,
     required this.accent,
     required this.showUsed,
+    required this.ringOrder,
   });
 
   final AiQuotaProvider provider;
   final Color accent;
   final bool showUsed;
+  final String ringOrder;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final data = provider.data;
+    final windows = provider.orderedWindows(ringOrder);
+    final resets = provider.bankedResets;
     final nameStyle = _style(
       context,
       14,
@@ -143,6 +173,7 @@ class _ProviderTile extends StatelessWidget {
       weight: .w500,
     );
     return _Tile(
+      dim: provider.stale,
       children: [
         Row(
           spacing: 8,
@@ -180,16 +211,26 @@ class _ProviderTile extends StatelessWidget {
               }, style: _style(context, 12)),
           ],
         ),
-        for (final slot in quotaSlots)
-          if (provider.window(slot) case final window?)
-            _WindowRow(window, accent: accent, showUsed: showUsed),
+        // Outer ring first, then the windows that no ring shows.
+        for (final window in [
+          ...windows,
+          for (final slot in quotaSlots)
+            if (!windows.any((window) => window.slot == slot))
+              ?provider.window(slot),
+        ])
+          _WindowRow(window, accent: accent, showUsed: showUsed),
         if (aiNumber(data['credits']) case final credits? when credits > 0)
           _BalanceRow(
             'Credits',
             '${credits.toStringAsFixed(credits == credits.round() ? 0 : 1)} left',
           ),
-        if (data['bankedResets'] case final int count when count > 0)
-          _BalanceRow('Banked resets', '$count'),
+        if (resets.count > 0)
+          _BankedResets(
+            count: resets.count,
+            next: resets.next,
+            cards: resets.cards,
+            now: provider.now,
+          ),
       ],
     );
   }

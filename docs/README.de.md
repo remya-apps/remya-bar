@@ -253,7 +253,7 @@ hl.bind(
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland-Layer-Shell-Oberflächen, Eingabeverarbeitung und `wayland-scanner` |
 | `sqlite` | Persistenter Benachrichtigungsverlauf |
-| `inter-font`, `noto-fonts-cjk` | Systemtypografie und CJK-Fallback |
+| `inter-font`, `noto-fonts-cjk` *(optional)* | Systemtypografie und CJK-Fallback |
 | `networkmanager`, `bluez` | Netzwerk- und Bluetooth-Schalter in den Schnelleinstellungen |
 | `nvidia-utils` *(optional)* | Stellt `libnvidia-ml.so.1` für NVIDIA-GPU-Metriken bereit |
 | `codexbar-cli` *(optional)* | Stellt `codexbar`-Programm für KI-Kontingente bereit |

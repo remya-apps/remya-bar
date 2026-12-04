@@ -3,7 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../google/google_links.dart';
 import '../tasks/tasks_block.dart';
 import '../tasks/tasks_integration.dart';
@@ -71,10 +73,10 @@ class _DatetimeCardState extends State<DatetimeCard> {
     _watch();
   }
 
-  ({int first, int cutoff}) get _weekRule => calendarWeekRule(
-    _integration.preferences['week-start'] as String,
-    View.of(context).platformDispatcher.locale.toLanguageTag(),
-  );
+  ({int first, int cutoff}) get _weekRule {
+    final formats = RemyaFormats.of(context);
+    return (first: formats.firstWeekday, cutoff: formats.firstWeekCutoff);
+  }
 
   void _watch() {
     final selected = _selected;
@@ -203,6 +205,12 @@ class _DatetimeCardState extends State<DatetimeCard> {
           String() => 'Couldn’t refresh',
           _ => connected ? null : _integration.accountError,
         };
+    final synced = snapshot.syncedAt;
+    final age = synced == null ? null : updatedAgo(_now.difference(synced));
+    final stale =
+        connected &&
+        error == null &&
+        isStale(synced, _now, prefs['stale-after'] as int);
     final Widget? placeholder = connected
         ? snapshot.loading
               ? const CalendarAgendaLoading()
@@ -254,8 +262,10 @@ class _DatetimeCardState extends State<DatetimeCard> {
           autofocus: false,
         ),
         if (error != null)
-          ClockCardStatusBanner(
+          BarStatusBanner(
             message: error,
+            detail: snapshot.error == null ? null : age,
+            error: true,
             icon: _linkError != null
                 ? Icons.link_off
                 : snapshot.error == 'offline'
@@ -277,6 +287,14 @@ class _DatetimeCardState extends State<DatetimeCard> {
                 : !connected
                 ? _integration.retryAccount
                 : _refresh,
+          )
+        else if (stale)
+          BarStatusBanner(
+            message: 'Showing saved events',
+            detail: age,
+            icon: Icons.cloud_off_outlined,
+            action: 'Retry',
+            onAction: _refresh,
           ),
       ],
     );

@@ -9,7 +9,8 @@ import 'weather_backend.dart';
 
 /// The bar, popup and settings views live in the same Flutter engine.
 class WeatherController extends ChangeNotifier {
-  WeatherController._() {
+  WeatherController(this._client, {WeatherBackend? backend}) {
+    this.backend = backend ?? WeatherBackend(_preferences);
     _client.changes.listen((change) {
       switch (change.topic) {
         case 'remya-bar.weather':
@@ -26,11 +27,11 @@ class WeatherController extends ChangeNotifier {
     unawaited(reload());
   }
 
-  static final instance = WeatherController._();
+  static final instance = WeatherController(SettingsClient());
 
-  final _client = SettingsClient();
+  final SettingsClient _client;
   late final _preferences = BarPreferences(client: _client);
-  late final backend = WeatherBackend(_preferences);
+  late final WeatherBackend backend;
 
   Map<String, Object> settings = weatherDefaults;
   WeatherLocation? location;
@@ -60,7 +61,9 @@ class WeatherController extends ChangeNotifier {
   bool get ready => _settingsRevision != null && _locationRevision != null;
 
   bool get enabled => _inLayout;
-  bool get _automatic => settings['background'] == true || _openCards > 0;
+  bool get _background =>
+      _settingsRevision != null && settings['background'] == true;
+  bool get _automatic => _background || _openCards > 0;
   int get minutes => settings['interval'] as int;
   WeatherSnapshot? get snapshot => result?.snapshot;
   Duration? get age => snapshot == null
@@ -68,10 +71,9 @@ class WeatherController extends ChangeNotifier {
       : DateTime.now().difference(
           DateTime.fromMillisecondsSinceEpoch(snapshot!.fetchedAt * 1000),
         );
+  int get staleAfter => settings['stale-after'] as int;
   bool get stale =>
-      result?.error != null ||
-      (age?.inMinutes ?? 0) >=
-          (settings['background'] == true ? max(30, minutes * 2) : 30);
+      result?.error != null || (age?.inMinutes ?? 0) >= staleAfter;
   bool get canRefresh =>
       enabled &&
       location != null &&
@@ -216,7 +218,7 @@ class WeatherController extends ChangeNotifier {
 
   void showForecast() {
     _openCards++;
-    if (_openCards == 1 && settings['background'] != true) _schedule();
+    if (_openCards == 1 && !_background) _schedule();
   }
 
   void hideForecast() {
@@ -270,7 +272,7 @@ class WeatherController extends ChangeNotifier {
     }
     final deadline = nextWeatherDeadline(
       automatic: _automatic,
-      background: settings['background'] == true,
+      staleAfterMinutes: staleAfter,
       intervalMinutes: minutes,
       cacheAge: cacheAge,
       hasSnapshot: snapshot != null,
@@ -362,7 +364,7 @@ String weatherRegion(WeatherLocation location) =>
 @visibleForTesting
 Duration? nextWeatherDeadline({
   required bool automatic,
-  required bool background,
+  required int staleAfterMinutes,
   required int intervalMinutes,
   required Duration? cacheAge,
   required bool hasSnapshot,
@@ -394,9 +396,7 @@ Duration? nextWeatherDeadline({
   if (hasSnapshot && cacheAge != null && !cacheAge.isNegative) {
     const maxAge = Duration(hours: 24);
     if (cacheAge < maxAge) consider(maxAge - cacheAge);
-    final staleAfter = Duration(
-      minutes: background ? max(30, intervalMinutes * 2) : 30,
-    );
+    final staleAfter = Duration(minutes: staleAfterMinutes);
     if (!hasError && cacheAge < staleAfter) {
       consider(staleAfter - cacheAge);
     }

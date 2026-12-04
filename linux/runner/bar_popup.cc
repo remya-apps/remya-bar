@@ -13,6 +13,7 @@
 namespace bar_popup_internal {
 
 BarPopup* open_keyboard = nullptr;
+BarPopup* open_pinned = nullptr;
 
 gchar* popup_channel_name(int64_t view_id) {
   return g_strdup_printf("top.remya.bar/popup/%" G_GINT64_FORMAT, view_id);
@@ -48,7 +49,8 @@ bool is_weather_card(const char* kind) {
 bool is_card(const char* kind) {
   return g_strcmp0(kind, "media") == 0 || g_strcmp0(kind, "battery") == 0 ||
       g_strcmp0(kind, "datetime") == 0 || g_strcmp0(kind, "resources") == 0 ||
-      g_strcmp0(kind, "ai-usage") == 0 || is_weather_card(kind);
+      g_strcmp0(kind, "ai-usage") == 0 || g_strcmp0(kind, "time") == 0 ||
+      is_weather_card(kind);
 }
 
 FlValue* copy_map(FlValue* source) {
@@ -106,6 +108,16 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
         fl_value_get_length(anchor) == 4 &&
         int_at(anchor, 0, 0, G_MAXINT / 2, &x) &&
         int_at(anchor, 2, 1, G_MAXINT / 2, &width)) {
+      // The neck spans the pill, so the window must too; the body keeps the
+      // requested card width inside it.
+      const int frame = MAX(state->card_width, MIN(width, state->monitor_width));
+      if (frame != state->width && state->window != nullptr) {
+        int height = 1;
+        gtk_widget_get_size_request(GTK_WIDGET(state->view), nullptr, &height);
+        state->width = frame;
+        gtk_widget_set_size_request(GTK_WIDGET(state->view), frame, height);
+        gtk_window_resize(GTK_WINDOW(state->window), frame, height);
+      }
       const int left = CLAMP(x + (width - state->width) / 2,
           0, MAX(0, state->monitor_width - state->width));
       state->pill_left = x - left;
@@ -118,6 +130,7 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
     fl_value_append_take(pill, fl_value_new_int(state->pill_left));
     fl_value_append_take(pill, fl_value_new_int(state->pill_width));
     fl_value_set_string(details, "pill", pill);
+    fl_value_set_string_take(details, "cardWidth", fl_value_new_int(state->card_width));
     fl_value_set_string(content, "data", details);
   }
   g_clear_pointer(&state->content, fl_value_unref);
@@ -133,7 +146,7 @@ void send_content(BarPopup* state) {
 
 void schedule_hide(BarPopup* state) {
   if (state->is_panel() || state->tray || state->toast || state->osd ||
-      state->is_keyboard || state->dismissing) return;
+      state->is_keyboard || state->pinned || state->dismissing) return;
   state->cancel_hide();
   state->hide_timer = g_timeout_add(180, [](gpointer data) -> gboolean {
     auto* state = static_cast<BarPopup*>(data);
@@ -208,7 +221,7 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       fl_method_call_respond_error(call, "view-closed", "Popup closed", nullptr, nullptr);
       return;
     }
-    if (keyboard_action(state, call, args, fl_value_get_string(action))) return;
+    if (floating_action(state, call, args, fl_value_get_string(action))) return;
     if (state->is_keyboard && !state->visible) {
       fl_method_call_respond_error(call, "keyboard-hidden", "Keyboard is hidden", nullptr, nullptr);
       return;
@@ -243,11 +256,10 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
 }
 
 void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool toast,
-                  bool keyboard = false, bool osd = false,
-                  bool notifications = false) {
+                  bool keyboard, bool osd, bool notifications, bool pinned) {
   const bool panel = sidebar || notifications;
-  const bool card = !panel && !tray && !tooltip && !toast && !keyboard && !osd;
-  const bool interactive = !tooltip && !keyboard && !osd;
+  const bool card = !panel && !tray && !tooltip && !toast && !keyboard && !osd && !pinned;
+  const bool interactive = !tooltip && !keyboard && !osd && !pinned;
   state->sidebar = sidebar;
   state->notifications = notifications;
   state->tray = tray;
@@ -255,6 +267,7 @@ void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool t
   state->toast = toast;
   state->osd = osd;
   state->is_keyboard = keyboard;
+  state->pinned = pinned;
   state->window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
   g_object_ref_sink(state->window);
   auto* window = GTK_WINDOW(state->window);
@@ -268,6 +281,7 @@ void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool t
   gtk_layer_set_namespace(window, sidebar ? "top.remya.bar/sidebar"
       : notifications ? "top.remya.bar/notifications-panel"
       : keyboard ? "top.remya.bar/keyboard"
+      : pinned ? "top.remya.bar/pinned"
       : toast ? "top.remya.bar/notifications"
       : osd ? "top.remya.bar/osd"
       : tray ? "top.remya.bar/tray-menu"
@@ -275,7 +289,7 @@ void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool t
   gtk_layer_set_monitor(window, gtk_layer_get_monitor(owner));
   gtk_layer_set_layer(window, GTK_LAYER_SHELL_LAYER_OVERLAY);
   gtk_layer_set_exclusive_zone(window, 0);
-  if (keyboard) {
+  if (keyboard || pinned) {
     gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
     gtk_layer_set_keyboard_mode(window, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
   } else if (osd) {
@@ -407,15 +421,17 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool card = is_card(kind);
   const bool weather = is_weather_card(kind);
   const bool calendar = g_strcmp0(kind, "datetime") == 0;
-  FlValue* details = calendar ? fl_value_lookup_string(args, "data") : nullptr;
+  const bool time = g_strcmp0(kind, "time") == 0;
+  FlValue* details = calendar || time || sidebar ? fl_value_lookup_string(args, "data") : nullptr;
   FlValue* activated = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
       ? fl_value_lookup_string(details, "activated") : nullptr;
-  const bool focus_calendar = activated != nullptr &&
+  const bool focus_requested = activated != nullptr &&
       fl_value_get_type(activated) == FL_VALUE_TYPE_BOOL && fl_value_get_bool(activated);
   const bool tooltip = g_strcmp0(kind, "tooltip") == 0;
   const bool toast = g_strcmp0(kind, "notification-toasts") == 0;
   const bool osd = g_strcmp0(kind, "osd") == 0;
   const bool keyboard = g_strcmp0(kind, "keyboard") == 0;
+  const bool pinned = g_strcmp0(kind, "time-pinned") == 0;
   if (g_strcmp0(method, "keyboardVisible") == 0) {
     g_autoptr(FlValue) visible = fl_value_new_bool(open_keyboard != nullptr);
     fl_method_call_respond_success(call, visible, nullptr);
@@ -438,12 +454,13 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
-  if (panel || tray || tooltip || toast || osd || keyboard) {
+  if (panel || tray || tooltip || toast || osd || keyboard || pinned) {
     auto*& child = sidebar ? root->sidebar_popup
         : notifications ? root->notifications_popup
         : tray ? root->tray_popup
         : toast ? root->toast_popup : osd ? root->osd_popup
-        : keyboard ? root->keyboard_popup : root->tooltip_popup;
+        : keyboard ? root->keyboard_popup
+        : pinned ? root->pinned_popup : root->tooltip_popup;
     if (child == nullptr && !show) {
       fl_method_call_respond_success(call, nullptr, nullptr);
       return;
@@ -453,7 +470,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool panel_open =
       (root->sidebar_popup != nullptr && root->sidebar_popup->visible) ||
       (root->notifications_popup != nullptr && root->notifications_popup->visible);
-  if (show && !panel && !toast && !osd && !keyboard && panel_open) {
+  if (show && !panel && !toast && !osd && !keyboard && !pinned && panel_open) {
     if (tray) {
       fl_method_call_respond_error(call, "popup-busy", "Sidebar is open", nullptr, nullptr);
     } else {
@@ -461,7 +478,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     }
     return;
   }
-  if (show && !panel && !tray && !toast && !osd && !keyboard &&
+  if (show && !panel && !tray && !toast && !osd && !keyboard && !pinned &&
       (root->tray_popup != nullptr && root->tray_popup->visible)) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
@@ -502,7 +519,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_not_implemented(call, nullptr);
     return;
   }
-  if (!toast && !osd && !gtk_widget_get_visible(gtk_widget_get_toplevel(GTK_WIDGET(state->owner)))) {
+  if (!toast && !osd && !pinned && !gtk_widget_get_visible(gtk_widget_get_toplevel(GTK_WIDGET(state->owner)))) {
     if (tray || panel || keyboard) fl_method_call_respond_error(call, "popup-hidden", "Bar is hidden", nullptr, nullptr);
     else fl_method_call_respond_success(call, nullptr, nullptr);
     return;
@@ -522,6 +539,11 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       !int_at(anchor, 3, 1, G_MAXINT / 2, &rect.height) ||
       !int_at(size, 0, 1, 2048, &width) || !int_at(size, 1, 1, 2048, &height)) {
     fl_method_call_respond_error(call, "invalid-arguments", "Invalid popup bounds", nullptr, nullptr);
+    return;
+  }
+  if (pinned) {
+    show_pinned(state, root, args, width, height);
+    fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
   if (keyboard) {
@@ -549,26 +571,12 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     auto* monitor = gtk_layer_get_monitor(owner);
     gtk_layer_set_monitor(GTK_WINDOW(state->window), monitor);
     const auto geometry = monitor_geometry(monitor);
-    state->keyboard_requested_width = width;
-    state->keyboard_requested_height = height;
-    size_keyboard(state, geometry);
+    state->floating_requested_width = width;
+    state->floating_requested_height = height;
+    size_floating(state, geometry);
     state->docked = false;
-    g_autoptr(GKeyFile) position = g_key_file_new();
-    g_autofree gchar* path = keyboard_state_path();
-    state->keyboard_left = 0;
-    state->keyboard_bottom = 24;
-    if (g_key_file_load_from_file(position, path, G_KEY_FILE_NONE, nullptr)) {
-      g_autoptr(GError) error = nullptr;
-      const int left = g_key_file_get_integer(position, "floating", "left", &error);
-      if (!error) {
-        const int bottom = g_key_file_get_integer(position, "floating", "bottom", &error);
-        if (!error) {
-          state->keyboard_left = left;
-          state->keyboard_bottom = bottom;
-        }
-      }
-    }
-    place_keyboard(state, geometry, true);
+    restore_floating_position(state, 0);
+    place_floating(state, geometry, true);
     replace_content(state, args, true);
     state->visible = true;
     open_keyboard = state;
@@ -583,7 +591,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     state->cancel_hide();
     state->cancel_dismiss();
     replace_content(state, args, false);
-    if (focus_calendar) {
+    if (focus_requested) {
       gtk_layer_set_keyboard_mode(GTK_WINDOW(state->window),
                                   GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
       gtk_widget_grab_focus(GTK_WIDGET(state->view));
@@ -651,6 +659,8 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   GdkRectangle monitor;
   gdk_monitor_get_geometry(gtk_layer_get_monitor(owner), &monitor);
   if (panel) {
+    // Panels keep their window, so a focused opening must not outlive itself.
+    gtk_layer_set_keyboard_mode(GTK_WINDOW(state->window), GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
     FlValue* details = fl_value_lookup_string(args, "data");
     FlValue* reserved = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
         ? fl_value_lookup_string(details, "reservedHeight") : nullptr;
@@ -682,6 +692,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
         CLAMP(rect.x + (overview ? (rect.width - width) / 2 : 0),
               0, MAX(0, monitor.width - width)));
   }
+  if (card) state->card_width = width;
   state->width = width;
   state->monitor_width = monitor.width;
   gtk_widget_set_size_request(GTK_WIDGET(state->view), width, height);
@@ -689,14 +700,14 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   replace_content(state, args, true);
   state->visible = true;
   state->owner_hovered = true;  // Shown from a hover or tap on the anchor.
-  if (weather || notifications || focus_calendar) {
+  if (weather || notifications || focus_requested) {
     gtk_window_set_focus_on_map(GTK_WINDOW(state->window), TRUE);
     gtk_layer_set_keyboard_mode(GTK_WINDOW(state->window),
                                 GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
   }
   gtk_widget_show_all(state->window);
   if (card) state->card_state(true);
-  if (tray || weather || notifications || focus_calendar) gtk_widget_grab_focus(GTK_WIDGET(state->view));
+  if (tray || weather || notifications || focus_requested) gtk_widget_grab_focus(GTK_WIDGET(state->view));
   send_content(state);
   fl_method_call_respond_success(call, nullptr, nullptr);
 }
@@ -706,11 +717,23 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
 using namespace bar_popup_internal;
 
 void bar_popup_monitor_removed(GdkMonitor* monitor) {
-  if (open_keyboard == nullptr) return;
-  auto* owner = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(open_keyboard->owner)));
-  if (gtk_layer_get_monitor(GTK_WINDOW(open_keyboard->window)) == monitor ||
-      gtk_layer_get_monitor(owner) == monitor) {
-    open_keyboard->hide();
+  for (auto* popup : {open_keyboard, open_pinned}) {
+    if (popup == nullptr) continue;
+    auto* owner = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(popup->owner)));
+    auto* window = GTK_WINDOW(popup->window);
+    if (gtk_layer_get_monitor(owner) == monitor ||
+        (gtk_layer_get_monitor(window) == monitor && !popup->pinned)) {
+      popup->hide();
+    } else if (gtk_layer_get_monitor(window) == monitor) {
+      // Pinned time stays visible: it returns to its owner's output.
+      auto* home = gtk_layer_get_monitor(owner);
+      const auto geometry = monitor_geometry(home);
+      gtk_layer_set_monitor(window, home);
+      size_floating(popup, geometry);
+      popup->floating_left = pinned_left(popup, geometry);
+      popup->floating_bottom = 24;
+      place_floating(popup, geometry, true);
+    }
   }
 }
 

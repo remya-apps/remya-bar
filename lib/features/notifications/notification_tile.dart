@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../../widgets/percent_text.dart';
 import '../../widgets/wave_progress.dart';
@@ -137,8 +138,7 @@ class _NotificationTileState extends State<NotificationTile> {
     ].take(3);
     final progress = data['progress'];
     final hasImage =
-        NotificationPicture.hasImage(data) &&
-        (critical || data['avatar'] != true);
+        data['picture'] == true && NotificationPicture.hasImage(data);
     final meta = theme.textTheme.bodySmall?.copyWith(
       fontSize: 12,
       height: 16 / 12,
@@ -233,12 +233,7 @@ class _NotificationTileState extends State<NotificationTile> {
                           if (hasImage)
                             Padding(
                               padding: const .only(top: 10),
-                              child: NotificationPicture(
-                                data: data,
-                                width: double.infinity,
-                                height: 152,
-                                radius: 16,
-                              ),
+                              child: NotificationPreview(data: data),
                             ),
                         ],
                       )
@@ -285,7 +280,8 @@ class _NotificationTileState extends State<NotificationTile> {
           ),
           if (widget.expanded && actions.isNotEmpty)
             Padding(
-              padding: const .only(left: 44),
+              // Labels align with the text; a filled button aligns its edge.
+              padding: .only(left: critical ? 56 : 44),
               child: Wrap(
                 spacing: 8,
                 children: [
@@ -667,10 +663,7 @@ class NotificationTime extends StatelessWidget {
     final date = _notificationDate(received);
     if (date == null) return const SizedBox.shrink();
     final localizations = MaterialLocalizations.of(context);
-    final time = localizations.formatTimeOfDay(
-      TimeOfDay.fromDateTime(date),
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final time = RemyaFormats.of(context).time(date);
     return Tooltip(
       message: '${localizations.formatFullDate(date)} · $time',
       child: Text(

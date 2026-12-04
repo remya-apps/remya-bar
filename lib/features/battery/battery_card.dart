@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../popups/bar_card_surface.dart';
 
@@ -129,10 +130,7 @@ class _BatteryHero extends StatelessWidget {
         : null;
     final finish = estimate == null
         ? null
-        : MaterialLocalizations.of(context).formatTimeOfDay(
-            TimeOfDay.fromDateTime(DateTime.now().add(estimate)),
-            alwaysUse24HourFormat: true,
-          );
+        : RemyaFormats.of(context).time(DateTime.now().add(estimate));
     final big = theme.textTheme.displayLarge?.copyWith(
       color: colors.onPrimaryContainer,
       fontSize: 64,

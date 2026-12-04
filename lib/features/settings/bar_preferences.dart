@@ -22,6 +22,7 @@ const sidebarTileIds = [
   'bluetooth',
   'audio',
   'night-light',
+  'time',
   'dnd', // Retired tile retained for validation of saved layouts.
   'power', // Retired tile retained for validation of saved layouts.
   'caffeine',
@@ -182,6 +183,7 @@ class BarPreferences {
       'lowPercent': value['low-percent'],
       'showUsed': value['show-used'],
       'ringOrder': value['ring-order'],
+      'staleAfter': value['stale-after'],
     };
   }
 
@@ -210,11 +212,6 @@ class BarPreferences {
                 'week',
                 'remember',
               }.contains(map['default-view']) &&
-              const {
-                'system',
-                'monday',
-                'sunday',
-              }.contains(map['week-start']) &&
               map['agenda-range'] is int &&
               const {7, 14, 30}.contains(map['agenda-range']) &&
               const [
@@ -229,7 +226,8 @@ class BarPreferences {
               (hidden as List).length <= 2000 &&
               (shown as List).length <= 2000 &&
               (hidden.isEmpty && shown.isEmpty || _text(account)) &&
-              !hidden.any(shown.contains);
+              !hidden.any(shown.contains) &&
+              syncStaleChoices.contains(map['stale-after']);
         }
       case barWeatherLocationKey:
         valid =
@@ -247,7 +245,8 @@ class BarPreferences {
               final choice = (value as Map)[entry.key];
               return weatherChoices[entry.key]?.contains(choice) ??
                   choice is bool;
-            });
+            }) &&
+            weatherStaleValid(value as Map);
       case 'folded-apps':
         valid = _strings(value, _text);
       case 'sidebar-layout':
@@ -369,7 +368,8 @@ class BarPreferences {
               const {3, 7, 14}.contains(map['upcoming-days']) &&
               map['working-on-enabled'] is bool &&
               _range(map['working-on-limit'], 1, 3) &&
-              map['show-assigned'] is bool;
+              map['show-assigned'] is bool &&
+              syncStaleChoices.contains(map['stale-after']);
         }
       case 'ai-ring':
         valid =
@@ -378,12 +378,13 @@ class BarPreferences {
               'low-percent',
               'show-used',
               'ring-order',
+              'stale-after',
             }) &&
             _strings((value as Map)['pinned'], _text) &&
-            (value['pinned'] as List).length <= 3 &&
             _range(value['low-percent'], 1, 100) &&
             value['show-used'] is bool &&
-            const {'5h-outer', '5h-inner'}.contains(value['ring-order']);
+            const {'5h-outer', '5h-inner'}.contains(value['ring-order']) &&
+            aiStaleChoices.contains(value['stale-after']);
       default:
         throw FormatException('Unknown Bar preference: $key');
     }
@@ -393,7 +394,6 @@ class BarPreferences {
 
 const calendarDefaults = <String, Object>{
   'default-view': 'week',
-  'week-start': 'system',
   'show-week-numbers': true,
   'agenda-range': 14,
   'show-declined': false,
@@ -402,7 +402,15 @@ const calendarDefaults = <String, Object>{
   'calendar-account': '',
   'hidden-calendars': <String>[],
   'shown-calendars': <String>[],
+  'stale-after': 60,
 };
+
+/// `stale-after` minutes for Google Calendar and Tasks, which sync every
+/// 5–15 minutes and keep the user's own data usable offline.
+const syncStaleChoices = {30, 60, 120, 360};
+
+/// `stale-after` minutes for AI quota, which is polled every 5 minutes.
+const aiStaleChoices = {10, 15, 30, 60};
 
 /// Apply explicit visibility choices for the connected account only.
 bool barCalendarVisible(
@@ -427,6 +435,7 @@ const weatherDefaults = <String, Object>{
   'forecast': 'hourly',
   'interval': 15,
   'background': true,
+  'stale-after': 60,
   'appearance': 'weather',
   'color-pill': true,
 };
@@ -438,8 +447,16 @@ const weatherChoices = <String, Set<Object>>{
   'pill': {'both', 'icon', 'temperature'},
   'forecast': {'hourly', 'daily'},
   'interval': {15, 30, 60},
+  // Open-Meteo models update hourly; each choice must exceed `interval`.
+  'stale-after': {30, 60, 120, 180},
   'appearance': {'weather', 'app'},
 };
+
+/// Weather is only out of date after at least one refresh was missed.
+bool weatherStaleValid(Map value) =>
+    value['stale-after'] is int &&
+    value['interval'] is int &&
+    (value['stale-after'] as int) > (value['interval'] as int);
 
 bool _weatherLocation(Object? value) =>
     _object(

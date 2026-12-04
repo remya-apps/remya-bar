@@ -129,52 +129,73 @@ class _NotificationGroupState extends State<NotificationGroup> {
                                 : null,
                           ),
                           child: Padding(
-                            padding: .fromLTRB(
-                              16,
-                              16,
-                              16,
-                              widget.expanded ? 16 : 4,
-                            ),
-                            child: Row(
-                              spacing: 16,
+                            padding: const .all(16),
+                            child: Column(
+                              crossAxisAlignment: .stretch,
+                              spacing: 4,
                               children: [
-                                NotificationLeading(
-                                  data: {...latest, 'avatar': false},
-                                  background: background,
-                                ),
-                                Expanded(
-                                  child: Row(
-                                    spacing: 4,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          name,
-                                          maxLines: 1,
-                                          overflow: .ellipsis,
-                                          style: meta?.copyWith(
-                                            fontWeight: .w500,
+                                Row(
+                                  spacing: 16,
+                                  children: [
+                                    NotificationLeading(
+                                      data: latest,
+                                      appOnly: true,
+                                      background: background,
+                                    ),
+                                    Expanded(
+                                      child: Row(
+                                        spacing: 4,
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              name,
+                                              maxLines: 1,
+                                              overflow: .ellipsis,
+                                              style: meta?.copyWith(
+                                                fontWeight: .w500,
+                                              ),
+                                            ),
                                           ),
-                                        ),
+                                          Text('·', style: meta),
+                                          NotificationTime(
+                                            received: latest['received'],
+                                            style: meta,
+                                          ),
+                                        ],
                                       ),
-                                      Text('·', style: meta),
-                                      NotificationTime(
-                                        received: latest['received'],
-                                        style: meta,
-                                      ),
-                                    ],
+                                    ),
+                                    NotificationRowControls(
+                                      expanded: widget.expanded,
+                                      onToggle: widget.onToggle,
+                                      onDismiss: widget.onDismiss ?? () {},
+                                      showDismiss:
+                                          widget.onDismiss != null &&
+                                          (_hovered ||
+                                              (_focused &&
+                                                  widget.showFocusIndicator)),
+                                      count: widget.items.length,
+                                    ),
+                                  ],
+                                ),
+                                // Part of the click target, so a folded card
+                                // opens from anywhere on it.
+                                if (!widget.expanded)
+                                  Padding(
+                                    padding: const .only(left: 56),
+                                    child: Column(
+                                      crossAxisAlignment: .stretch,
+                                      spacing: 4,
+                                      children: [
+                                        for (final item in widget.items.take(3))
+                                          _GroupPreview(item: item),
+                                        if (widget.items.length > 3)
+                                          Text(
+                                            '+${widget.items.length - 3} more',
+                                            style: meta,
+                                          ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                NotificationRowControls(
-                                  expanded: widget.expanded,
-                                  onToggle: widget.onToggle,
-                                  onDismiss: widget.onDismiss ?? () {},
-                                  showDismiss:
-                                      widget.onDismiss != null &&
-                                      (_hovered ||
-                                          (_focused &&
-                                              widget.showFocusIndicator)),
-                                  count: widget.items.length,
-                                ),
                               ],
                             ),
                           ),
@@ -198,20 +219,6 @@ class _NotificationGroupState extends State<NotificationGroup> {
                         ],
                       ),
                   ],
-                )
-              else
-                Padding(
-                  padding: const .fromLTRB(72, 0, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    spacing: 4,
-                    children: [
-                      for (final item in widget.items.take(3))
-                        _GroupPreview(item: item),
-                      if (widget.items.length > 3)
-                        Text('+${widget.items.length - 3} more', style: meta),
-                    ],
-                  ),
                 ),
             ],
           ),

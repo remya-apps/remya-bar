@@ -1,4 +1,7 @@
-import 'dart:io';
+import 'dart:async';
+import 'dart:math';
+
+import 'package:dbus/dbus.dart';
 
 const _googleAppHosts = {
   'calendar.google.com',
@@ -35,9 +38,76 @@ Uri? googleAuthUser(Uri? uri, String? email) {
   );
 }
 
-Future<void> openGoogleBrowser(Uri? uri) async {
+Future<void> openGoogleBrowser(Uri? uri, {DBusAddress? busAddress}) async {
   final link = _safeBrowserLink(uri);
   if (link == null) throw StateError('Link unavailable.');
-  final result = await Process.run('xdg-open', [link.toString()]);
-  if (result.exitCode != 0) throw StateError('Could not open this link.');
+  const portal = 'org.freedesktop.portal.Desktop';
+  const desktop = '/org/freedesktop/portal/desktop';
+  final bus = busAddress == null
+      ? DBusClient.session()
+      : DBusClient(busAddress);
+  StreamSubscription<DBusSignal>? subscription;
+  try {
+    // Bind both the call and its response to this portal instance.
+    var owner = await bus.getNameOwner(portal);
+    if (owner == null) {
+      await bus.startServiceByName(portal);
+      owner = await bus.getNameOwner(portal);
+    }
+    if (owner == null) throw StateError('Desktop portal unavailable.');
+    final token = 'remya_${Random.secure().nextInt(1 << 32)}';
+    final sender = bus.uniqueName.substring(1).replaceAll('.', '_');
+    final handle = DBusObjectPath('$desktop/request/$sender/$token');
+    final response = Completer<int>();
+    subscription =
+        DBusSignalStream(
+          bus,
+          sender: owner,
+          path: handle,
+          interface: 'org.freedesktop.portal.Request',
+          name: 'Response',
+          signature: DBusSignature('ua{sv}'),
+        ).listen(
+          (signal) {
+            if (!response.isCompleted) {
+              response.complete(signal.values.first.asUint32());
+            }
+          },
+          onError: (Object error) {
+            if (!response.isCompleted) response.completeError(error);
+          },
+        );
+    final request = bus
+        .callMethod(
+          destination: owner,
+          path: DBusObjectPath(desktop),
+          interface: 'org.freedesktop.portal.OpenURI',
+          name: 'OpenURI',
+          values: [
+            const DBusString(''),
+            DBusString(link.toString()),
+            DBusDict.stringVariant({'handle_token': DBusString(token)}),
+          ],
+          replySignature: DBusSignature('o'),
+        )
+        .then((reply) {
+          if (reply.returnValues.single.asObjectPath() != handle) {
+            throw StateError('Unexpected desktop portal request.');
+          }
+        });
+    await Future.wait<void>([
+      request,
+      response.future.then((code) {
+        if (code != 0 && code != 1) {
+          throw StateError('Could not open this link.');
+        }
+      }),
+    ], eagerError: true).timeout(const Duration(minutes: 5));
+  } finally {
+    try {
+      await subscription?.cancel();
+    } finally {
+      await bus.close();
+    }
+  }
 }

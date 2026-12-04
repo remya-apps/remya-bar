@@ -11,6 +11,8 @@ import 'package:remya_bar/features/resources/resource_style.dart';
 import 'package:remya_bar/features/system/system_backend.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 late BarPopup _popup;
 
 const _snapshot = SystemSnapshot(
@@ -23,8 +25,6 @@ const _snapshot = SystemSnapshot(
 );
 
 void main() {
-  setUp(() => _popup = BarPopup.forView(1));
-  tearDown(() => _popup.dispose());
   test('rates round to two significant figures and keep zero distinct from missing', () {
     expect(resourceRate(2400000, compact: true), '2.4M');
     expect(resourceRate(86400, compact: true), '86K');
@@ -41,14 +41,9 @@ void main() {
     tester,
   ) async {
     final calls = <MethodCall>[];
+    _popup = createTestPopup(calls: calls);
     final samples = ValueNotifier<SystemSnapshot?>(_snapshot);
     addTearDown(samples.dispose);
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_popup.channel, (call) async {
-      calls.add(call);
-      return null;
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(_popup.channel, null));
     await tester.pumpWidget(
       MaterialApp(
         home: BarPopupScope(
@@ -104,6 +99,7 @@ void main() {
   testWidgets(
     'pill waits three seconds while the card gets the latest sample',
     (tester) async {
+      _popup = createTestPopup();
       tester.view.physicalSize = const Size(1440, 40);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);

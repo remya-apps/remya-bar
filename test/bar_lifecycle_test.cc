@@ -1,3 +1,6 @@
+#include <glib/gstdio.h>
+#include <unistd.h>
+
 #include "../linux/runner/bar_icons.cc"
 #include "../linux/runner/my_application.cc"
 #include "../linux/runner/bar_popup.cc"
@@ -269,8 +272,68 @@ static void check_popup_content() {
   g_print("PASS: card content copies, pill geometry, updates, and dismiss cancellation\n");
 }
 
+static void check_icon_files() {
+  g_autofree char* temp = g_dir_make_tmp("remya-icon-test-XXXXXX", nullptr);
+  g_assert_nonnull(temp);
+  const std::string root = temp;
+  const auto picture = root + "/picture.png";
+  g_autoptr(GdkPixbuf) sample = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 800, 400);
+  gdk_pixbuf_fill(sample, 0x204080ff);
+  g_assert_true(gdk_pixbuf_save(sample, picture.c_str(), "png", nullptr, nullptr));
+
+  BarIconFiles files;
+  g_autoptr(GdkPixbuf) loaded = files.load(picture, {}, {}, true);
+  g_assert_nonnull(loaded);
+  g_assert_cmpint(gdk_pixbuf_get_width(loaded), ==, 640);
+  g_assert_cmpint(gdk_pixbuf_get_height(loaded), ==, 320);
+  g_clear_object(&loaded);
+
+  const auto link = root + "/flat.png";
+  g_assert_cmpint(symlink("picture.png", link.c_str()), ==, 0);
+  loaded = files.load("flat", root, {}, false);
+  g_assert_nonnull(loaded);
+  g_assert_cmpint(gdk_pixbuf_get_width(loaded), ==, 64);
+  g_assert_cmpint(gdk_pixbuf_get_height(loaded), ==, 32);
+  g_clear_object(&loaded);
+
+  const auto theme = root + "/hicolor";
+  const auto apps = theme + "/scalable/apps";
+  const auto index = theme + "/index.theme";
+  const auto svg = apps + "/themed.svg";
+  g_assert_cmpint(g_mkdir_with_parents(apps.c_str(), 0700), ==, 0);
+  g_assert_true(g_file_set_contents(index.c_str(),
+      "[Icon Theme]\nName=Test\nDirectories=scalable/apps\n"
+      "[scalable/apps]\nSize=48\nType=Scalable\nMinSize=16\nMaxSize=128\n", -1, nullptr));
+  g_assert_true(g_file_set_contents(svg.c_str(),
+      "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'>"
+      "<rect width='120' height='60' fill='blue'/></svg>", -1, nullptr));
+  BarIconFiles themed_files;
+  loaded = themed_files.load("themed", root, {}, false);
+  g_assert_nonnull(loaded);
+  g_assert_cmpint(gdk_pixbuf_get_width(loaded), ==, 64);
+  g_assert_cmpint(gdk_pixbuf_get_height(loaded), ==, 32);
+  g_clear_object(&loaded);
+
+  const auto directory = root + "/nonregular.png";
+  g_assert_cmpint(g_mkdir(directory.c_str(), 0700), ==, 0);
+  g_assert_null(files.load(directory, {}, {}, true));
+  g_assert_null(files.load("nonregular", root, {}, false));
+  loaded = files.load("fallback", root, picture, false);
+  g_assert_nonnull(loaded);
+
+  g_assert_cmpint(truncate(picture.c_str(), 32 * 1024 * 1024), ==, 0);
+  g_assert_null(files.load(picture, {}, {}, true));
+
+  for (const auto& path : {svg, index, link, picture}) g_assert_cmpint(g_unlink(path.c_str()), ==, 0);
+  for (const auto& path : {apps, theme + "/scalable", theme, directory, root}) {
+    g_assert_cmpint(g_rmdir(path.c_str()), ==, 0);
+  }
+  g_print("PASS: bounded icon files, flat symlinks, scalable themes and fallback\n");
+}
+
 int main(int argc, char** argv) {
   check_popup_content();
+  check_icon_files();
   if (argc == 2 && g_strcmp0(argv[1], "--popup-only") == 0) return 0;
   const auto desktop_id = normalized("Code.desktop");
   const auto app_id = normalized("com.Example.App");

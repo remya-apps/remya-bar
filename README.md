@@ -137,6 +137,10 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td><strong>Clock &amp; Date</strong>: Accurately displays the current time and date; click or hover to expand the calendar.</td>
   </tr>
   <tr>
+    <td align="center"><code>remya_bar timer</code></td>
+    <td><strong>Timer, Alarm &amp; Stopwatch</strong>: Shows the next countdown; start one with <code>remya_bar timer 25m tea</code> or <code>remya_bar timer 15:30 standup</code>, and see <code>remya_bar timer --help</code>.</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/images/pill-workspaces.svg" alt="Workspaces pill" height="34"></td>
     <td><strong>Workspace Switcher</strong>: Displays app icons, focused windows, and urgency indicators across workspaces.</td>
   </tr>
@@ -259,7 +263,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 |:----------------------------------------------------------------- |:------------------------------------------------------------------- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell surfaces, input handling, and `wayland-scanner` |
 | `sqlite`                                                          | Persistent notification history                                     |
-| `inter-font`, `noto-fonts-cjk`                                    | System typography and CJK fallback                                  |
+| `inter-font`, `noto-fonts-cjk` *(optional)*                       | System typography and CJK fallback                                  |
 | `networkmanager`, `bluez`                                         | Network and Bluetooth Quick Settings toggles                        |
 | `nvidia-utils` *(optional)*                                       | Provides `libnvidia-ml.so.1` for NVIDIA GPU metrics                 |
 | `codexbar-cli` *(optional)*                                       | Provides `codexbar` executable for AI quota                         |
@@ -279,29 +283,6 @@ PATH="$PWD/.fvm/flutter_sdk/bin:$PATH" flutter_rust_bridge_codegen generate --co
 fvm dart format lib/src/rust/hyprland_bridge lib/src/rust/system_bridge
 cargo fmt --all
 ```
-
-### NixOS development
-
-Use sibling Bar and Core checkouts. Follow `../remya-core/docs/nixos-debug.md`
-for the guest Hyprland session and isolated XDG roots. With those roots set,
-copy the Bar registration before starting Core.
-
-```sh
-install -Dm644 linux/packaging/remya-bar.json "$XDG_DATA_HOME/remya/apps/remya-bar.json"
-```
-
-From the Bar checkout in that session, enter the shell and run the debug bar.
-
-```sh
-nix-shell -I nixpkgs=channel:nixos-unstable
-fvm install --no-setup --skip-pub-get
-fvm flutter precache --linux
-fvm flutter pub get --enforce-lockfile
-GDK_BACKEND=wayland fvm flutter run -d linux --no-start-paused
-```
-
-Check the bar surface and a workspace change, then stop the debug process
-and check that Hyprland releases the reserved space.
 
 ### Validation & Local Installation
 

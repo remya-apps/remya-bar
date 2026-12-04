@@ -13,6 +13,8 @@ import 'package:remya_bar/features/tasks/tasks_block.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 const _channel = MethodChannel('top.remya.bar/popup');
 
 Future<void> _content(
@@ -21,24 +23,16 @@ Future<void> _content(
   Map<String, Object?> data, {
   bool opening = false,
   bool settle = true,
+  Map<String, Object?>? theme,
+  int? seed,
 }) async {
-  final reply = await tester.binding.defaultBinaryMessenger
-      .handlePlatformMessage(
-        _channel.name,
-        const StandardMethodCodec().encodeMethodCall(
-          MethodCall('content', {
-            'kind': kind,
-            'opening': opening,
-            'theme': const ThemeConfig().toMap(),
-            'data': data,
-          }),
-        ),
-        (ByteData? _) {},
-      );
-  expect(
-    () => const StandardMethodCodec().decodeEnvelope(reply!),
-    returnsNormally,
-  );
+  await dispatchPopupMessage(tester, _channel, 'content', {
+    'kind': kind,
+    'opening': opening,
+    'seed': ?seed,
+    'theme': theme ?? const ThemeConfig().toMap(),
+    'data': data,
+  });
   if (settle) {
     await tester.pumpAndSettle();
   } else {
@@ -71,6 +65,7 @@ Future<List<MethodCall>> _popup(WidgetTester tester, Size size) async {
 
 void main() {
   debugRemyaSettingsInstalled = true;
+  tearDownAll(() => debugRemyaSettingsInstalled = null);
   testWidgets('OSD popup text has no fallback underline', (tester) async {
     await _popup(tester, osdSize);
     for (final (value, tag) in [
@@ -345,52 +340,22 @@ void main() {
   testWidgets('popup text and container use the owning Flutter theme', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(344, 160);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    const channel = MethodChannel('top.remya.bar/popup');
-    final calls = <String>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-      call,
-    ) async {
-      calls.add(call.method);
-      return null;
-    });
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        channel,
-        null,
-      ),
-    );
-    await tester.pumpWidget(const BarPopupApp(channel: _channel));
-    await tester.pump();
-    expect(calls, ['ready']);
+    final calls = await _popup(tester, const Size(344, 160));
+    expect(calls.map((call) => call.method), ['ready']);
     const message =
         'A longer settings message that wraps inside a Flutter popup.';
     for (final mode in ['light', 'dark']) {
-      final reply = await tester.binding.defaultBinaryMessenger
-          .handlePlatformMessage(
-            channel.name,
-            const StandardMethodCodec().encodeMethodCall(
-              MethodCall('content', {
-                'kind': 'tooltip',
-                'seed': 0x328074,
-                'theme': ThemeConfig(
-                  styleVariant: 'vibrant',
-                  mode: mode,
-                  contrast: .high,
-                ).toMap(),
-                'data': {'message': message, 'scale': 1.5},
-              }),
-            ),
-            (ByteData? _) {},
-          );
-      expect(
-        () => const StandardMethodCodec().decodeEnvelope(reply!),
-        returnsNormally,
+      await _content(
+        tester,
+        'tooltip',
+        {'message': message, 'scale': 1.5},
+        seed: 0x328074,
+        theme: ThemeConfig(
+          styleVariant: 'vibrant',
+          mode: mode,
+          contrast: .high,
+        ).toMap(),
       );
-      await tester.pumpAndSettle();
       expect(find.text(message), findsOneWidget);
       final context = tester.element(find.text(message));
       final theme = RemyaTheme.fromConfig(

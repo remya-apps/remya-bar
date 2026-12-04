@@ -26,6 +26,7 @@ void main() {
                   artist: '',
                   album: '',
                   artUrl: '',
+                  artworkOwner: '',
                   playbackStatus: 'Paused',
                   canControl: false,
                   canGoNext: false,

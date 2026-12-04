@@ -8,10 +8,13 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `batteries`, `percentage`, `read_number`, `remaining_seconds`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<MediaPlayerSnapshot>> mediaPlayers() =>
     SystemRustLib.instance.api.crateApiMediaPlayers();
+
+Future<Uint8List?> mediaArtwork({required String url}) =>
+    SystemRustLib.instance.api.crateApiMediaArtwork(url: url);
 
 Stream<List<MediaPlayerSnapshot>> subscribeMedia() =>
     SystemRustLib.instance.api.crateApiSubscribeMedia();
@@ -172,6 +175,26 @@ Future<WeatherResult> weatherCached({
   longitude: longitude,
 );
 
+Stream<TimeSnapshot> subscribeTime() =>
+    SystemRustLib.instance.api.crateApiSubscribeTime();
+
+Future<TimePreview> timePreview({required String text}) =>
+    SystemRustLib.instance.api.crateApiTimePreview(text: text);
+
+Future<int> timeAdd({required String text, bool? ring}) =>
+    SystemRustLib.instance.api.crateApiTimeAdd(text: text, ring: ring);
+
+Future<void> timeAction({required int id, required String action}) =>
+    SystemRustLib.instance.api.crateApiTimeAction(id: id, action: action);
+
+Future<void> timeUndo() => SystemRustLib.instance.api.crateApiTimeUndo();
+
+Future<void> stopwatchAction({required String action}) =>
+    SystemRustLib.instance.api.crateApiStopwatchAction(action: action);
+
+Future<void> timePin({int? target}) =>
+    SystemRustLib.instance.api.crateApiTimePin(target: target);
+
 class BatterySnapshot {
   final String name;
   final double? percent;
@@ -213,6 +236,53 @@ class BatterySnapshot {
           powerWatts == other.powerWatts &&
           healthPercent == other.healthPercent &&
           cycleCount == other.cycleCount;
+}
+
+class CountdownItem {
+  final int id;
+  final String label;
+  final bool alarm;
+  final bool ring;
+  final String status;
+  final PlatformInt64 dueMs;
+  final PlatformInt64 leftMs;
+  final PlatformInt64 totalMs;
+
+  const CountdownItem({
+    required this.id,
+    required this.label,
+    required this.alarm,
+    required this.ring,
+    required this.status,
+    required this.dueMs,
+    required this.leftMs,
+    required this.totalMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      label.hashCode ^
+      alarm.hashCode ^
+      ring.hashCode ^
+      status.hashCode ^
+      dueMs.hashCode ^
+      leftMs.hashCode ^
+      totalMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CountdownItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          label == other.label &&
+          alarm == other.alarm &&
+          ring == other.ring &&
+          status == other.status &&
+          dueMs == other.dueMs &&
+          leftMs == other.leftMs &&
+          totalMs == other.totalMs;
 }
 
 class GpuSnapshot {
@@ -261,6 +331,7 @@ class MediaPlayerSnapshot {
   final String artist;
   final String album;
   final String artUrl;
+  final String artworkOwner;
   final String playbackStatus;
   final bool canControl;
   final bool canGoNext;
@@ -278,6 +349,7 @@ class MediaPlayerSnapshot {
     required this.artist,
     required this.album,
     required this.artUrl,
+    required this.artworkOwner,
     required this.playbackStatus,
     required this.canControl,
     required this.canGoNext,
@@ -297,6 +369,7 @@ class MediaPlayerSnapshot {
       artist.hashCode ^
       album.hashCode ^
       artUrl.hashCode ^
+      artworkOwner.hashCode ^
       playbackStatus.hashCode ^
       canControl.hashCode ^
       canGoNext.hashCode ^
@@ -318,6 +391,7 @@ class MediaPlayerSnapshot {
           artist == other.artist &&
           album == other.album &&
           artUrl == other.artUrl &&
+          artworkOwner == other.artworkOwner &&
           playbackStatus == other.playbackStatus &&
           canControl == other.canControl &&
           canGoNext == other.canGoNext &&
@@ -529,6 +603,12 @@ class NotificationSnapshot {
   /// Whether the notification is currently shown as a popup.
   final bool popup;
 
+  /// Whether the popup breaks through Do Not Disturb and shows over fullscreen.
+  final bool breakthrough;
+
+  /// Whether this authenticated Bar countdown waits for interaction over fullscreen.
+  final bool fullscreenAlarm;
+
   /// Sequence of the most recent heads-up alert, independent of history order.
   final int popupSequence;
   final bool transient;
@@ -554,6 +634,8 @@ class NotificationSnapshot {
     required this.imagePath,
     this.progress,
     required this.popup,
+    required this.breakthrough,
+    required this.fullscreenAlarm,
     required this.popupSequence,
     required this.transient,
     required this.resident,
@@ -578,6 +660,8 @@ class NotificationSnapshot {
       imagePath.hashCode ^
       progress.hashCode ^
       popup.hashCode ^
+      breakthrough.hashCode ^
+      fullscreenAlarm.hashCode ^
       popupSequence.hashCode ^
       transient.hashCode ^
       resident.hashCode ^
@@ -604,6 +688,8 @@ class NotificationSnapshot {
           imagePath == other.imagePath &&
           progress == other.progress &&
           popup == other.popup &&
+          breakthrough == other.breakthrough &&
+          fullscreenAlarm == other.fullscreenAlarm &&
           popupSequence == other.popupSequence &&
           transient == other.transient &&
           resident == other.resident &&
@@ -722,6 +808,34 @@ class ResourceDetails {
           uploadHistory == other.uploadHistory;
 }
 
+class StopwatchState {
+  final PlatformInt64 accumulatedMs;
+  final PlatformInt64? startedMs;
+  final Int64List lapsMs;
+
+  const StopwatchState({
+    required this.accumulatedMs,
+    this.startedMs,
+    required this.lapsMs,
+  });
+
+  static Future<StopwatchState> default_() =>
+      SystemRustLib.instance.api.crateApiStopwatchStateDefault();
+
+  @override
+  int get hashCode =>
+      accumulatedMs.hashCode ^ startedMs.hashCode ^ lapsMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StopwatchState &&
+          runtimeType == other.runtimeType &&
+          accumulatedMs == other.accumulatedMs &&
+          startedMs == other.startedMs &&
+          lapsMs == other.lapsMs;
+}
+
 class SystemSnapshot {
   final List<BatterySnapshot> batteries;
   final double? cpuPercent;
@@ -771,6 +885,72 @@ class SystemSnapshot {
           gpus == other.gpus &&
           networkOverview == other.networkOverview &&
           resources == other.resources;
+}
+
+class TimePreview {
+  final bool alarm;
+  final PlatformInt64 dueMs;
+  final String label;
+
+  const TimePreview({
+    required this.alarm,
+    required this.dueMs,
+    required this.label,
+  });
+
+  @override
+  int get hashCode => alarm.hashCode ^ dueMs.hashCode ^ label.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TimePreview &&
+          runtimeType == other.runtimeType &&
+          alarm == other.alarm &&
+          dueMs == other.dueMs &&
+          label == other.label;
+}
+
+class TimeSnapshot {
+  final List<CountdownItem> items;
+  final StopwatchState stopwatch;
+  final int? primary;
+  final int? pinned;
+  final int showRequests;
+  final bool canUndo;
+
+  const TimeSnapshot({
+    required this.items,
+    required this.stopwatch,
+    this.primary,
+    this.pinned,
+    required this.showRequests,
+    required this.canUndo,
+  });
+
+  static Future<TimeSnapshot> default_() =>
+      SystemRustLib.instance.api.crateApiTimeSnapshotDefault();
+
+  @override
+  int get hashCode =>
+      items.hashCode ^
+      stopwatch.hashCode ^
+      primary.hashCode ^
+      pinned.hashCode ^
+      showRequests.hashCode ^
+      canUndo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TimeSnapshot &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          stopwatch == other.stopwatch &&
+          primary == other.primary &&
+          pinned == other.pinned &&
+          showRequests == other.showRequests &&
+          canUndo == other.canUndo;
 }
 
 class TrayItem {

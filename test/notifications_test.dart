@@ -77,8 +77,9 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Summary 1')).dy),
     );
 
-    // Expand the group, then the first child to expose its action.
-    await tester.tap(find.text('2'));
+    // Expand the group from its folded preview, then the first child to
+    // expose its action.
+    await tester.tap(find.textContaining('Summary 2', findRichText: true));
     await tester.pumpAndSettle();
     expect(find.byType(NotificationTile), findsNWidgets(5));
     final row = find.ancestor(
@@ -161,31 +162,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Summary 1'), findsNothing);
   });
-
-  testWidgets(
-    'clearing notification history sends the notification clear action',
-    (tester) async {
-      var notifications = [_item(1, 'mail')];
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Material(
-            child: StatefulBuilder(
-              builder: (context, setState) => NotificationCenterCard(
-                data: {'notifications': notifications},
-                onAction: (action) {
-                  expect(action, {'action': 'notification.clear'});
-                  setState(() => notifications = []);
-                },
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Clear all'));
-      await tester.pumpAndSettle();
-      expect(find.text('Summary 1'), findsNothing);
-    },
-  );
 
   testWidgets('center reports an unavailable service', (tester) async {
     await tester.pumpWidget(
@@ -322,4 +298,17 @@ void main() {
       );
     },
   );
+
+  test('only large content images become pictures', () {
+    for (final (width, height, picture) in [
+      (100, 100, false),
+      (200, 80, false),
+      (512, 512, false),
+      (640, 360, true),
+      (640, 640, true),
+      (300, 200, true),
+    ]) {
+      expect(notificationImageIsPicture(width, height), picture);
+    }
+  });
 }

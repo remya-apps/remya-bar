@@ -57,7 +57,7 @@ Release uses `SettingsThemeController.service`. Debug theme priority is Bar's
 `config/config.local.toml`, Core's `config/shared/theme.toml`, then installed shared
 theme. The runner supplies an absolute repository root independently of cwd,
 through the application-wide `top.remya.paths` channel. Invalid themes retain
-the last valid theme. The installer checks system Inter (`inter-font` on Arch).
+the last valid theme. Fonts are optional (Arch optional dependencies).
 
 ## Hyprland IPC and output lifetime
 
@@ -100,8 +100,11 @@ queries without a subscriber or a compositor connection.
 
 Workspace and notification icon lookups share application-wide bounded LRUs
 with a 15-second retry delay for misses. GTK icon theme changes invalidate
-cached lookups. The notification icon byte cache is limited to 16 MiB. Absolute
-notification image paths are rechecked every 30 seconds while referenced.
+cached lookups. Notification icon and image bytes each have a 16 MiB cache.
+File-backed notification and tray artwork uses bounded regular-file reads and background decoding.
+Absolute notification image paths are rechecked every 30 seconds while referenced.
+Path images keep their size up to 640 px. Elongated images of at least 256 px and
+any image over 512 px show as content; smaller ones replace the leading icon.
 
 Fullscreen clients on the active or open special workspace hide only their
 output's bar, close its popups and release its exclusive zone. Leaving fullscreen
@@ -153,6 +156,38 @@ including scrolling. Reduced motion jumps to animation endpoints.
 Tooltips wait 500 ms and close on exit/disposal. Removing an output releases its
 windows, views and channels without cooling the shared engine.
 
+## Command line
+
+`remya_bar timer` and `remya_bar stopwatch` are clients, handled in `main()` before
+the application exists. They never start a bar, and a re-exec never replays them.
+Each makes one call to `Run(as args, s cwd, ay stdin) -> (i code, ay stdout, ay
+stderr)` on `top.remya.bar.Cli`, path `/top/remya/bar/cli`, interface
+`top.remya.bar.Cli1`. Rust parses the arguments and formats the reply. Exit codes
+are 0 done, 1 failed or cancelled, 2 usage and 3 when Bar is not running. Calls
+run concurrently, retry for a second while Bar re-execs, and `timer wait`
+reconnects for six seconds. `-` reads up to 1 MiB of standard input.
+
+## Countdowns and stopwatch
+
+A timer and an alarm are one countdown: a duration makes a timer that notifies
+once, a clock time makes an alarm that rings. `--ring` and `--notify` override
+that. Alarms cannot be paused. A clock time that has passed means tomorrow.
+Rust owns the state, saved atomically with absolute deadlines in
+`$XDG_STATE_HOME/remya/bar/time.json` (0600), so a re-exec or suspend loses nothing.
+It sleeps until the next deadline, at most 60 seconds while one is pending, and
+does not wake otherwise. An alarm more than 60 seconds late is reported as missed.
+An unreadable file is moved to `time.json.invalid`.
+
+Ringing and missed countdowns send a Critical transient notification with
+Dismiss and Snooze, and repeat `alarm-clock-elapsed` for up to 60 seconds. A
+finished timer sends a Normal one with Repeat and +5 min.
+The pill, its card and the sidebar's Time page share `TimeBackend.instance`.
+`remya_bar timer show` opens the Time page on the focused output with keyboard
+focus. Views tick on the shared clock only while visible and changing.
+The pinned surface is one per session. It shares the floating on-screen
+keyboard's placement and dragging, never takes focus, stays above fullscreen
+windows, and saves its position in `$XDG_STATE_HOME/remya/bar/pinned.ini`.
+
 ## Notifications and tray
 
 `remya_bar_system` owns `org.freedesktop.Notifications` process-wide. It requests
@@ -161,10 +196,15 @@ daemon owns it. The notification card's Retry button requests an immediate
 attempt. Capabilities are `actions sound body body-markup body-hyperlinks
 icon-static persistence`.
 
-IDs skip zero and live IDs. Replacement updates in place and starts a new
+IDs skip zero and live IDs. Only the originating D-Bus connection can close or
+replace an entry. A replacement for an unknown or foreign ID creates a new
+entry. Actions and closure signals go directly to the originating connection.
+A same-owner replacement updates in place and starts a new
 heads-up alert only when the title changes. Images validate
 rowstride and are capped at 128 px. Body markup allows only bold, italic,
-underline and http/https/mailto links; malformed markup falls back to raw text.
+underline and http/https/mailto links. Malformed or excessively nested markup
+falls back to plain text. Each notification admits up to 16 KiB of body text
+and 16 action pairs.
 The nonstandard `value` hint supplies progress. Low urgency goes to Silent
 history. Timeout -1 uses Bar's configured duration (5 seconds by default,
 configurable from 1 to 600 seconds). Positive durations have a two-second
@@ -180,13 +220,16 @@ Bulk removal clears matching history entries in one transaction and preserves
 resident entries. Global clearing also preserves Critical notifications by
 default. Settings → Notifications can include Critical entries in global clear.
 Restored entries never replay popups, sounds or actions belonging to the old
-daemon. Tests use isolated state roots and buses.
-The application applies Core's notification preferences to Rust in order.
+daemon. The original sender can still close or replace its entry after a Bar
+restart on the same session bus. Older entries without verified ownership
+remain available in the notification center. Tests use isolated state roots and buses.
+Popups and notification sounds wait for the first valid Core notification
+preferences. Eligible notifications can enter history while settings load.
 All outputs observe the same applied Do Not Disturb setting. Rust sleeps until
 the next schedule boundary, recomputed when preferences change. Critical,
 priority-call and priority-app
 notifications bypass suppression. Sound uses `canberra-gtk-play` unless disabled
-or suppressed; replacements stay silent.
+or suppressed. Playback concurrency and duration are bounded. Replacements stay silent.
 
 The bell opens notification history in a card on the left. The notification
 card and right sidebar each open on one output at a time and sit 8 px from
@@ -196,10 +239,14 @@ alerts and an overflow link on the configured side, left by default. The gap is
 16 px below a top bar or 24 px above a bottom bar. Changing Popup position in
 Settings → Notifications moves an active stack immediately. The stack is hidden
 while that output's notification card is open. Closing either panel or the toast
-stack unmaps its surface and clears the Flutter content. Each output retains
+stack unmaps its surface and clears the Flutter content. Above a fullscreen
+window only the newest alert that bypasses suppression shows, for ten seconds;
+Bar's own alarms stay until answered. The rest return when fullscreen ends. Each output retains
 those native views so in-flight GTK keyboard callbacks can finish safely.
 
 The tray registers a StatusNotifierHost and supplies a watcher only if absent.
+Its watcher admits up to 16 paths per connection and 128 in total. It releases
+a disconnected publisher’s registrations when its unique bus name disappears.
 Visible tray widgets share one D-Bus signal subscription (`StatusNotifierItem`,
 `StatusNotifierWatcher` and `NameOwnerChanged`, debounced 50 ms with a 60 s
 full-resync safety net) and icon lookup. Rust re-reads only items whose sender
@@ -238,7 +285,10 @@ Core's per-output `display-gamma:<output>` API for software dimming. An output
 with a usable gamma ramp can dim without hardware control. When its ramp is
 unavailable, Bar leaves only the hardware range if present. If applying gamma
 fails after a move to the hardware minimum, Bar attempts to restore the prior
-hardware brightness. Sliders throttle to 60 ms, send release values and hold them
+hardware brightness. The sidebar brightness track is one continuous 1:1 scale
+over both ranges with a tick at the hardware minimum; the OSD shows them as two
+stages that brightness keys cross. Sliders throttle to 60 ms, send release values
+and hold them
 until readback catches up or 1.5 seconds pass.
 
 OSD follows Core change signals, reloads its baseline on reconnect/output changes,
@@ -268,14 +318,34 @@ playing instead of re-reading every second.
 Player selection is shared across outputs; reconnects use bounded backoff and
 unchanged snapshots are suppressed. Optimistic playback expires after two seconds
 or rolls back on failure. Seek validates capabilities, unique owner and track ID.
-Media artwork supplies the pill/card palette. Optional marquee runs at 20 Hz and
-pauses while the keyboard is visible. Core owns output-device volume writes.
+Media artwork supplies the pill and card palette. Local artwork loads directly.
+For online artwork, the media card offers approval for the current player's
+unique session bus connection. Approval and cached images are cleared when the
+owner disconnects or the bus connection is lost. Approved tracks share a small
+in-memory cache across outputs and the card. Downloads connect directly to
+validated public addresses, including on redirects, and have a five-second
+deadline and a 5 MiB limit. Optional marquee runs at 20 Hz and pauses while the
+keyboard is visible. Core owns output-device volume writes.
 
 The application owns one AI usage poller and applies Core preference updates
 from change and service-availability signals. Normal and forced reads share the
-same single-flight logic. A failed fetch leaves the latest sample available
-until its freshness window expires. Large response bodies decode off the UI
-isolate.
+same single-flight logic. A failed fetch keeps the latest sample; providers
+older than `ai-ring.stale-after` (10, 15, 30 or 60 minutes, default 15) are
+dimmed, not hidden. A quota window past its `resetsAt` has no known value, and
+the poller reads again five seconds after the earliest upcoming reset. Large
+response bodies decode off the UI isolate.
+
+The AI quota pill shows providers with usable quota data in pinned order. With
+no providers pinned, it shows every tracked provider with usable data.
+
+## Data freshness
+
+Retrieved data is fresh, out of date or expired. Each source has its own
+`stale-after` preference, sized to its refresh cadence. Out-of-date data stays
+visible: its pill content is dimmed, its tooltip adds `Updated … ago`, and its
+card shows a status banner with Retry. Expired data is dropped: weather after
+24 hours and AI quota windows at reset. Calendar and Tasks data never expires.
+Errors such as a required sign-in take precedence over the out-of-date state.
 
 ## Weather
 
@@ -302,12 +372,15 @@ codes use the global theme.
 All views share one Rust cache. It coalesces attempts for the same coordinates
 within 30 seconds. The most recently retrieved forecast is saved atomically
 under `$XDG_CACHE_HOME/remya/bar/weather.json` with absolute HOME fallback.
-The cache-only bridge method reads it without a provider call. With background
+The cache-only bridge method reads it without a provider call. Background
+requests wait for the saved refresh preference to load. With background
 fetching off, opening a forecast can refresh the cache and closing the last
 forecast stops automatic requests. Refresh errors retain cached data for the
 same coordinates for up to 24 hours. The controller applies retry backoff and
 honors a provider Retry-After response. The UI distinguishes retrieval time
-from model validity.
+from model validity. A forecast older than `weather.stale-after` (30, 60, 120
+or 180 minutes, default 60, always longer than the refresh interval) or with a
+refresh error is out of date.
 
 Weather condition icons come from [Meteocons](https://meteocons.com/) by Bas
 Milius. The forecast hero uses animated fill Lottie assets. The pill,
@@ -334,7 +407,9 @@ weather data, location search and icon sources. See
 The clock card is the only Tasks surface. It groups incomplete tasks as Working
 on, Today and Upcoming. Undated tasks appear after dated tasks in Upcoming and
 are included at every Upcoming range. Tasks and Calendar share the Google account,
-browser authorization and account selection in Google app links. Settings →
+browser authorization and account selection in Google app links. Bar sends
+calendar and task URLs directly to the desktop OpenURI portal over the session
+bus, including signed meeting links. Settings →
 Tasks requests the existing Tasks read/write grant, shows the last successful
 sync, and edits `tasks-clock` through BarPreferences. The setting owns the visible
 lists, Upcoming range, Working on switch and limit, and assigned-task
@@ -351,6 +426,8 @@ Refresh runs when the clock card opens and its data is older than 60 seconds,
 every five minutes while any clock card is open, every 15 minutes in the
 background, and after resume or renewed connectivity. Failures back off for
 one, two, five and 15 minutes. Cached tasks remain visible during failures.
+A last sync older than `tasks-clock.stale-after` (30, 60, 120 or 360 minutes,
+default 60) shows an out-of-date banner.
 The card shows progress for the first load without a cache.
 
 The account-specific cache, completion journal and Working on IDs live in
@@ -418,5 +495,7 @@ The card and Settings call Core’s read-only Google Calendar interface. Core
 owns OAuth, Secret Service, fixed HTTPS endpoints and the private calendar
 cache. Bar watches Core’s Google account invalidation, network reconnection
 and logind resume, and schedules refresh while the card is open and in the
-background. The agenda retains cached events during a refresh failure. Google
+background. The agenda retains cached events during a refresh failure. Events
+synced longer ago than `calendar.stale-after` (30, 60, 120 or 360 minutes,
+default 60) show an out-of-date banner. Google
 Calendar handles creating, editing and responding to events in the browser.

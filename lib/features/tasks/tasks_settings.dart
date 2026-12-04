@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../widgets/data_freshness.dart';
+import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_tiles.dart';
 import 'tasks_integration.dart';
 import 'tasks_preferences.dart';
@@ -92,29 +95,29 @@ class TasksSettings extends StatelessWidget {
                       if (status?.configured == true &&
                           !connecting &&
                           (!connected || store.state == .authRequired))
-                        FilledButton(
+                        SettingsButton(
+                          variant: .filled,
                           onPressed: () => _runTaskAction(
                             context,
                             'Couldn’t update the Google connection',
                             store.connect,
                           ),
-                          child: Text(
-                            connected || store.state == .authRequired
-                                ? 'Reconnect'
-                                : 'Connect Google Tasks',
-                          ),
+                          label: connected || store.state == .authRequired
+                              ? 'Reconnect'
+                              : 'Connect Google Tasks',
                         ),
                       if (connecting)
-                        OutlinedButton(
+                        SettingsButton(
                           onPressed: () => _runTaskAction(
                             context,
                             'Couldn’t cancel Google sign-in',
                             store.cancelAuthorization,
                           ),
-                          child: const Text('Cancel sign-in'),
+                          label: 'Cancel sign-in',
                         ),
                       if (accountId != null)
-                        OutlinedButton(
+                        SettingsButton(
+                          variant: .destructive,
                           onPressed: connecting
                               ? null
                               : () async {
@@ -134,7 +137,7 @@ class TasksSettings extends StatelessWidget {
                                     );
                                   }
                                 },
-                          child: const Text('Disconnect'),
+                          label: 'Disconnect',
                         ),
                     ],
                   ),
@@ -146,7 +149,7 @@ class TasksSettings extends StatelessWidget {
                     'Last synced',
                     detail:
                         '${local.formatMediumDate(lastSync)} · '
-                        '${local.formatTimeOfDay(TimeOfDay.fromDateTime(lastSync))}',
+                        '${RemyaFormats.of(context).time(lastSync)}',
                   ),
               ],
             ),
@@ -157,7 +160,7 @@ class TasksSettings extends StatelessWidget {
                 children: [
                   settingTile(
                     'Visible lists',
-                    control: OutlinedButton(
+                    control: SettingsButton(
                       onPressed: busy || accountId == null || lists.isEmpty
                           ? null
                           : () async {
@@ -185,11 +188,9 @@ class TasksSettings extends StatelessWidget {
                                     : accountId,
                               }, revision: revision);
                             },
-                      child: Text(
-                        visible.isEmpty
-                            ? 'All lists'
-                            : '${visible.length} selected',
-                      ),
+                      label: visible.isEmpty
+                          ? 'All lists'
+                          : '${visible.length} selected',
                     ),
                   ),
                   choose('Upcoming range', preferences.upcomingDays, const {
@@ -233,6 +234,22 @@ class TasksSettings extends StatelessWidget {
                         }
                       },
                     ),
+                ],
+              ),
+              SettingsGroup(
+                title: 'Updates',
+                children: [
+                  settingTile(
+                    staleAfterTitle,
+                    detail: 'Older tasks show a notice in the calendar',
+                    control: SettingChoice<int>(
+                      selected: preferences.staleAfter,
+                      choices: staleAfterLabels(syncStaleChoices),
+                      onSelected: busy
+                          ? null
+                          : (value) => update('stale-after', value),
+                    ),
+                  ),
                 ],
               ),
             ],

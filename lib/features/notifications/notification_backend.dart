@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
@@ -47,17 +48,20 @@ class NotificationBackend extends ChangeNotifier {
   Future<void> _fullscreenWrites = Future.value();
   Object? _popupHost;
   Object? get popupHost => _popupHost;
-  late final _iconBytes = BarIconCache<Uint8List>(
-    lookup: _lookupIconBytes,
+  late final _iconBytes = _byteCache('lookupTray');
+  late final _imageBytes = _byteCache('lookupPicture');
+  late final _iconPaths = BarIconCache<String>(
+    lookup: lookupBarIconPaths,
+    onChanged: notifyListeners,
+    retryOnIdle: true,
+  );
+
+  BarIconCache<Uint8List> _byteCache(String method) => .new(
+    lookup: (names) => _lookupBytes(method, names),
     onChanged: notifyListeners,
     size: (bytes) => bytes.lengthInBytes,
     refreshAfter: (key) =>
         key.startsWith('/') ? const Duration(seconds: 30) : null,
-    retryOnIdle: true,
-  );
-  late final _iconPaths = BarIconCache<String>(
-    lookup: lookupBarIconPaths,
-    onChanged: notifyListeners,
     retryOnIdle: true,
   );
 
@@ -173,38 +177,52 @@ class NotificationBackend extends ChangeNotifier {
   /// views can read.
   void _resolveIcons(List<api.NotificationSnapshot> items) {
     final names = <String>{};
+    final images = <String>{};
     final entries = <String>{};
     final desktopEntries = <String>{};
     for (final item in items.reversed) {
-      for (final name in [item.appIcon, item.imagePath]) {
-        final resolved = _iconName(name);
-        if (resolved != null) names.add(resolved);
-      }
+      final image = _iconName(item.imagePath);
+      names.addAll({
+        ?_iconName(item.appIcon),
+        if (_symbolicIcon(image)) ?image,
+      });
+      images.addAll({?image});
       if (item.desktopEntry.isNotEmpty) {
         entries.add(item.desktopEntry);
         desktopEntries.add(item.desktopEntry);
       }
     }
     _iconBytes.resolve(names);
+    _imageBytes.resolve(images);
     _iconPaths.resolve(entries);
     _appNames.resolve(desktopEntries);
   }
 
   /// Popup view data; images travel as PNG bytes or raw ARGB.
   Map<String, Object?> toData(api.NotificationSnapshot item) {
-    final icon = _iconName(item.appIcon);
-    final image = _iconBytes[_iconName(item.imagePath)];
+    final imageName = _iconName(item.imagePath);
+    // A symbolic image is a tinted glyph, not artwork.
+    final glyph = _symbolicIcon(imageName);
+    final icon = glyph ? imageName : _iconName(item.appIcon);
     final iconBytes = _iconBytes[icon];
     final iconPath = _iconPaths[item.desktopEntry];
-    final png = image == null ? null : ByteData.sublistView(image);
-    final squareImage = item.imageArgb.isNotEmpty
-        ? item.imageWidth == item.imageHeight
-        : png != null &&
-              png.lengthInBytes >= 24 &&
-              png.getUint32(16) == png.getUint32(20);
+    final argb = item.imageArgb.isNotEmpty;
+    final png = argb || glyph ? null : _imageBytes[imageName];
+    final (width, height) = argb
+        ? (item.imageWidth, item.imageHeight)
+        : png == null
+        ? (0, 0)
+        : pngSize(png);
     final isMessage = item.category == 'im' || item.category.startsWith('im.');
     final desktop = '${item.desktopEntry} ${item.appName}'.toLowerCase();
-    final avatar = isMessage || (squareImage && _chatApp.hasMatch(desktop));
+    final avatar =
+        isMessage ||
+        (width > 0 && width == height && _chatApp.hasMatch(desktop));
+    final picture = !avatar && notificationImageIsPicture(width, height);
+    // Senders that repeat their application icon as the image have no artwork.
+    final hasImage =
+        width > 0 &&
+        (argb || picture || imageName != icon || iconBytes == null);
     return {
       'id': item.id,
       'appName': _appNames[item.desktopEntry] ?? item.appName,
@@ -212,6 +230,7 @@ class NotificationBackend extends ChangeNotifier {
       'resident': item.resident,
       'category': item.category,
       'avatar': avatar,
+      'picture': picture,
       'summary': item.summary,
       'body': [
         for (final run in item.body)
@@ -235,12 +254,11 @@ class NotificationBackend extends ChangeNotifier {
       'iconSymbolic': iconBytes != null
           ? _symbolicIcon(icon)
           : _symbolicIcon(iconPath),
-      if (item.imageArgb.isNotEmpty) ...{
-        'imageArgb': item.imageArgb,
-        'imageWidth': item.imageWidth,
-        'imageHeight': item.imageHeight,
-      } else
-        'image': image,
+      if (hasImage) ...{
+        argb ? 'imageArgb' : 'image': argb ? item.imageArgb : png,
+        'imageWidth': width,
+        'imageHeight': height,
+      },
     };
   }
 
@@ -253,6 +271,7 @@ class NotificationBackend extends ChangeNotifier {
     _retry?.cancel();
     unawaited(_subscription?.cancel());
     _iconBytes.dispose();
+    _imageBytes.dispose();
     _iconPaths.dispose();
     _appNames.dispose();
     if (_ownsSettings) unawaited(_settings.close());
@@ -267,9 +286,30 @@ final _chatApp = RegExp(
 bool _symbolicIcon(String? name) =>
     name != null && (name.endsWith('-symbolic') || name.contains('-symbolic.'));
 
-Future<Map<String, Uint8List>> _lookupIconBytes(List<String> names) async {
+/// Whether an image is content worth a large preview. The specification's image
+/// hints mostly carry small artwork, such as site icons and covers.
+bool notificationImageIsPicture(int width, int height) {
+  final longest = math.max(width, height);
+  // Application and web icons go up to 512.
+  return longest > 512 ||
+      longest >= 256 && longest >= math.min(width, height) * 1.25;
+}
+
+/// The size in a PNG header; zero when [bytes] is not a PNG.
+(int, int) pngSize(Uint8List bytes) {
+  if (bytes.lengthInBytes < 24) return (0, 0);
+  final header = ByteData.sublistView(bytes);
+  return header.getUint32(0) == 0x89504e47
+      ? (header.getUint32(16), header.getUint32(20))
+      : (0, 0);
+}
+
+Future<Map<String, Uint8List>> _lookupBytes(
+  String method,
+  List<String> names,
+) async {
   final bytes = await barIconChannel.invokeMapMethod<String, Uint8List>(
-    'lookupTray',
+    method,
     [
       for (final name in names) [name, ''],
     ],

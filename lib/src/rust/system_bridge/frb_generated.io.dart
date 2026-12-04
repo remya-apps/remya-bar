@@ -39,6 +39,11 @@ abstract class SystemRustLibApiImplPlatform
   dco_decode_StreamSink_notification_center_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<TimeSnapshot> dco_decode_StreamSink_time_snapshot_Sse(
+    dynamic raw,
+  );
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -86,6 +91,9 @@ abstract class SystemRustLibApiImplPlatform
   WeatherSnapshot dco_decode_box_autoadd_weather_snapshot(dynamic raw);
 
   @protected
+  CountdownItem dco_decode_countdown_item(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
@@ -99,6 +107,9 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   List<BatterySnapshot> dco_decode_list_battery_snapshot(dynamic raw);
+
+  @protected
+  List<CountdownItem> dco_decode_list_countdown_item(dynamic raw);
 
   @protected
   List<GpuSnapshot> dco_decode_list_gpu_snapshot(dynamic raw);
@@ -122,6 +133,9 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
 
   @protected
   Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
@@ -205,10 +219,22 @@ abstract class SystemRustLibApiImplPlatform
   WeatherSnapshot? dco_decode_opt_box_autoadd_weather_snapshot(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   ResourceDetails dco_decode_resource_details(dynamic raw);
 
   @protected
+  StopwatchState dco_decode_stopwatch_state(dynamic raw);
+
+  @protected
   SystemSnapshot dco_decode_system_snapshot(dynamic raw);
+
+  @protected
+  TimePreview dco_decode_time_preview(dynamic raw);
+
+  @protected
+  TimeSnapshot dco_decode_time_snapshot(dynamic raw);
 
   @protected
   TrayItem dco_decode_tray_item(dynamic raw);
@@ -268,6 +294,11 @@ abstract class SystemRustLibApiImplPlatform
   sse_decode_StreamSink_notification_center_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<TimeSnapshot> sse_decode_StreamSink_time_snapshot_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -325,6 +356,9 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  CountdownItem sse_decode_countdown_item(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
@@ -338,6 +372,11 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   List<BatterySnapshot> sse_decode_list_battery_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CountdownItem> sse_decode_list_countdown_item(
     SseDeserializer deserializer,
   );
 
@@ -373,6 +412,9 @@ abstract class SystemRustLibApiImplPlatform
   List<double?> sse_decode_list_opt_box_autoadd_f_64(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
 
   @protected
   Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
@@ -482,10 +524,22 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   ResourceDetails sse_decode_resource_details(SseDeserializer deserializer);
 
   @protected
+  StopwatchState sse_decode_stopwatch_state(SseDeserializer deserializer);
+
+  @protected
   SystemSnapshot sse_decode_system_snapshot(SseDeserializer deserializer);
+
+  @protected
+  TimePreview sse_decode_time_preview(SseDeserializer deserializer);
+
+  @protected
+  TimeSnapshot sse_decode_time_snapshot(SseDeserializer deserializer);
 
   @protected
   TrayItem sse_decode_tray_item(SseDeserializer deserializer);
@@ -547,6 +601,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_StreamSink_notification_center_Sse(
     RustStreamSink<NotificationCenter> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_time_snapshot_Sse(
+    RustStreamSink<TimeSnapshot> self,
     SseSerializer serializer,
   );
 
@@ -620,6 +680,9 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_countdown_item(CountdownItem self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -634,6 +697,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_list_battery_snapshot(
     List<BatterySnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_countdown_item(
+    List<CountdownItem> self,
     SseSerializer serializer,
   );
 
@@ -676,6 +745,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_list_opt_box_autoadd_f_64(
     List<double?> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
     SseSerializer serializer,
   );
 
@@ -821,8 +896,20 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_resource_details(
     ResourceDetails self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_stopwatch_state(
+    StopwatchState self,
     SseSerializer serializer,
   );
 
@@ -831,6 +918,12 @@ abstract class SystemRustLibApiImplPlatform
     SystemSnapshot self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_time_preview(TimePreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_time_snapshot(TimeSnapshot self, SseSerializer serializer);
 
   @protected
   void sse_encode_tray_item(TrayItem self, SseSerializer serializer);

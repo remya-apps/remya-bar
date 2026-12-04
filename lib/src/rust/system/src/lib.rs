@@ -1,8 +1,10 @@
 pub mod api;
 mod frb_generated;
 
+mod cli;
 mod codexbar;
 mod media;
+mod media_artwork;
 mod notifications;
 mod tray;
 
@@ -11,5 +13,6 @@ mod nvml;
 mod resources;
 
 mod session;
+mod time;
 
 mod weather;

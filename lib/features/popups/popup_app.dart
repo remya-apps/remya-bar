@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/settings_contract.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../bar_theme.dart';
+import '../formats/bar_formats.dart';
 import '../keyboard/keyboard_panel.dart';
 import '../ai_usage/ai_usage_data.dart';
 import '../notifications/notification_toasts.dart';
 import '../notifications/notification_view.dart';
 import '../osd/osd_slider.dart';
+import '../time/bar_time.dart';
+import '../time/time_backend.dart';
+import '../time/time_pinned.dart';
 import '../tray/tray_menu_popup.dart';
 import '../workspaces/bar_workspaces.dart';
 import '../workspaces/workspace_overview.dart';
@@ -44,6 +49,7 @@ class _BarPopupAppState extends State<BarPopupApp>
     'datetime',
     'weather',
     'resources',
+    timeKind,
     aiUsageKind,
   }.contains(_kind);
   bool get _reduceMotion =>
@@ -159,6 +165,8 @@ class _BarPopupAppState extends State<BarPopupApp>
             'weather',
             'tray-menu',
             'notifications',
+            timeKind,
+            timePinnedKind,
             aiUsageKind,
             notificationToastsKind,
             osdKind,
@@ -169,8 +177,16 @@ class _BarPopupAppState extends State<BarPopupApp>
           message: 'Invalid popup content',
         );
       }
-      final baseTheme = RemyaTheme.fromMap(
-        Map<String, dynamic>.from(arguments['theme'] as Map),
+      final baseTheme = RemyaTheme.fromConfig(
+        ThemeConfig.fromMap(
+          Map<String, dynamic>.from(arguments['theme'] as Map),
+        ),
+        typography: switch (arguments['typography']) {
+          final Map map => TypographyConfig.fromMap(
+            Map<String, dynamic>.from(map),
+          ),
+          _ => const TypographyConfig(),
+        },
       );
       final seed = _seedColor(arguments['seed']);
       final theme = seed == null
@@ -180,6 +196,7 @@ class _BarPopupAppState extends State<BarPopupApp>
               mode: baseTheme.mode,
               contrast: baseTheme.contrast,
               seedColor: seed,
+              typography: baseTheme.typography,
             );
       final data = Map<String, Object?>.from(arguments['data'] as Map);
       if (arguments['kind'] == 'tooltip' &&
@@ -261,21 +278,26 @@ class _BarPopupAppState extends State<BarPopupApp>
         bottom: _bottom,
         child: MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: .linear(textScale)),
-          child: MouseRegion(
-            onEnter: (_) => _send(widget.channel.invokeMethod<void>('enter')),
-            onExit: (_) {
-              if (_kind != 'sidebar' &&
-                  _kind != 'notifications' &&
-                  _kind != keyboardKind) {
-                _navigator.currentState?.popUntil((route) => route.isFirst);
-              }
-              _send(widget.channel.invokeMethod<void>('leave'));
-            },
-            child: child!,
+          child: RemyaFormatsScope(
+            controller: barFormats,
+            child: MouseRegion(
+              onEnter: (_) => _send(widget.channel.invokeMethod<void>('enter')),
+              onExit: (_) {
+                if (_kind != 'sidebar' &&
+                    _kind != 'notifications' &&
+                    _kind != keyboardKind) {
+                  _navigator.currentState?.popUntil((route) => route.isFirst);
+                }
+                _send(widget.channel.invokeMethod<void>('leave'));
+              },
+              child: child!,
+            ),
           ),
         ),
       ),
-      home: _kind == keyboardKind
+      home: _kind == timePinnedKind
+          ? TimePinned(channel: widget.channel, backend: TimeBackend.instance)
+          : _kind == keyboardKind
           ? ClipRect(
               child: TweenAnimationBuilder<double>(
                 key: ValueKey(_opening),

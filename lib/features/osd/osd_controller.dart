@@ -18,6 +18,7 @@ class OsdState {
     this.muted = false,
     this.preMuteValue,
     this.max = osdVolumeMax,
+    this.kind,
   });
 
   final OsdType type;
@@ -26,12 +27,16 @@ class OsdState {
   final int? preMuteValue;
   final int max;
 
+  /// Core's `kind` of the volume's output.
+  final String? kind;
+
   Map<String, Object?> toData({double scale = 1.0}) => {
     'type': type.name,
     'value': value,
     'muted': muted,
     'preMuteValue': ?preMuteValue,
     'max': max,
+    'kind': ?kind,
     'scale': scale,
   };
 
@@ -42,10 +47,11 @@ class OsdState {
       other.value == value &&
       other.muted == muted &&
       other.preMuteValue == preMuteValue &&
-      other.max == max;
+      other.max == max &&
+      other.kind == kind;
 
   @override
-  int get hashCode => Object.hash(type, value, muted, preMuteValue, max);
+  int get hashCode => Object.hash(type, value, muted, preMuteValue, max, kind);
 }
 
 class OsdController extends ChangeNotifier {
@@ -70,6 +76,7 @@ class OsdController extends ChangeNotifier {
   final _shortcuts = <_OsdChange>[];
   bool _drainingShortcuts = false;
   String? _volumeOutput;
+  String? _volumeKind;
   int? _volumePercent;
   bool? _volumeMuted;
   int? _preMuteVolume;
@@ -132,6 +139,7 @@ class OsdController extends ChangeNotifier {
   void _onServiceChange(bool available) {
     _serviceRevision++;
     _volumeOutput = null;
+    _volumeKind = null;
     _volumePercent = null;
     _volumeMuted = null;
     _preMuteVolume = null;
@@ -236,6 +244,7 @@ class OsdController extends ChangeNotifier {
         _volumeMuted != muted;
     if (!muted || _volumeOutput != defaultOutput) _preMuteVolume = percent;
     _volumeOutput = defaultOutput;
+    _volumeKind = device?['kind'] as String?;
     _volumePercent = percent;
     _volumeMuted = muted;
     if (showChanges && hadBaseline && changed) _showVolume();
@@ -369,6 +378,7 @@ class OsdController extends ChangeNotifier {
       value: target,
       muted: type == .volume && target == 0,
       max: current.max,
+      kind: current.kind,
     );
     if (type != .volume) {
       final (hardware, gamma) = _brightnessPreview ?? (_hwBrightness, _gamma);
@@ -414,6 +424,7 @@ class OsdController extends ChangeNotifier {
                 ? base?.preMuteValue ?? _preMuteVolume
                 : plan.target,
             max: math.max(preferences.volumeMax, plan.target),
+            kind: _volumeKind,
           ),
         );
       case 'BrightnessUp' || 'BrightnessDown':
@@ -537,6 +548,7 @@ class OsdController extends ChangeNotifier {
         muted: _volumeMuted == true || percent == 0,
         preMuteValue: _preMuteVolume,
         max: math.max(preferences.volumeMax, percent),
+        kind: _volumeKind,
       ),
     );
   }

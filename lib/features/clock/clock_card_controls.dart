@@ -127,60 +127,6 @@ class _ClockHeaderButtonState extends State<_ClockHeaderButton> {
   );
 }
 
-class ClockCardStatusBanner extends StatelessWidget {
-  const ClockCardStatusBanner({
-    super.key,
-    required this.message,
-    required this.icon,
-    required this.action,
-    required this.onAction,
-  });
-
-  final String message;
-  final IconData icon;
-  final String action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final textStyle = theme.textTheme.bodySmall;
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: .all(_connectedOuterRadius),
-          color: colors.errorContainer,
-        ),
-        child: Padding(
-          padding: const .fromLTRB(14, 0, 6, 0),
-          child: Row(
-            spacing: 8,
-            children: [
-              Icon(icon, size: 18, color: colors.onErrorContainer),
-              Expanded(
-                child: Text(
-                  message,
-                  style: textStyle?.copyWith(color: colors.onErrorContainer),
-                ),
-              ),
-              TextButton(
-                onPressed: onAction,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.onErrorContainer,
-                  textStyle: textStyle?.copyWith(fontWeight: .w500),
-                ),
-                child: Text(action),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class ClockCardScrollFade extends StatelessWidget {
   const ClockCardScrollFade({
     super.key,

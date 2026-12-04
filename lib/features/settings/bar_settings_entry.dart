@@ -9,6 +9,7 @@ import 'package:remya_ui/settings_ui.dart';
 
 import '../tasks/tasks_settings.dart';
 import 'bar_google_account.dart';
+import '../formats/bar_formats.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_pages.dart';
 import 'bar_settings_tiles.dart';
@@ -90,6 +91,7 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
 
   void _open(String page) {
     if (page == remyaMaterialThemePageId ||
+        page == remyaFormatsPageId ||
         page == _accountPage ||
         page == _tasksPage ||
         barSettingsPages.any((entry) => entry.id == page)) {
@@ -131,6 +133,8 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
         theme: theme.theme(.light),
         darkTheme: theme.theme(.dark),
         themeMode: theme.mode,
+        builder: (context, child) =>
+            RemyaFormatsScope(controller: barFormats, child: child!),
         home: Column(
           children: [
             RemyaTitleBar(
@@ -172,6 +176,7 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
                     builder: (_) => const TasksSettings(),
                   ),
                   remyaMaterialThemePage(client: _controller.client),
+                  remyaFormatsPage(client: _controller.client),
                   RemyaSettingsPage(
                     id: _accountPage,
                     title: 'Account',
@@ -291,10 +296,7 @@ class _WeatherAttribution extends StatelessWidget {
         settingTile(
           title,
           detail: detail,
-          control: TextButton(
-            onPressed: () => _open(url),
-            child: const Text('View'),
-          ),
+          control: SettingsButton(onPressed: () => _open(url), label: 'View'),
         ),
     ],
   );

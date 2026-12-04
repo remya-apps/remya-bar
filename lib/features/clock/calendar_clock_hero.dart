@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import 'bar_clock.dart';
 import 'calendar_dates.dart';
@@ -57,22 +58,27 @@ class _CalendarClockHeroState extends State<CalendarClockHero> {
         '${_pad(minutes ~/ 60)}:${_pad(minutes % 60)}';
     final date = const DefaultMaterialLocalizations().formatFullDate(local);
     final separator = date.indexOf(', ');
+    final formats = RemyaFormats.of(context);
+    final secondary = TextStyle(
+      color: foreground.withValues(alpha: .7),
+      fontSize: 20,
+      letterSpacing: 0,
+    );
     final clock = FittedBox(
       fit: .scaleDown,
       alignment: .centerLeft,
       child: Text.rich(
         TextSpan(
-          text: _clock(local),
+          text: formats.customTime
+              ? formats.time(local)
+              : formats.hourMinute(local),
           children: [
-            if (widget.showSeconds)
-              TextSpan(
-                text: ' :${_pad(local.second)}',
-                style: TextStyle(
-                  color: foreground.withValues(alpha: .7),
-                  fontSize: 20,
-                  letterSpacing: 0,
-                ),
-              ),
+            if (!formats.customTime) ...[
+              if (widget.showSeconds)
+                TextSpan(text: ' :${_pad(local.second)}', style: secondary),
+              if (formats.dayPeriod(local) case final period?)
+                TextSpan(text: ' $period', style: secondary),
+            ],
           ],
         ),
         style: _type(context, 56, foreground, .w500).copyWith(
@@ -83,7 +89,7 @@ class _CalendarClockHeroState extends State<CalendarClockHero> {
     );
     final dateDetails = [
       Tooltip(
-        message: '${_clock(local.toUtc())} UTC',
+        message: '${formats.time(local.toUtc())} UTC',
         child: Material(
           color: colors.primary,
           shape: const StadiumBorder(),
@@ -175,5 +181,3 @@ TextStyle _type(
 );
 
 String _pad(int value) => value.toString().padLeft(2, '0');
-
-String _clock(DateTime time) => '${_pad(time.hour)}:${_pad(time.minute)}';

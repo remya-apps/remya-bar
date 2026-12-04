@@ -14,6 +14,7 @@ Map<String, Object?> mediaPopupData(
         'artist': player.artist,
         'album': player.album,
         'artUrl': player.artUrl,
+        'artworkOwner': player.artworkOwner,
         'status': player.playbackStatus,
         'canPlayPause':
             player.canControl &&

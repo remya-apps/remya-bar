@@ -1,9 +1,80 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/clock/bar_clock.dart';
 import 'package:remya_bar/features/clock/calendar_dates.dart';
 import 'package:remya_bar/features/clock/calendar_links.dart';
+import 'package:remya_bar/features/clock/clock_capsule.dart';
+import 'package:remya_client/remya_client.dart';
+import 'package:remya_ui/remya_ui.dart';
+
+import 'support/fixed_formats.dart';
 
 void main() {
+  testWidgets('the capsule follows the shared time and date formats', (
+    tester,
+  ) async {
+    final formats = await fixedFormats(
+      const FormatsConfig(timeFormat: '12h', dateFormat: 'dmy'),
+    );
+    addTearDown(formats.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            RemyaFormatsScope(controller: formats, child: child!),
+        home: Center(
+          child: SizedBox(
+            width: 220,
+            child: ClockCapsule(
+              time: DateTime(2026, 11, 29, 15, 4, 5),
+              showSeconds: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    final clock = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.textSpan != null,
+      ),
+    );
+    expect(clock.textSpan!.toPlainText(), '3:04:05 PM');
+    expect(find.text('29/11 Sun'), findsOneWidget);
+  });
+
+  testWidgets('a custom pattern is shown whole in the capsule', (tester) async {
+    final formats = await fixedFormats(
+      const FormatsConfig(
+        timeFormat: 'custom',
+        timePattern: "HH'h'mm",
+        dateFormat: 'custom',
+        datePattern: 'yyyy.MM.dd',
+      ),
+    );
+    addTearDown(formats.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            RemyaFormatsScope(controller: formats, child: child!),
+        home: Center(
+          child: SizedBox(
+            width: 260,
+            child: ClockCapsule(
+              time: DateTime(2026, 11, 29, 15, 4, 5),
+              showSeconds: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    final clock = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (widget) => widget is Text && widget.textSpan != null,
+      ),
+    );
+    expect(clock.textSpan!.toPlainText(), '15h04');
+    expect(find.text('2026.11.29 Sun'), findsOneWidget);
+  });
+
   test('week numbers follow the configured week across New Year', () {
     final jan1 = DateTime.utc(2021);
     final iso = calendarWeekStart(jan1, DateTime.monday);

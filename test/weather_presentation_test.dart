@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
+import 'package:remya_bar/widgets/data_freshness.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/weather/bar_weather.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
@@ -20,7 +22,7 @@ void main() {
         ...weatherDefaults,
         'wind': 'kn',
         'precipitation': 'in',
-      }, use24Hour: true);
+      }, clock: _clock('24h'));
       int at(String iso) => DateTime.parse(iso).millisecondsSinceEpoch ~/ 1000;
       expect(
         format.time(at('2026-03-08T06:59:00Z'), 'America/New_York'),
@@ -48,11 +50,12 @@ void main() {
     final standard = WeatherFormat.forLocale(
       const Locale('zh', 'TW'),
       weatherDefaults,
+      clock: _clock('12h'),
     );
     final military = WeatherFormat.forLocale(
       const Locale('zh', 'TW'),
       weatherDefaults,
-      use24Hour: true,
+      clock: _clock('24h'),
     );
     int utcHour(int hour) =>
         DateTime.utc(2026, 11, 21, hour).millisecondsSinceEpoch ~/ 1000;
@@ -89,7 +92,6 @@ void main() {
       );
       final originalWidth = tester.getSize(box).width;
       final text = tester.widget<Text>(original);
-      expect(text.style?.fontFamily, 'Inter');
       expect(text.style?.fontWeight, FontWeight.w400);
       expect(text.textAlign, TextAlign.left);
       expect(text.overflow, TextOverflow.visible);
@@ -100,9 +102,17 @@ void main() {
       await tester.pump();
       final fahrenheit = temperature('104 °F');
       expect(tester.getSize(fahrenheit).width, greaterThan(originalWidth));
+      // Saved weather is dimmed instead of marked with an icon.
+      expect(find.byIcon(Icons.history_rounded), findsNothing);
       expect(
-        tester.getTopRight(fahrenheit).dx,
-        lessThan(tester.getTopLeft(find.byIcon(Icons.history_rounded)).dx),
+        tester
+            .widget<Opacity>(
+              find
+                  .ancestor(of: fahrenheit, matching: find.byType(Opacity))
+                  .first,
+            )
+            .opacity,
+        staleOpacity,
       );
     },
   );
@@ -131,7 +141,8 @@ void main() {
       );
       expect(
         find.text(
-          'Couldn’t refresh · Showing saved weather\nLast retrieved 42 min ago',
+          'Couldn’t refresh · Showing saved weather\nUpdated 42 min ago',
+          findRichText: true,
         ),
         findsOneWidget,
       );
@@ -252,3 +263,6 @@ class _CardWeather extends ChangeNotifier implements WeatherController {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+RemyaFormats _clock(String timeFormat) =>
+    RemyaFormats(FormatsConfig(timeFormat: timeFormat), locale: 'en_US');

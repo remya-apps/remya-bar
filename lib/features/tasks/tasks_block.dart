@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock/calendar_dates.dart';
+import '../../widgets/data_freshness.dart';
 import '../clock/clock_card_controls.dart';
 import '../google/google_links.dart';
 import 'tasks_links.dart';
@@ -124,29 +125,48 @@ class _TasksBlockState extends State<TasksBlock> {
   Widget? _banner() {
     final pending = _store.pendingCount;
     final signInPending = _store.account?.pending == true;
+    final lastSync = _store.lastSync;
+    final age = lastSync == null
+        ? null
+        : updatedAgo(widget.now.difference(lastSync));
     return switch (_store.state) {
-      .offline => ClockCardStatusBanner(
+      .offline => BarStatusBanner(
         message: pending == 0
             ? 'Offline'
             : 'Offline · $pending ${pending == 1 ? 'change' : 'changes'} waiting to sync',
+        detail: age,
         icon: Icons.cloud_off_outlined,
         action: 'Retry',
         onAction: _refresh,
+        error: true,
       ),
-      .authRequired => ClockCardStatusBanner(
+      .authRequired => BarStatusBanner(
         message: 'Reconnect to sync your changes',
+        detail: age,
         icon: Icons.lock_outline,
         action: 'Retry',
         onAction: signInPending ? null : _connect,
+        error: true,
       ),
-      .error => ClockCardStatusBanner(
+      .error => BarStatusBanner(
         message: pending == 0
             ? 'Couldn’t sync'
             : 'Couldn’t sync. Your changes are saved on this device.',
+        detail: age,
         icon: Icons.error_outline,
         action: 'Retry',
         onAction: _refresh,
+        error: true,
       ),
+      .ready
+          when isStale(lastSync, widget.now, widget.preferences.staleAfter) =>
+        BarStatusBanner(
+          message: 'Showing saved tasks',
+          detail: age,
+          icon: Icons.cloud_off_outlined,
+          action: 'Retry',
+          onAction: _refresh,
+        ),
       _ => null,
     };
   }

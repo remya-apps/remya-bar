@@ -32,6 +32,11 @@
       "keywords": ["Google Calendar", "agenda", "first day of week", "week starts on"]
     },
     {
+      "id": "formats",
+      "title": "Time and date formats",
+      "keywords": ["12-hour", "24-hour", "clock", "first day of week", "short date", "custom pattern", "yyyy-MM-dd"]
+    },
+    {
       "id": "ai-ring",
       "title": "AI quota rings",
       "keywords": []
@@ -63,7 +68,6 @@
       "keywords": ["Google Calendar", "agenda", "first day of week", "week starts on"],
       "default": {
         "default-view": "week",
-        "week-start": "system",
         "show-week-numbers": true,
         "agenda-range": 14,
         "show-declined": false,
@@ -71,14 +75,14 @@
         "show-seconds": true,
         "calendar-account": "",
         "hidden-calendars": [],
-        "shown-calendars": []
+        "shown-calendars": [],
+        "stale-after": 60
       },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "default-view": {"enum": ["month", "week", "remember"]},
-          "week-start": {"enum": ["system", "monday", "sunday"]},
           "show-week-numbers": {"type": "boolean"},
           "agenda-range": {"type": "integer", "enum": [7, 14, 30]},
           "show-declined": {"type": "boolean"},
@@ -86,7 +90,8 @@
           "show-seconds": {"type": "boolean"},
           "calendar-account": {"type": "string", "maxLength": 256},
           "hidden-calendars": {"$ref": "#/$defs/calendar-ids"},
-          "shown-calendars": {"$ref": "#/$defs/calendar-ids"}
+          "shown-calendars": {"$ref": "#/$defs/calendar-ids"},
+          "stale-after": {"type": "integer", "enum": [30, 60, 120, 360]}
         },
         "$defs": {
           "calendar-ids": {
@@ -97,9 +102,9 @@
           }
         },
         "required": [
-          "default-view", "week-start", "show-week-numbers", "agenda-range",
+          "default-view", "show-week-numbers", "agenda-range",
           "show-declined", "fold-finished", "show-seconds", "calendar-account",
-          "hidden-calendars", "shown-calendars"
+          "hidden-calendars", "shown-calendars", "stale-after"
         ],
         "additionalProperties": false
       }
@@ -124,7 +129,8 @@
         "upcoming-days": 7,
         "working-on-enabled": true,
         "working-on-limit": 3,
-        "show-assigned": true
+        "show-assigned": true,
+        "stale-after": 60
       },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -140,11 +146,13 @@
           "upcoming-days": {"type": "integer", "enum": [3, 7, 14]},
           "working-on-enabled": {"type": "boolean"},
           "working-on-limit": {"type": "integer", "minimum": 1, "maximum": 3},
-          "show-assigned": {"type": "boolean"}
+          "show-assigned": {"type": "boolean"},
+          "stale-after": {"type": "integer", "enum": [30, 60, 120, 360]}
         },
         "required": [
           "visible-lists", "visible-lists-account", "upcoming-days",
-          "working-on-enabled", "working-on-limit", "show-assigned"
+          "working-on-enabled", "working-on-limit", "show-assigned",
+          "stale-after"
         ],
         "if": {"properties": {"visible-lists": {"minItems": 1}}},
         "then": {"properties": {"visible-lists-account": {"minLength": 1}}},
@@ -167,6 +175,7 @@
             "clock"
           ],
           [
+            "time",
             "tray"
           ],
           [
@@ -205,6 +214,7 @@
                   "media",
                   "workspaces",
                   "clock",
+                  "time",
                   "tray",
                   "ai-usage",
                   "weather",
@@ -214,7 +224,7 @@
               },
               "uniqueItems": true,
               "minItems": 1,
-              "maxItems": 10
+              "maxItems": 12
             },
             "contains": {
               "contains": {
@@ -255,10 +265,10 @@
           "click-cards": {
             "type": "array",
             "items": {
-              "enum": ["resources", "media", "clock", "ai-usage", "weather", "battery"]
+              "enum": ["resources", "media", "clock", "time", "ai-usage", "weather", "battery"]
             },
             "uniqueItems": true,
-            "maxItems": 6
+            "maxItems": 7
           }
         },
         "required": [
@@ -430,6 +440,7 @@
         "forecast": "hourly",
         "interval": 15,
         "background": true,
+        "stale-after": 60,
         "appearance": "weather",
         "color-pill": true
       },
@@ -484,6 +495,15 @@
           "background": {
             "type": "boolean"
           },
+          "stale-after": {
+            "type": "integer",
+            "enum": [
+              30,
+              60,
+              120,
+              180
+            ]
+          },
           "appearance": {
             "enum": [
               "weather",
@@ -503,8 +523,43 @@
           "forecast",
           "interval",
           "background",
+          "stale-after",
           "appearance",
           "color-pill"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "interval": {
+                  "const": 30
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "stale-after": {
+                  "minimum": 60
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "interval": {
+                  "const": 60
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "stale-after": {
+                  "minimum": 120
+                }
+              }
+            }
+          }
         ],
         "additionalProperties": false
       }
@@ -548,6 +603,7 @@
         "bluetooth",
         "audio",
         "night-light",
+        "time",
         "caffeine",
         "record",
         "screenshot",
@@ -579,12 +635,13 @@
             "airplane",
             "power-saver",
             "keyboard",
+            "time",
             "clipboard",
             "mic-mute"
           ]
         },
         "uniqueItems": true,
-        "maxItems": 17
+        "maxItems": 18
       }
     },
     "osd": {
@@ -832,7 +889,8 @@
         "pinned": [],
         "low-percent": 20,
         "show-used": false,
-        "ring-order": "5h-inner"
+        "ring-order": "5h-inner",
+        "stale-after": 15
       },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -849,8 +907,7 @@
                 "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
               }
             },
-            "uniqueItems": true,
-            "maxItems": 3
+            "uniqueItems": true
           },
           "low-percent": {
             "type": "integer",
@@ -865,13 +922,23 @@
               "5h-outer",
               "5h-inner"
             ]
+          },
+          "stale-after": {
+            "type": "integer",
+            "enum": [
+              10,
+              15,
+              30,
+              60
+            ]
           }
         },
         "required": [
           "pinned",
           "low-percent",
           "show-used",
-          "ring-order"
+          "ring-order",
+          "stale-after"
         ],
         "additionalProperties": false
       }

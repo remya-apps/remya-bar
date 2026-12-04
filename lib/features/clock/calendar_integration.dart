@@ -6,6 +6,7 @@ import 'package:remya_client/remya_client.dart';
 
 import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_controller.dart';
+import '../formats/bar_formats.dart';
 import 'calendar_dates.dart';
 import 'calendar_events.dart';
 
@@ -272,14 +273,11 @@ class CalendarIntegration extends ChangeNotifier {
   Iterable<CalendarWindow> get _activeWindows {
     if (_windows.isNotEmpty) return _windows.values.toSet();
     final today = calendarDay(DateTime.now());
-    final rule = calendarWeekRule(
-      preferences['week-start'] as String,
-      PlatformDispatcher.instance.locale.toLanguageTag(),
-    );
+    final first = barFormats.formats.firstWeekday;
     return {
       calendarWindow(
         today,
-        calendarWeekStart(DateTime.utc(today.year, today.month), rule.first),
+        calendarWeekStart(DateTime.utc(today.year, today.month), first),
       ),
     };
   }

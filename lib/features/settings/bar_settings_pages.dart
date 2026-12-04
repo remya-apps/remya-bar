@@ -3,10 +3,11 @@ import 'package:remya_ui/settings_ui.dart';
 
 import '../ai_usage/ai_usage_data.dart';
 import '../ai_usage/ai_quota_ring.dart';
+import '../../widgets/data_freshness.dart';
 import '../weather/weather_settings.dart';
 import 'bar_calendar_settings.dart';
 import 'bar_pill_layout.dart';
-import 'bar_preference_models.dart';
+import 'bar_preferences.dart';
 import 'bar_priority_apps.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_tiles.dart';
@@ -150,7 +151,7 @@ class BarSettingsPage extends StatelessWidget {
     'workspaces' => [
       settingTile(
         'Workspaces shown',
-        control: SettingNumberField(
+        control: SettingsNumberField(
           value: layout.workspaceCount,
           min: 1,
           max: 10,
@@ -275,7 +276,7 @@ class BarSettingsPage extends StatelessWidget {
         for (final id in [...folded.cast<String>()]..sort())
           settingTile(
             id,
-            control: FilledButton.tonalIcon(
+            control: SettingsButton(
               onPressed: controller.busy('folded-apps')
                   ? null
                   : () => controller.write('folded-apps', [
@@ -283,7 +284,7 @@ class BarSettingsPage extends StatelessWidget {
                         if (other != id) other,
                     ]),
               icon: const Icon(Icons.push_pin_outlined),
-              label: const Text('Pin to tray'),
+              label: 'Pin to tray',
             ),
           ),
     ],
@@ -299,7 +300,7 @@ class BarSettingsPage extends StatelessWidget {
       String detail,
       int min,
       int max,
-    ) => SettingSliderTile(
+    ) => SettingsSliderTile(
       key: ValueKey(field),
       title: title,
       detail: detail,
@@ -381,7 +382,7 @@ class BarSettingsPage extends StatelessWidget {
               detail:
                   'How long popups stay when the sender does not set a '
                   'duration. Critical notifications stay until closed.',
-              control: SettingNumberField(
+              control: SettingsNumberField(
                 value: notifications['popup-duration'] as int,
                 min: 1,
                 max: 600,
@@ -518,11 +519,10 @@ class BarSettingsPage extends StatelessWidget {
       if (providers != null) ...[
         SettingsGroup(
           title: "Shown in Remy'a Bar",
-          trailing: Text('${pinned.length} of 3'),
           children: [
             if (pinned.isEmpty)
               settingTile(
-                'No providers pinned. The bar shows the first three '
+                'No providers pinned. The bar shows all '
                 'tracked providers that report usage.',
               )
             else
@@ -580,16 +580,12 @@ class BarSettingsPage extends StatelessWidget {
                   key: ValueKey('ai-other-$id'),
                   id: id,
                   name: tracked[id]!,
-                  subtitle: pinned.length >= 3
-                      ? 'Hide a pinned provider to show this one'
-                      : null,
                   actions: [
-                    if (pinned.length < 3)
-                      TextButton.icon(
-                        onPressed: busy ? null : () => pin([...pinned, id]),
-                        icon: const Icon(Icons.push_pin_outlined),
-                        label: const Text('Show in bar'),
-                      ),
+                    SettingsButton(
+                      onPressed: busy ? null : () => pin([...pinned, id]),
+                      icon: const Icon(Icons.push_pin_outlined),
+                      label: 'Show in bar',
+                    ),
                   ],
                 ),
             ],
@@ -621,12 +617,24 @@ class BarSettingsPage extends StatelessWidget {
                         controller.update('ai-ring', 'ring-order', value),
             ),
           ),
+          settingTile(
+            staleAfterTitle,
+            detail: staleAfterDetail,
+            control: SettingChoice<int>(
+              selected: ring['stale-after'] as int,
+              choices: staleAfterLabels(aiStaleChoices),
+              onSelected: busy
+                  ? null
+                  : (value) =>
+                        controller.update('ai-ring', 'stale-after', value),
+            ),
+          ),
         ],
       ),
       SettingsGroup(
         title: 'Alerts',
         children: [
-          SettingSliderTile(
+          SettingsSliderTile(
             title: 'Low quota warning',
             detail: 'Warn when a window has this much quota or less left.',
             value: ring['low-percent'] as int,
@@ -654,14 +662,12 @@ class _ProviderTile extends StatelessWidget {
     required this.name,
     required this.actions,
     this.leading,
-    this.subtitle,
   });
 
   final String id;
   final String name;
   final List<Widget> actions;
   final Widget? leading;
-  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -679,7 +685,6 @@ class _ProviderTile extends StatelessWidget {
       ],
     ),
     title: Text(name),
-    subtitle: subtitle == null ? null : Text(subtitle!),
     trailing: Row(mainAxisSize: .min, children: actions),
   );
 }

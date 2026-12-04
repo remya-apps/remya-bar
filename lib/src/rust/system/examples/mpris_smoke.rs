@@ -110,6 +110,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let player = &snapshot[0];
         assert_eq!(player.bus_name, name);
         assert_eq!(player.title, "Transport fixture");
+        assert!(!player.artwork_owner.is_empty());
+        assert_ne!(player.artwork_owner, snapshot[1].artwork_owner);
+        assert_eq!(
+            player.artwork_owner,
+            media_players().await?[0].artwork_owner
+        );
         assert_eq!(player.position_seconds, Some(2.0));
         assert_eq!(player.length_seconds, Some(12.0));
         for action in ["previous", "next", "playPause"] {

@@ -11,22 +11,18 @@ import 'package:remya_bar/widgets/bar_pill.dart';
 import 'package:remya_bar/widgets/bar_tooltip.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import 'helpers/popup_test_helper.dart';
+
 late BarPopup _popup;
 
-Widget _host(
-  Widget child, {
-  bool disableAnimations = false,
-  RemyaTheme theme = const RemyaTheme(),
-}) => BarPopupScope(
-  popup: _popup,
-  theme: theme,
-  child: MaterialApp(
-    home: MediaQuery(
-      data: MediaQueryData(disableAnimations: disableAnimations),
-      child: Center(child: SizedBox(width: 204, height: 40, child: child)),
-    ),
-  ),
-);
+Widget _host(Widget child, {RemyaTheme theme = const RemyaTheme()}) =>
+    BarPopupScope(
+      popup: _popup,
+      theme: theme,
+      child: MaterialApp(
+        home: Center(child: SizedBox(width: 204, height: 40, child: child)),
+      ),
+    );
 
 Finder _surface() => find
     .descendant(
@@ -36,16 +32,7 @@ Finder _surface() => find
     .first;
 
 void main() {
-  setUp(() => _popup = BarPopup.forView(1));
-  tearDown(() => _popup.dispose());
-  setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_popup.channel, (_) async => null);
-  });
-  tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_popup.channel, null);
-  });
+  setUp(() => _popup = createTestPopup());
 
   testWidgets('clock adds the surface insets once to its body size', (
     tester,
@@ -166,14 +153,14 @@ void main() {
       await tester.pumpAndSettle();
       final surface = tester.widget<AnimatedContainer>(_surface());
       expect(tester.getSize(_surface()).height, 40);
+      final decoration = surface.decoration! as ShapeDecoration;
+      expect(decoration.color, expected.surfaceContainer);
+      final shape = decoration.shape as BarPillBorder;
       expect(
-        (surface.decoration as BoxDecoration).color,
-        expected.surfaceContainer,
-      );
-      expect(
-        (surface.decoration as BoxDecoration).borderRadius,
+        shape.radius,
         const BorderRadius.vertical(top: Radius.circular(20)),
       );
+      expect(shape.cardBodyWidth, isNotNull);
       expect(
         find.byWidgetPredicate(
           (widget) => widget is ColoredBox && widget.color == Colors.red,

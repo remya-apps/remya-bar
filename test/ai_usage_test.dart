@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -12,6 +13,8 @@ import 'package:remya_bar/features/ai_usage/bar_ai_quota.dart';
 import 'package:remya_bar/features/popups/bar_detail_card.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_ui/remya_ui.dart';
+
+import 'helpers/popup_test_helper.dart';
 
 late BarPopup _popup;
 
@@ -44,8 +47,6 @@ Map<String, Object?> _usage(DateTime now, {num used = 86}) => {
 };
 
 void main() {
-  setUp(() => _popup = BarPopup.forView(1));
-  tearDown(() => _popup.dispose());
   final now = DateTime.utc(2026, 11, 9, 9);
 
   setUpAll(loadAiIdentity);
@@ -91,7 +92,7 @@ void main() {
     );
   });
 
-  test('pill follows the pinned order and caps at three providers', () {
+  test('pill shows all eligible providers and follows the pinned order', () {
     List<Object?> pill(List<String> pinned) => aiPillProviders({
       'pinned': pinned,
       'providers': [
@@ -101,9 +102,9 @@ void main() {
       ],
     }, now).map((provider) => provider.id).toList();
 
-    expect(pill(const []), ['a', 'b', 'c']);
+    expect(pill(const []), ['a', 'b', 'c', 'd']);
     expect(pill(const ['d', 'empty', 'b']), ['d', 'b']);
-    expect(pill(const ['c', 'a', 'd', 'b']), ['c', 'a', 'd']);
+    expect(pill(const ['c', 'a', 'd', 'b']), ['c', 'a', 'd', 'b']);
   });
 
   test(
@@ -125,11 +126,21 @@ void main() {
       expect(data.toString(), isNot(contains('fixture@example.test')));
       final stale = AiQuotaProvider(
         data,
-        now.add(const Duration(minutes: 11)),
+        now.add(const Duration(minutes: 16)),
         20,
       );
-      expect(stale.tightest, isNull);
-      expect(stale.error, 'Usage data is out of date.');
+      // Out-of-date readings stay visible and are marked, not hidden.
+      expect(stale.stale, isTrue);
+      expect(stale.error, isNull);
+      expect(stale.tightest?.cadence, '5H');
+      expect(stale.tooltip, contains('Updated 16 min ago'));
+      expect(AiQuotaProvider(data, now, 20, staleAfter: 10).stale, isFalse);
+      // A window past its reset time has no known value.
+      final reset = provider.window('primary')!.reset!;
+      final expired = AiQuotaProvider(data, reset, 20);
+      expect(expired.window('primary'), isNull);
+      expect(expired.hasQuota, isTrue);
+      expect(expired.nextReset, isNot(reset));
       final invalid = AiQuotaProvider(
         aiProviderData(_codex, _usage(now, used: -1)),
         now,
@@ -229,24 +240,15 @@ void main() {
     'pill renders every provider and opens the card on hover or click',
     (tester) async {
       final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        _popup.channel,
-        (call) async {
-          calls.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          _popup.channel,
-          null,
-        ),
-      );
+      _popup = createTestPopup(calls: calls);
       final backend = _AiUsageBackend()
         ..data = {
           'providers': [
             for (final id in ['codex', 'claude', 'antigravity', 'other'])
-              aiProviderData({'id': id, 'name': id}, _usage(DateTime.now())),
+              aiProviderData({
+                'id': id,
+                'name': id,
+              }, _usage(DateTime.now(), used: id == 'claude' ? 70 : 86)),
             aiProviderData({'id': 'pi', 'name': 'Pi'}, {'usage': {}}),
           ],
         };
@@ -263,8 +265,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(AiQuotaRing), findsNWidgets(3));
-      expect(find.text('OT'), findsNothing);
+      expect(find.byType(AiQuotaRing), findsNWidgets(4));
+      expect(find.text('OT'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^14%\n\d+m$'), findRichText: true),
+        findsNWidgets(3),
+      );
+      expect(find.text('30%', findRichText: true), findsOneWidget);
       final images = tester.widgetList<SvgPicture>(find.byType(SvgPicture));
       final claude = images.singleWhere(
         (image) =>
@@ -278,6 +285,10 @@ void main() {
       await pointer.addPointer(location: tester.getCenter(pill));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 550));
+      expect(
+        find.textContaining(RegExp(r'^.*14%.*  \d+m$'), findRichText: true),
+        findsNWidgets(3),
+      );
       expect(
         calls
             .where((call) => call.method == 'show')
@@ -348,14 +359,8 @@ void main() {
       expect(find.text('Empty in ~28m'), findsOneWidget);
       expect(find.text('Vertex AI'), findsNothing);
       expect(find.text('Credits'), findsNothing);
-      expect(find.text('Banked resets'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
       final pace = find.text('Empty in ~28m');
       expect(tester.widget<Text>(pace).textAlign, TextAlign.end);
-      expect(
-        tester.getTopRight(pace).dx,
-        closeTo(tester.getTopRight(find.text('2')).dx, 1),
-      );
 
       expect(
         find.text('Code review  weekly', findRichText: true),
@@ -379,6 +384,73 @@ void main() {
     },
   );
 
+  testWidgets('card orders quotas outside in and unfolds banked resets', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    String at(Duration offset) => now.add(offset).toIso8601String();
+    Map<String, Object?> reset(String title, Duration expires) => {
+      'status': 'available',
+      'title': title,
+      'expires_at': at(expires),
+    };
+    final row = _usage(now);
+    Widget card(String ringOrder, {List<Object?> credits = const []}) =>
+        MaterialApp(
+          home: Scaffold(
+            body: BarDetailCard(
+              kind: aiUsageKind,
+              data: {
+                'ringOrder': ringOrder,
+                'providers': [
+                  aiProviderData(_codex, {
+                    ...row,
+                    'usage': {
+                      ...aiMap(row['usage']),
+                      'codexResetCredits': {'credits': credits},
+                    },
+                  }),
+                ],
+              },
+              onAction: (_) {},
+            ),
+          ),
+        );
+    double top(String text) => tester
+        .getTopLeft(find.textContaining(text, findRichText: true).first)
+        .dy;
+
+    await tester.pumpWidget(card('5h-inner'));
+    expect(top('Weekly  all models'), lessThan(top('Session  ')));
+    expect(top('Session  '), lessThan(top('Code review')));
+    // Without individual cards only the count is known.
+    expect(find.text('2'), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
+
+    await tester.pumpWidget(
+      card(
+        '5h-outer',
+        credits: [
+          reset('Later', const Duration(days: 12)),
+          reset('Soon', const Duration(hours: 30, minutes: 30)),
+          reset('Lapsed', const Duration(hours: -1)),
+          {...reset('Used', const Duration(days: 3)), 'status': 'redeemed'},
+        ],
+      ),
+    );
+    expect(top('Session  '), lessThan(top('Weekly  all models')));
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('1d 6h left'), findsOneWidget);
+    expect(find.text('Soon'), findsNothing);
+    await tester.ensureVisible(find.text('Banked resets'));
+    await tester.tap(find.text('Banked resets'));
+    await tester.pumpAndSettle();
+    expect(find.text('1d 6h left'), findsNWidgets(2));
+    expect(top('Soon'), lessThan(top('Later')));
+    expect(find.text('Lapsed'), findsNothing);
+    expect(find.text('Used'), findsNothing);
+  });
+
   test('a single quota window always uses the outer ring', () {
     for (final slot in quotaSlots) {
       for (final ringOrder in ['5h-outer', '5h-inner']) {
@@ -389,11 +461,7 @@ void main() {
           now,
           20,
         );
-        final (:outer, :inner) = AiQuotaRing(
-          provider,
-          showUsed: false,
-          ringOrder: ringOrder,
-        ).resolveWindows();
+        final (:outer, :inner) = provider.ringWindows(ringOrder);
         expect(outer?.slot, slot);
         expect(inner, isNull);
       }
@@ -403,6 +471,7 @@ void main() {
   testWidgets(
     'supports showUsed, 5h-inner ring order, AGY label, and % style',
     (tester) async {
+      _popup = createTestPopup();
       final now = DateTime.now();
       final backend = _AiUsageBackend()
         ..data = {
@@ -432,12 +501,19 @@ void main() {
       _popup.openCard.value = aiUsageKind;
       await tester.pumpAndSettle();
       expect(find.textContaining('AGY'), findsOneWidget);
+      final values = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(BarAiQuota),
+          matching: find.textContaining('%', findRichText: true),
+        ),
+      );
+      expect(values.size.width, values.getMaxIntrinsicWidth(.infinity));
       expect(find.textContaining('ANTIGRAVITY'), findsNothing);
       expect(find.textContaining('70%', findRichText: true), findsOneWidget);
       final ring = tester.widget<AiQuotaRing>(find.byType(AiQuotaRing));
       expect(ring.showUsed, isTrue);
       expect(ring.ringOrder, '5h-inner');
-      final (:outer, :inner) = ring.resolveWindows();
+      final (:outer, :inner) = ring.provider.ringWindows(ring.ringOrder);
       expect(outer?.slot, 'secondary');
       expect(inner?.slot, 'primary');
       expect(inner?.percentValue(showUsed: true), 70);

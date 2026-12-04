@@ -12,6 +12,7 @@ import '../notifications/notification_backend.dart';
 import '../popups/bar_popup.dart';
 import '../sidebar/right_sidebar.dart';
 import '../system/system_backend.dart';
+import '../time/time_backend.dart';
 import '../tray/bar_tray.dart';
 import '../tray/tray_backend.dart';
 import '../weather/weather_controller.dart';
@@ -24,6 +25,7 @@ const barPillNames = {
   'media': 'Media',
   'workspaces': 'Workspaces',
   'clock': 'Clock',
+  'time': 'Timer and stopwatch',
   'weather': 'Weather',
   'tray': 'App tray',
   'ai-usage': 'AI Usage',
@@ -38,6 +40,7 @@ const _pillIcons = {
   'media': Icons.music_note_rounded,
   'workspaces': Icons.space_dashboard_rounded,
   'clock': Icons.schedule_rounded,
+  'time': Icons.hourglass_bottom_rounded,
   'weather': Icons.cloud_outlined,
   'tray': Icons.apps_rounded,
   'ai-usage': Icons.auto_awesome_rounded,
@@ -51,6 +54,7 @@ const _idleLabels = {
   'resources': 'No data',
   'media': 'Not playing',
   'workspaces': 'Unavailable',
+  'time': 'Not running',
   'tray': 'No apps',
   'ai-usage': 'No providers',
   'battery': 'No battery',
@@ -67,6 +71,7 @@ class BarLiveServices extends InheritedWidget {
     required this.weather,
     required this.notifications,
     required this.aiUsage,
+    required this.time,
     required this.tray,
     required super.child,
   });
@@ -77,6 +82,7 @@ class BarLiveServices extends InheritedWidget {
   final WeatherController weather;
   final NotificationBackend notifications;
   final AiUsageBackend aiUsage;
+  final TimeBackend time;
   final TrayBackend tray;
 
   static BarLiveServices? maybeOf(BuildContext context) =>
@@ -153,9 +159,11 @@ class _BarLivePillsState extends State<BarLivePills> {
   Widget _sidebar(SystemBackend system) => BarSidebarButton(
     onToggle: _noToggle,
     wifi: system.quickStatus.wifi,
+    wired: system.quickStatus.wired,
     bluetooth: system.quickStatus.bluetooth,
     volume: (system.mediaOutput['percent'] as num?)?.toDouble(),
     muted: system.mediaOutput['muted'] as bool?,
+    outputKind: system.mediaOutput['kind'] as String?,
   );
 
   BarPills _pills(BarLayout layout) {
@@ -166,6 +174,7 @@ class _BarLivePillsState extends State<BarLivePills> {
       weather: services.weather,
       notifications: services.notifications,
       aiUsage: services.aiUsage,
+      time: services.time,
       tray: BarTray(backend: services.tray),
       pillSnapshot: services.system.resourcePill.value,
       onToggleNotifications: _noToggle,
@@ -185,6 +194,7 @@ class _BarLivePillsState extends State<BarLivePills> {
         services.system.resourcePill,
         services.notifications,
         services.aiUsage,
+        services.time,
         services.weather,
         _hyprland,
       ]),

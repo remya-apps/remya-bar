@@ -23,27 +23,10 @@ class AiQuotaRing extends StatelessWidget {
   /// Position among the shown providers; picks the fallback accent.
   final int index;
 
-  /// Assigns up to two quota windows to the outer and inner rings per [ringOrder].
-  ({AiQuotaWindow? outer, AiQuotaWindow? inner}) resolveWindows() {
-    final windows = provider.pillWindows;
-    if (windows.length < 2) return (outer: windows.firstOrNull, inner: null);
-    final [first, second] = windows;
-    final shortFirst = switch ((first.cadence, second.cadence)) {
-      ('5H', _) || (_, '1W') => true,
-      (_, '5H') || ('1W', _) => false,
-      _ =>
-        (aiNumber(first.data['minutes']) ?? double.infinity) <=
-            (aiNumber(second.data['minutes']) ?? double.infinity),
-    };
-    return shortFirst == (ringOrder != '5h-inner')
-        ? (outer: first, inner: second)
-        : (outer: second, inner: first);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final (:outer, :inner) = resolveWindows();
+    final (:outer, :inner) = provider.ringWindows(ringOrder);
     final tightest = provider.tightest;
     final exhausted = tightest?.left == 0;
     final accent = aiProviderAccent(provider.id, scheme, index: index);

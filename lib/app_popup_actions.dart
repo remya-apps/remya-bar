@@ -18,6 +18,7 @@ extension _PopupActions on _RemyaBarAppState {
             'datetime',
             'weather',
             'resources',
+            timeKind,
             aiUsageKind,
           }.contains(kind) ||
           open is! bool) {
@@ -101,10 +102,12 @@ extension _PopupActions on _RemyaBarAppState {
           }
         }
       }
-    } else if (action == 'keyboard.device' || action == 'keyboard.cursor') {
+    } else if (action == 'keyboard.device' ||
+        action == 'keyboard.cursor' ||
+        action == 'pinned.cursor') {
       final backend = widget.hyprland;
       if (backend == null) throw StateError('Hyprland is unavailable');
-      return action == 'keyboard.cursor'
+      return action != 'keyboard.device'
           ? jsonDecode(await backend.request('j/cursorpos'))
           : _keyboardDevice.read(backend, select: args['value'] as int?);
     } else if (action == 'keyboard.settings') {

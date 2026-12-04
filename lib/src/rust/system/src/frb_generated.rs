@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1455412574;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -206043997;
 
 // Section: executor
 
@@ -232,6 +232,42 @@ fn wire__crate__api__media_action_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::media_action(api_bus_name, api_action).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__media_artwork_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "media_artwork",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(crate::api::media_artwork(api_url).await)?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -715,6 +751,74 @@ fn wire__crate__api__sidebar_uptime_impl(
         },
     )
 }
+fn wire__crate__api__stopwatch_action_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stopwatch_action",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_action = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::stopwatch_action(api_action).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stopwatch_state_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stopwatch_state_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::StopwatchState::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__subscribe_media_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -797,6 +901,47 @@ fn wire__crate__api__subscribe_notifications_impl(
         },
     )
 }
+fn wire__crate__api__subscribe_time_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "subscribe_time",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_sink = <StreamSink<
+                crate::api::TimeSnapshot,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::subscribe_time(api_sink).await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__subscribe_tray_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -830,6 +975,216 @@ fn wire__crate__api__subscribe_tray_impl(
                         let output_ok = Ok::<_, ()>({
                             crate::api::subscribe_tray(api_sink).await;
                         })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__time_action_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_action",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_action = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::time_action(api_id, api_action).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__time_add_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_add",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            let api_ring = <Option<bool>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::time_add(api_text, api_ring).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__time_pin_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_pin",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_target = <Option<u32>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::time_pin(api_target).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__time_preview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_preview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::time_preview(api_text)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__time_snapshot_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_snapshot_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::TimeSnapshot::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__time_undo_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_undo",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::time_undo().await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1150,6 +1505,16 @@ impl SseDecode
     }
 }
 
+impl SseDecode
+    for StreamSink<crate::api::TimeSnapshot, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1184,6 +1549,30 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for crate::api::CountdownItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        let mut var_alarm = <bool>::sse_decode(deserializer);
+        let mut var_ring = <bool>::sse_decode(deserializer);
+        let mut var_status = <String>::sse_decode(deserializer);
+        let mut var_dueMs = <i64>::sse_decode(deserializer);
+        let mut var_leftMs = <i64>::sse_decode(deserializer);
+        let mut var_totalMs = <i64>::sse_decode(deserializer);
+        return crate::api::CountdownItem {
+            id: var_id,
+            label: var_label,
+            alarm: var_alarm,
+            ring: var_ring,
+            status: var_status,
+            due_ms: var_dueMs,
+            left_ms: var_leftMs,
+            total_ms: var_totalMs,
+        };
     }
 }
 
@@ -1235,6 +1624,18 @@ impl SseDecode for Vec<crate::api::BatterySnapshot> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::BatterySnapshot>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::CountdownItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::CountdownItem>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1321,6 +1722,18 @@ impl SseDecode for Vec<Option<f64>> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<Option<f64>>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<i64>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1419,6 +1832,7 @@ impl SseDecode for crate::api::MediaPlayerSnapshot {
         let mut var_artist = <String>::sse_decode(deserializer);
         let mut var_album = <String>::sse_decode(deserializer);
         let mut var_artUrl = <String>::sse_decode(deserializer);
+        let mut var_artworkOwner = <String>::sse_decode(deserializer);
         let mut var_playbackStatus = <String>::sse_decode(deserializer);
         let mut var_canControl = <bool>::sse_decode(deserializer);
         let mut var_canGoNext = <bool>::sse_decode(deserializer);
@@ -1435,6 +1849,7 @@ impl SseDecode for crate::api::MediaPlayerSnapshot {
             artist: var_artist,
             album: var_album,
             art_url: var_artUrl,
+            artwork_owner: var_artworkOwner,
             playback_status: var_playbackStatus,
             can_control: var_canControl,
             can_go_next: var_canGoNext,
@@ -1557,6 +1972,8 @@ impl SseDecode for crate::api::NotificationSnapshot {
         let mut var_imagePath = <String>::sse_decode(deserializer);
         let mut var_progress = <Option<i32>>::sse_decode(deserializer);
         let mut var_popup = <bool>::sse_decode(deserializer);
+        let mut var_breakthrough = <bool>::sse_decode(deserializer);
+        let mut var_fullscreenAlarm = <bool>::sse_decode(deserializer);
         let mut var_popupSequence = <u32>::sse_decode(deserializer);
         let mut var_transient = <bool>::sse_decode(deserializer);
         let mut var_resident = <bool>::sse_decode(deserializer);
@@ -1578,6 +1995,8 @@ impl SseDecode for crate::api::NotificationSnapshot {
             image_path: var_imagePath,
             progress: var_progress,
             popup: var_popup,
+            breakthrough: var_breakthrough,
+            fullscreen_alarm: var_fullscreenAlarm,
             popup_sequence: var_popupSequence,
             transient: var_transient,
             resident: var_resident,
@@ -1736,6 +2155,17 @@ impl SseDecode for Option<crate::api::WeatherSnapshot> {
     }
 }
 
+impl SseDecode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<u8>>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::ResourceDetails {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1772,6 +2202,20 @@ impl SseDecode for crate::api::ResourceDetails {
     }
 }
 
+impl SseDecode for crate::api::StopwatchState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_accumulatedMs = <i64>::sse_decode(deserializer);
+        let mut var_startedMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_lapsMs = <Vec<i64>>::sse_decode(deserializer);
+        return crate::api::StopwatchState {
+            accumulated_ms: var_accumulatedMs,
+            started_ms: var_startedMs,
+            laps_ms: var_lapsMs,
+        };
+    }
+}
+
 impl SseDecode for crate::api::SystemSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1795,6 +2239,40 @@ impl SseDecode for crate::api::SystemSnapshot {
             gpus: var_gpus,
             network_overview: var_networkOverview,
             resources: var_resources,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TimePreview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_alarm = <bool>::sse_decode(deserializer);
+        let mut var_dueMs = <i64>::sse_decode(deserializer);
+        let mut var_label = <String>::sse_decode(deserializer);
+        return crate::api::TimePreview {
+            alarm: var_alarm,
+            due_ms: var_dueMs,
+            label: var_label,
+        };
+    }
+}
+
+impl SseDecode for crate::api::TimeSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_items = <Vec<crate::api::CountdownItem>>::sse_decode(deserializer);
+        let mut var_stopwatch = <crate::api::StopwatchState>::sse_decode(deserializer);
+        let mut var_primary = <Option<u32>>::sse_decode(deserializer);
+        let mut var_pinned = <Option<u32>>::sse_decode(deserializer);
+        let mut var_showRequests = <u32>::sse_decode(deserializer);
+        let mut var_canUndo = <bool>::sse_decode(deserializer);
+        return crate::api::TimeSnapshot {
+            items: var_items,
+            stopwatch: var_stopwatch,
+            primary: var_primary,
+            pinned: var_pinned,
+            show_requests: var_showRequests,
+            can_undo: var_canUndo,
         };
     }
 }
@@ -2046,29 +2524,39 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__codexbar_server_port_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__hardware_snapshot_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__media_action_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__media_players_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__media_seek_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__notification_dismiss_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__notification_invoke_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__notifications_claim_popups_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__notifications_clear_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__notifications_configure_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__notifications_fullscreen_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__notifications_hover_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__notifications_retry_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__resource_details_default_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__media_artwork_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__media_players_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__media_seek_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__notification_dismiss_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__notification_invoke_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__notifications_claim_popups_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__notifications_clear_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__notifications_configure_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__notifications_fullscreen_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__notifications_hover_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__notifications_retry_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__resource_details_default_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__stopwatch_action_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__stopwatch_state_default_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__subscribe_time_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__time_action_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__time_add_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__time_pin_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__time_preview_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__time_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__time_undo_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2111,6 +2599,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::BatterySnapshot>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::CountdownItem {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+            self.alarm.into_into_dart().into_dart(),
+            self.ring.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.due_ms.into_into_dart().into_dart(),
+            self.left_ms.into_into_dart().into_dart(),
+            self.total_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::CountdownItem {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::CountdownItem> for crate::api::CountdownItem {
+    fn into_into_dart(self) -> crate::api::CountdownItem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::GpuSnapshot {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2140,6 +2650,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::MediaPlayerSnapshot {
             self.artist.into_into_dart().into_dart(),
             self.album.into_into_dart().into_dart(),
             self.art_url.into_into_dart().into_dart(),
+            self.artwork_owner.into_into_dart().into_dart(),
             self.playback_status.into_into_dart().into_dart(),
             self.can_control.into_into_dart().into_dart(),
             self.can_go_next.into_into_dart().into_dart(),
@@ -2300,6 +2811,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::NotificationSnapshot {
             self.image_path.into_into_dart().into_dart(),
             self.progress.into_into_dart().into_dart(),
             self.popup.into_into_dart().into_dart(),
+            self.breakthrough.into_into_dart().into_dart(),
+            self.fullscreen_alarm.into_into_dart().into_dart(),
             self.popup_sequence.into_into_dart().into_dart(),
             self.transient.into_into_dart().into_dart(),
             self.resident.into_into_dart().into_dart(),
@@ -2373,6 +2886,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::ResourceDetails>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::StopwatchState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.accumulated_ms.into_into_dart().into_dart(),
+            self.started_ms.into_into_dart().into_dart(),
+            self.laps_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::StopwatchState {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::StopwatchState> for crate::api::StopwatchState {
+    fn into_into_dart(self) -> crate::api::StopwatchState {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::SystemSnapshot {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2392,6 +2922,43 @@ impl flutter_rust_bridge::IntoDart for crate::api::SystemSnapshot {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::SystemSnapshot {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::SystemSnapshot> for crate::api::SystemSnapshot {
     fn into_into_dart(self) -> crate::api::SystemSnapshot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TimePreview {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.alarm.into_into_dart().into_dart(),
+            self.due_ms.into_into_dart().into_dart(),
+            self.label.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TimePreview {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TimePreview> for crate::api::TimePreview {
+    fn into_into_dart(self) -> crate::api::TimePreview {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::TimeSnapshot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.items.into_into_dart().into_dart(),
+            self.stopwatch.into_into_dart().into_dart(),
+            self.primary.into_into_dart().into_dart(),
+            self.pinned.into_into_dart().into_dart(),
+            self.show_requests.into_into_dart().into_dart(),
+            self.can_undo.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::TimeSnapshot {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::TimeSnapshot> for crate::api::TimeSnapshot {
+    fn into_into_dart(self) -> crate::api::TimeSnapshot {
         self
     }
 }
@@ -2650,6 +3217,15 @@ impl SseEncode
     }
 }
 
+impl SseEncode
+    for StreamSink<crate::api::TimeSnapshot, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2674,6 +3250,20 @@ impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for crate::api::CountdownItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.label, serializer);
+        <bool>::sse_encode(self.alarm, serializer);
+        <bool>::sse_encode(self.ring, serializer);
+        <String>::sse_encode(self.status, serializer);
+        <i64>::sse_encode(self.due_ms, serializer);
+        <i64>::sse_encode(self.left_ms, serializer);
+        <i64>::sse_encode(self.total_ms, serializer);
     }
 }
 
@@ -2716,6 +3306,16 @@ impl SseEncode for Vec<crate::api::BatterySnapshot> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::BatterySnapshot>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::CountdownItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::CountdownItem>::sse_encode(item, serializer);
         }
     }
 }
@@ -2786,6 +3386,16 @@ impl SseEncode for Vec<Option<f64>> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <Option<f64>>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <i64>::sse_encode(item, serializer);
         }
     }
 }
@@ -2869,6 +3479,7 @@ impl SseEncode for crate::api::MediaPlayerSnapshot {
         <String>::sse_encode(self.artist, serializer);
         <String>::sse_encode(self.album, serializer);
         <String>::sse_encode(self.art_url, serializer);
+        <String>::sse_encode(self.artwork_owner, serializer);
         <String>::sse_encode(self.playback_status, serializer);
         <bool>::sse_encode(self.can_control, serializer);
         <bool>::sse_encode(self.can_go_next, serializer);
@@ -2954,6 +3565,8 @@ impl SseEncode for crate::api::NotificationSnapshot {
         <String>::sse_encode(self.image_path, serializer);
         <Option<i32>>::sse_encode(self.progress, serializer);
         <bool>::sse_encode(self.popup, serializer);
+        <bool>::sse_encode(self.breakthrough, serializer);
+        <bool>::sse_encode(self.fullscreen_alarm, serializer);
         <u32>::sse_encode(self.popup_sequence, serializer);
         <bool>::sse_encode(self.transient, serializer);
         <bool>::sse_encode(self.resident, serializer);
@@ -3092,6 +3705,16 @@ impl SseEncode for Option<crate::api::WeatherSnapshot> {
     }
 }
 
+impl SseEncode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<u8>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::ResourceDetails {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3112,6 +3735,15 @@ impl SseEncode for crate::api::ResourceDetails {
     }
 }
 
+impl SseEncode for crate::api::StopwatchState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.accumulated_ms, serializer);
+        <Option<i64>>::sse_encode(self.started_ms, serializer);
+        <Vec<i64>>::sse_encode(self.laps_ms, serializer);
+    }
+}
+
 impl SseEncode for crate::api::SystemSnapshot {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3124,6 +3756,27 @@ impl SseEncode for crate::api::SystemSnapshot {
         <Vec<crate::api::GpuSnapshot>>::sse_encode(self.gpus, serializer);
         <Option<crate::api::NetworkOverview>>::sse_encode(self.network_overview, serializer);
         <Option<crate::api::ResourceDetails>>::sse_encode(self.resources, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TimePreview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.alarm, serializer);
+        <i64>::sse_encode(self.due_ms, serializer);
+        <String>::sse_encode(self.label, serializer);
+    }
+}
+
+impl SseEncode for crate::api::TimeSnapshot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::CountdownItem>>::sse_encode(self.items, serializer);
+        <crate::api::StopwatchState>::sse_encode(self.stopwatch, serializer);
+        <Option<u32>>::sse_encode(self.primary, serializer);
+        <Option<u32>>::sse_encode(self.pinned, serializer);
+        <u32>::sse_encode(self.show_requests, serializer);
+        <bool>::sse_encode(self.can_undo, serializer);
     }
 }
 

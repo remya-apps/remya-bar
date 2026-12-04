@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../widgets/data_freshness.dart';
 import '../clock/calendar_integration.dart';
+import '../formats/bar_formats.dart';
 import '../tasks/tasks_settings.dart';
 import '../tasks/tasks_store.dart';
 import 'bar_preferences.dart';
@@ -92,11 +94,7 @@ class BarCalendarSettings extends StatelessWidget {
                 'week': 'Week',
                 'remember': 'Remember last',
               }),
-              choose('Week starts on', 'week-start', const {
-                'system': 'System',
-                'monday': 'Monday',
-                'sunday': 'Sunday',
-              }),
+              RemyaFormatRow(controller: barFormats, id: firstWeekdaySettingId),
               toggle('Show week numbers', 'show-week-numbers'),
               toggle('Show seconds', 'show-seconds'),
             ],
@@ -111,6 +109,23 @@ class BarCalendarSettings extends StatelessWidget {
               }),
               toggle('Show declined events', 'show-declined'),
               toggle('Fold finished events', 'fold-finished'),
+            ],
+          ),
+          SettingsGroup(
+            title: 'Updates',
+            children: [
+              settingTile(
+                staleAfterTitle,
+                detail: 'Older events show a notice in the calendar',
+                control: SettingChoice<int>(
+                  selected: preferences['stale-after'] as int,
+                  choices: staleAfterLabels(syncStaleChoices),
+                  onSelected: busy
+                      ? null
+                      : (value) =>
+                            controller.update('calendar', 'stale-after', value),
+                ),
+              ),
             ],
           ),
         ],
@@ -216,25 +231,25 @@ class _CalendarConnectionState extends State<_CalendarConnection> {
               if (status?.configured == true &&
                   !pending &&
                   (!authorized || expired))
-                FilledButton(
+                SettingsButton(
+                  variant: .filled,
                   onPressed: _busy
                       ? null
                       : () => _run(widget.client.connectGoogleCalendar),
-                  child: Text(
-                    expired ? 'Reconnect' : 'Connect Google Calendar',
-                  ),
+                  label: expired ? 'Reconnect' : 'Connect Google Calendar',
                 ),
               if (pending)
-                OutlinedButton(
+                SettingsButton(
                   onPressed: _busy
                       ? null
                       : () => _run(widget.client.cancelGoogleAuthorization),
-                  child: const Text('Cancel sign-in'),
+                  label: 'Cancel sign-in',
                 ),
               if (accountId != null && !pending)
-                OutlinedButton(
+                SettingsButton(
+                  variant: .destructive,
                   onPressed: _busy ? null : () => _disconnect(accountId),
-                  child: const Text('Disconnect'),
+                  label: 'Disconnect',
                 ),
             ],
           ),

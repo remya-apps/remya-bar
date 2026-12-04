@@ -78,7 +78,8 @@ class _BarHoverCardState extends State<BarHoverCard> {
       ...(widget.loadData?.call() ?? widget.data),
       if (widget.seedColor case final seed?)
         'cardSeed': seed.toARGB32() & 0xFFFFFF,
-      if (activated && widget.kind == 'datetime') 'activated': true,
+      if (activated && const {'datetime', 'time'}.contains(widget.kind))
+        'activated': true,
       'scale': MediaQuery.textScalerOf(context).scale(1),
     };
     final theme = BarPopupScope.themeOf(context);
@@ -89,6 +90,7 @@ class _BarHoverCardState extends State<BarHoverCard> {
         theme.styleVariant,
         theme.mode,
         theme.contrast,
+        theme.typography,
       ),
     };
     final anchorChanged = _lastAnchor != anchor;

@@ -126,36 +126,19 @@ pub async fn json(kind: &str, refresh: bool) -> Result<Option<String>, String> {
 }
 
 pub async fn notify(provider: &str, window: &str, threshold: i32) {
-    let send = async {
-        let connection = zbus::Connection::session().await?;
-        let notifications = zbus::Proxy::new(
-            &connection,
-            "org.freedesktop.Notifications",
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-        )
-        .await?;
-        let summary = if threshold == 0 {
-            "AI quota exhausted"
-        } else {
-            "AI quota low"
-        };
-        let body = format!("{provider} · {window} · {threshold}% threshold reached");
-        notifications
-            .call::<_, _, u32>(
-                "Notify",
-                &(
-                    "Remy'a Bar",
-                    0_u32,
-                    "top.remya.bar",
-                    summary,
-                    body,
-                    Vec::<String>::new(),
-                    std::collections::HashMap::<String, zbus::zvariant::Value>::new(),
-                    -1_i32,
-                ),
-            )
-            .await
+    use crate::notifications::send::{Message, send};
+
+    let summary = if threshold == 0 {
+        "AI quota exhausted"
+    } else {
+        "AI quota low"
     };
-    let _ = timeout(Duration::from_secs(5), send).await;
+    let _ = send(Message {
+        summary: summary.into(),
+        body: format!("{provider} · {window} · {threshold}% threshold reached"),
+        urgency: 1,
+        timeout_ms: -1,
+        ..Default::default()
+    })
+    .await;
 }

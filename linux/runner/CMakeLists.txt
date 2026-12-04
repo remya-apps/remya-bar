@@ -28,10 +28,12 @@ apply_standard_settings(bar_virtual_keyboard)
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME}
   "main.cc"
+  "bar_cli.cc"
   "my_application.cc"
   "bar_popup.cc"
   "bar_popup_keyboard.cc"
   "bar_icons.cc"
+  "bar_icon_files.cc"
   "bar_views.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -57,6 +59,7 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 # Build explicitly after the app bundle; the executable needs its Flutter assets.
 add_executable(bar_lifecycle_test EXCLUDE_FROM_ALL
   "../../test/bar_lifecycle_test.cc"
+  "bar_icon_files.cc"
   "bar_views.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )

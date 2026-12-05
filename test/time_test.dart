@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -235,6 +236,30 @@ void main() {
     expect(closed, 1);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'holding a row keeps the input hints until release',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      backend.show([_item(1, 'running', label: 'Tea')]);
+      await pump(tester, TimePanel(backend: backend, onClose: () {}));
+      await tester.pump();
+      expect(find.text('Start'), findsOneWidget);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.textContaining('Tea')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Start'), findsOneWidget);
+      expect(find.text('New'), findsNothing);
+      await gesture.up();
+      await tester.pump();
+      expect(find.text('New'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(backend.calls.last, 'toggle 1');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('the pinned surface controls every state', (tester) async {
     const channel = MethodChannel('test/pinned');

@@ -163,6 +163,9 @@ class _Composer extends StatelessWidget {
                   // Keep focus in the input after adding.
                   onEditingComplete: () {},
                   onSubmitted: (_) => onStart(),
+                  // Focus moves on a completed click, not on pointer down:
+                  // holding a row must not switch the key hints.
+                  onTapOutside: (_) {},
                   decoration: InputDecoration(
                     counterText: '',
                     hintText: 'Label or 15:30',

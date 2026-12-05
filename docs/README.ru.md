@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -270,7 +270,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### Стек технологий и архитектура
 
-- **Flutter**: версия `3.47.9`, закреплённая через FVM, с Material Design 3 Expressive (`material_ui`).
+- **Flutter**: версия `3.50.2`, закреплённая через FVM, с Material Design 3 Expressive (`material_ui`).
 - **Rust**: редакция `2024`, управляется как Cargo workspace с помощью корневого `rust-toolchain.toml`.
 - **FFI**: `flutter_rust_bridge` связывает `remya_bar_hyprland` и `remya_bar_system` с Flutter.
 - **Wayland**: нативный GTK-раннер с динамической линковкой `gtk-layer-shell` для окон панели на каждом мониторе, плавающего хоста `BarPopup` и отдельного окна `--settings`.
@@ -307,7 +307,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### Требования и подготовка окружения
 
-- FVM с установленным Flutter SDK `3.47.9`
+- FVM с установленным Flutter SDK `3.50.2`
 - Инструментарий Rust (`2024` edition), управляемый через `rustup`
 - Для разработки требуется соседний каталог `../remya-core` с исходным кодом, предоставляющий `packages/remya_client` и `packages/remya_ui` (собранным релизным пакетам он не нужен)
 - Во время выполнения требуется установленный и включённый **Remya Core** (предоставляющий `dbus-1/services/top.remya.Core1.service` и `top.remya.core.service`)

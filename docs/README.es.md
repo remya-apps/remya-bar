@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -270,7 +270,7 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 
 ### Stack tecnológico y arquitectura
 
-- **Flutter**: fijado en `3.47.9` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
+- **Flutter**: fijado en `3.50.2` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
 - **Rust**: edición `2024`, gestionado como un workspace de Cargo con el archivo `rust-toolchain.toml` en la raíz.
 - **FFI**: conecta `remya_bar_hyprland` y `remya_bar_system` con Flutter mediante `flutter_rust_bridge`.
 - **Wayland**: runtime nativo GTK enlazado dinámicamente con `gtk-layer-shell` para ventanas de barra por monitor, el host flotante `BarPopup` y la ventana independiente `--settings`.
@@ -307,7 +307,7 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 
 ### Requisitos previos y configuración
 
-- FVM con Flutter SDK `3.47.9`
+- FVM con Flutter SDK `3.50.2`
 - Toolchain de Rust (edición `2024`) gestionado con `rustup`
 - Durante el desarrollo se requiere una copia hermana en `../remya-core` para proporcionar `packages/remya_client` y `packages/remya_ui` (los paquetes compilados de lanzamiento no requieren el código fuente hermano)
 - En tiempo de ejecución es necesario tener instalado y habilitado **Remya Core** (que proporciona `dbus-1/services/top.remya.Core1.service` y `top.remya.core.service`)

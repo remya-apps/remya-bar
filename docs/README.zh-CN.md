@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -270,7 +270,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### 技术栈与架构
 
-- **Flutter**：通过 FVM 固定使用 `3.47.9`，搭配 Material Design 3 Expressive（`material_ui`）。
+- **Flutter**：通过 FVM 固定使用 `3.50.2`，搭配 Material Design 3 Expressive（`material_ui`）。
 - **Rust**：`2024` edition，使用根目录 `rust-toolchain.toml` 作为 Cargo 工作区进行管理。
 - **FFI**：通过 `flutter_rust_bridge` 将 `remya_bar_hyprland` 和 `remya_bar_system` 桥接至 Flutter。
 - **Wayland**：原生 GTK 运行时动态链接 `gtk-layer-shell`，用于实现逐显示器状态栏窗口、`BarPopup` 浮动宿主以及 `--settings` 独立设置窗口。
@@ -307,7 +307,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### 环境要求与配置
 
-- 安装了 Flutter SDK `3.47.9` 的 FVM
+- 安装了 Flutter SDK `3.50.2` 的 FVM
 - 通过 `rustup` 管理的 Rust 工具链（`2024` edition）
 - 开发期需要同级目录 `../remya-core` 检出，用于提供 `packages/remya_client` 与 `packages/remya_ui`（编译后的发行版包无需同级源码检出）
 - 运行时需安装并启用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 与 `top.remya.core.service`）

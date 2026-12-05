@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Hyprland-1793D1?style=flat-square&logo=linux&logoColor=white" alt="Platform: Linux | Hyprland">
-  <img src="https://img.shields.io/badge/Flutter-3.47.9-02569B?logo=flutter" alt="Flutter">
+  <img src="https://img.shields.io/badge/Flutter-3.50.2-02569B?logo=flutter" alt="Flutter">
   <img src="https://img.shields.io/badge/Rust-2024-dea584?logo=rust" alt="Rust">
   <img src="https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue" alt="License">
 </p>
@@ -270,7 +270,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### 技術スタック＆アーキテクチャ
 
-- **Flutter**：FVM により `3.47.9` に固定し、Material Design 3 Expressive（`material_ui`）を組み合わせています。
+- **Flutter**：FVM により `3.50.2` に固定し、Material Design 3 Expressive（`material_ui`）を組み合わせています。
 - **Rust**：`2024` edition、ルートの `rust-toolchain.toml` を用いて Cargo ワークスペースとして管理されています。
 - **FFI**：`flutter_rust_bridge` を介して `remya_bar_hyprland` と `remya_bar_system` を Flutter にブリッジします。
 - **Wayland**：ネイティブ GTK ランタイムが `gtk-layer-shell` を動的リンクし、モニターごとのステータスバーウィンドウ、`BarPopup` フローティングホスト、および `--settings` 独立設定ウィンドウを実現しています。
@@ -307,7 +307,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 ### 前提条件とセットアップ
 
-- Flutter SDK `3.47.9` をインストール済みの FVM
+- Flutter SDK `3.50.2` をインストール済みの FVM
 - `rustup` で管理された Rust ツールチェイン（`2024` edition）
 - 開発時は `packages/remya_client` と `packages/remya_ui` を提供するために同階層の `../remya-core` チェックアウトが必要（ビルド済みのリリースバンドルでは同階層のソースチェックアウトは不要）
 - 実行時は **Remya Core** のインストールと有効化が必要（`dbus-1/services/top.remya.Core1.service` および `top.remya.core.service` を提供）

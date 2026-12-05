@@ -16,7 +16,7 @@ provides=('remya-bar')
 conflicts=('remya-bar' 'remya-bar-bin')
 source=(
   "git+${url}.git"
-  "git+https://github.com/remyhuang03/remya-core.git#tag=v${_core_ver}"
+  "git+https://github.com/remya-apps/remya-core.git#tag=v${_core_ver}"
 )
 sha256sums=('SKIP' 'SKIP')
 _srcdir="remya-bar"

@@ -626,8 +626,8 @@ void main() {
     expect(calls.where((call) => call.method == 'hide').length, 4);
     expect(launched, [
       const <String>[],
-      const ['--record'],
-      const ['--color-picker'],
+      const ['record'],
+      const ['color'],
     ]);
     expect(clipboardLaunches, 1);
     await tester.pumpWidget(const SizedBox());

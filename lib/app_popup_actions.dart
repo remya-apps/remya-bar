@@ -28,6 +28,7 @@ extension _PopupActions on _RemyaBarAppState {
             'weather',
             'resources',
             timeKind,
+            shelfKind,
             aiUsageKind,
           }.contains(kind) ||
           open is! bool) {

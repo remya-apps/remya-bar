@@ -66,6 +66,7 @@ class BarPill extends StatefulWidget {
     required this.builder,
     this.scheme,
     this.color,
+    this.foreground,
     this.background,
     this.padding = EdgeInsets.zero,
     this.expandedPadding,
@@ -81,6 +82,10 @@ class BarPill extends StatefulWidget {
   final Widget Function(BuildContext context, BarPillState state) builder;
   final ColorScheme? scheme;
   final Color? color;
+
+  /// Content colour for the resting [color]; pressed, toggled and attached
+  /// states use their own.
+  final Color? foreground;
   final Widget? background;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? expandedPadding;
@@ -159,7 +164,9 @@ class _BarPillState extends State<BarPill> {
         ? scheme.onPrimaryContainer
         : widget.toggled == true
         ? scheme.onPrimary
-        : scheme.onSurface;
+        : attached
+        ? scheme.onSurface
+        : widget.foreground ?? scheme.onSurface;
     // The attached side opens into the card, which faces away from the bar edge.
     final bottom = BarPopupScope.bottomOf(context);
     final radius = attached
@@ -254,6 +261,20 @@ class _BarPillState extends State<BarPill> {
       ),
     );
   }
+}
+
+/// The capsule behind a pill made of several controls, such as workspaces.
+class BarPillGroup extends StatelessWidget {
+  const BarPillGroup({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+    shape: const StadiumBorder(),
+    child: SizedBox(height: 32, child: child),
+  );
 }
 
 /// A pill outline whose corners on an attached card's side round where the

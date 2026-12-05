@@ -250,3 +250,8 @@ bool bar_drag_begin(GtkWidget* window, FlValue* items) {
   passthrough(window, true);
   return true;
 }
+
+bool bar_drag_active(GtkWidget* window) {
+  auto* source = window == nullptr ? nullptr : source_of(window);
+  return source != nullptr && source->active;
+}

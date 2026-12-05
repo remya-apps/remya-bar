@@ -6,6 +6,7 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../hyprland/hyprland_backend.dart';
+import '../../widgets/bar_pill.dart';
 import '../popups/bar_popup.dart';
 import 'workspace_slot.dart';
 
@@ -135,84 +136,77 @@ class _BarWorkspacesState extends State<BarWorkspaces> {
             child: GestureDetector(
               behavior: .opaque,
               onSecondaryTap: () => unawaited(_overview(backend)),
-              child: Material(
-                color: colors.surfaceContainerHigh,
-                shape: const StadiumBorder(),
-                child: SizedBox(
-                  height: 32,
-                  child: Padding(
-                    padding: const .symmetric(horizontal: _padding),
-                    child: Row(
-                      mainAxisSize: .min,
-                      children: [
-                        if (backend.monitors.length > 1)
-                          SizedBox(
-                            width: _tagWidth,
-                            child: Align(
-                              alignment: .centerLeft,
-                              child: SizedBox(
-                                width: _slotWidth,
-                                height: _slotWidth,
-                                child: Center(
-                                  child: OutputMark(
-                                    number: output.outputNumber,
-                                    size: 22,
-                                  ),
+              child: BarPillGroup(
+                child: Padding(
+                  padding: const .symmetric(horizontal: _padding),
+                  child: Row(
+                    mainAxisSize: .min,
+                    children: [
+                      if (backend.monitors.length > 1)
+                        SizedBox(
+                          width: _tagWidth,
+                          child: Align(
+                            alignment: .centerLeft,
+                            child: SizedBox(
+                              width: _slotWidth,
+                              height: _slotWidth,
+                              child: Center(
+                                child: OutputMark(
+                                  number: output.outputNumber,
+                                  size: 22,
                                 ),
                               ),
                             ),
                           ),
-                        Stack(
-                          alignment: .center,
-                          children: [
-                            AnimatedOpacity(
-                              opacity: overlay == null ? 1 : .35,
-                              duration: const Duration(milliseconds: 180),
-                              child: ImageFiltered(
-                                enabled: overlay != null,
-                                // Figma layer blur radius 2 ≈ sigma 1.
-                                imageFilter: ImageFilter.blur(
-                                  sigmaX: 1,
-                                  sigmaY: 1,
-                                ),
-                                child: _WorkspaceSlots(
-                                  backend: backend,
-                                  output: output,
-                                ),
+                        ),
+                      Stack(
+                        alignment: .center,
+                        children: [
+                          AnimatedOpacity(
+                            opacity: overlay == null ? 1 : .35,
+                            duration: const Duration(milliseconds: 180),
+                            child: ImageFiltered(
+                              enabled: overlay != null,
+                              // Figma layer blur radius 2 ≈ sigma 1.
+                              imageFilter: ImageFilter.blur(
+                                sigmaX: 1,
+                                sigmaY: 1,
+                              ),
+                              child: _WorkspaceSlots(
+                                backend: backend,
+                                output: output,
                               ),
                             ),
-                            if (overlay != null)
-                              IgnorePointer(
-                                child: Material(
-                                  color: colors.primary,
-                                  shape: const StadiumBorder(),
-                                  child: ConstrainedBox(
-                                    constraints: const .new(maxWidth: 190),
-                                    child: Padding(
-                                      padding: const .symmetric(
-                                        horizontal: 12,
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        overlay,
-                                        key: const ValueKey(
-                                          'workspace-overlay',
-                                        ),
-                                        maxLines: 1,
-                                        overflow: .ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelMedium
-                                            ?.copyWith(color: colors.onPrimary),
-                                      ),
+                          ),
+                          if (overlay != null)
+                            IgnorePointer(
+                              child: Material(
+                                color: colors.primary,
+                                shape: const StadiumBorder(),
+                                child: ConstrainedBox(
+                                  constraints: const .new(maxWidth: 190),
+                                  child: Padding(
+                                    padding: const .symmetric(
+                                      horizontal: 12,
+                                      vertical: 3,
+                                    ),
+                                    child: Text(
+                                      overlay,
+                                      key: const ValueKey('workspace-overlay'),
+                                      maxLines: 1,
+                                      overflow: .ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelMedium
+                                          ?.copyWith(color: colors.onPrimary),
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -7,9 +7,11 @@ import 'package:remya_bar/features/shelf/bar_shelf.dart';
 import 'package:remya_bar/features/shelf/shelf_backend.dart';
 import 'package:remya_bar/features/shelf/shelf_panel.dart';
 import 'package:remya_bar/src/rust/system_bridge/api.dart' as api;
+import 'package:remya_bar/widgets/bar_pill.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'helpers/fake_bar_settings_client.dart';
+import 'helpers/popup_test_helper.dart';
 
 class _Backend extends ShelfBackend {
   _Backend() : super(settings: FakeBarSettingsClient());
@@ -147,6 +149,9 @@ void main() {
     await tester.pump();
     expect(actions, isEmpty);
     await key(LogicalKeyboardKey.escape);
+    // Closing waits for the key event's reply.
+    expect(actions, isEmpty);
+    await tester.idle();
     expect(actions.single, {'action': 'close'});
     await tester.pumpWidget(const SizedBox());
     expect(backend.calls.last, 'closed');
@@ -192,16 +197,15 @@ void main() {
     Widget pill({bool dragging = false}) => SizedBox(
       height: 40,
       child: Center(
-        child: BarShelf(
-          backend: backend,
-          open: false,
-          dragging: dragging,
-          onToggle: (_, _) {},
-        ),
+        child: BarShelf(backend: backend, dragging: dragging),
       ),
     );
-    backend.show([_item(1, 'b.txt')]);
+    backend.show([]);
     await pump(tester, pill());
+    expect(find.byIcon(Icons.inbox_rounded), findsOneWidget);
+    expect(find.text('0'), findsNothing);
+    backend.show([_item(1, 'b.txt')]);
+    await tester.pump();
     expect(find.text('1'), findsOneWidget);
     backend.show([_item(2, 'paper.pdf', fresh: true), _item(1, 'b.txt')]);
     await tester.pump();
@@ -210,6 +214,100 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     await pump(tester, pill(dragging: true));
     expect(find.text('Drop to shelf'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the tinted pill still shows press feedback', (tester) async {
+    backend.show([_item(1, 'b.txt')]);
+    await pump(
+      tester,
+      BarPopupScope(
+        theme: const RemyaTheme(),
+        popup: createTestPopup(calls: []),
+        child: Center(child: BarShelf(backend: backend, dragging: true)),
+      ),
+    );
+    final colors = Theme.of(tester.element(find.byType(BarShelf))).colorScheme;
+    Color surface() =>
+        ((tester
+                    .widget<AnimatedContainer>(
+                      find
+                          .descendant(
+                            of: find.byType(BarPill),
+                            matching: find.byType(AnimatedContainer),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as ShapeDecoration)
+            .color)!;
+    expect(surface(), colors.tertiaryContainer);
+    final press = await tester.startGesture(
+      tester.getCenter(find.text('Drop to shelf')),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(surface(), colors.primaryContainer);
+    await press.up();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a click card shelf opens activated and closes on a click', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    final popup = createTestPopup(calls: calls);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BarPopupScope(
+          theme: const RemyaTheme(),
+          popup: popup,
+          child: BarCardTriggers(
+            clickKinds: const {shelfKind},
+            child: Center(child: BarShelf(backend: backend, dragging: false)),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.inbox_rounded));
+    await tester.pump();
+    final show = calls.where((call) => call.method == 'show').single;
+    expect(show.arguments, containsPair('kind', shelfKind));
+    expect(
+      (show.arguments as Map)['data'],
+      allOf(containsPair('activated', true), containsPair('dragging', false)),
+    );
+    popup.openCard.value = shelfKind;
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.inbox_rounded));
+    await tester.pump();
+    expect(calls.last.method, 'hide');
+    expect(calls.last.arguments, containsPair('kind', shelfKind));
+    popup.openCard.value = null;
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a hover card shelf takes focus on a click like other pills', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    final popup = createTestPopup(calls: calls);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BarPopupScope(
+          theme: const RemyaTheme(),
+          popup: popup,
+          child: Center(child: BarShelf(backend: backend, dragging: false)),
+        ),
+      ),
+    );
+    popup.openCard.value = shelfKind;
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.inbox_rounded));
+    await tester.pump();
+    final show = calls.where((call) => call.method == 'show').single;
+    expect((show.arguments as Map)['data'], containsPair('activated', true));
+    expect(calls.where((call) => call.method == 'hide'), isEmpty);
+    popup.openCard.value = null;
     await tester.pumpWidget(const SizedBox());
   });
 }

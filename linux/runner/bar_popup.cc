@@ -51,7 +51,7 @@ bool is_card(const char* kind) {
   return g_strcmp0(kind, "media") == 0 || g_strcmp0(kind, "battery") == 0 ||
       g_strcmp0(kind, "datetime") == 0 || g_strcmp0(kind, "resources") == 0 ||
       g_strcmp0(kind, "ai-usage") == 0 || g_strcmp0(kind, "time") == 0 ||
-      is_weather_card(kind);
+      g_strcmp0(kind, "shelf") == 0 || is_weather_card(kind);
 }
 
 FlValue* copy_map(FlValue* source) {
@@ -145,14 +145,19 @@ void send_content(BarPopup* state) {
   }
 }
 
+// A sticky shelf, or one items are being dragged out of, ignores the pointer.
+bool holds_shelf(BarPopup* state) {
+  return state->shows_shelf() && (state->shelf_sticky || bar_drag_active(state->window));
+}
+
 void schedule_hide(BarPopup* state) {
   if (state->is_panel() || state->tray || state->toast || state->osd ||
-      state->is_keyboard || state->pinned || state->shelf || state->dismissing) return;
+      state->is_keyboard || state->pinned || state->dismissing || holds_shelf(state)) return;
   state->cancel_hide();
   state->hide_timer = g_timeout_add(180, [](gpointer data) -> gboolean {
     auto* state = static_cast<BarPopup*>(data);
     state->hide_timer = 0;
-    if (!state->visible) return G_SOURCE_REMOVE;
+    if (!state->visible || holds_shelf(state)) return G_SOURCE_REMOVE;
     if (!is_card(kind_of(state->content))) {
       state->hide();
       return G_SOURCE_REMOVE;
@@ -222,7 +227,7 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       fl_method_call_respond_error(call, "view-closed", "Popup closed", nullptr, nullptr);
       return;
     }
-    if (state->shelf && g_strcmp0(fl_value_get_string(action), "shelf.drag-out") == 0) {
+    if (state->shows_shelf() && g_strcmp0(fl_value_get_string(action), "shelf.drag-out") == 0) {
       g_autoptr(FlValue) started = fl_value_new_bool(
           bar_drag_begin(state->window, fl_value_lookup_string(args, "items")));
       fl_method_call_respond_success(call, started, nullptr);
@@ -318,8 +323,10 @@ void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool t
   if (card) {
     g_signal_connect(window, "key-press-event",
         G_CALLBACK(+[](GtkWidget*, GdkEventKey* event, gpointer data) -> gboolean {
-          if (event->keyval != GDK_KEY_Escape) return FALSE;
-          static_cast<BarPopup*>(data)->hide();
+          auto* popup = static_cast<BarPopup*>(data);
+          // Escape first closes a shelf preview in Flutter, which then closes it.
+          if (event->keyval != GDK_KEY_Escape || popup->shows_shelf()) return FALSE;
+          popup->hide();
           return TRUE;
         }), state);
   }
@@ -378,7 +385,7 @@ void watch_outside(BarPopup* state) {
     gtk_widget_add_events(dismiss, GDK_BUTTON_PRESS_MASK);
     g_signal_connect(dismiss, "button-press-event", G_CALLBACK(+[](GtkWidget*, GdkEventButton*, gpointer data) -> gboolean {
       auto* state = static_cast<BarPopup*>(data);
-      if (!state->is_panel()) {
+      if (!state->is_panel() && !state->shows_shelf()) {
         g_autoptr(FlValue) args = fl_value_new_map();
         fl_value_set_string_take(args, "action", fl_value_new_string("tray.outside"));
         fl_method_channel_invoke_method(state->owner_channel, "action", args, nullptr, nullptr, nullptr);
@@ -429,17 +436,25 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool weather = is_weather_card(kind);
   const bool calendar = g_strcmp0(kind, "datetime") == 0;
   const bool time = g_strcmp0(kind, "time") == 0;
-  FlValue* details = calendar || time || sidebar ? fl_value_lookup_string(args, "data") : nullptr;
-  FlValue* activated = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
-      ? fl_value_lookup_string(details, "activated") : nullptr;
-  const bool focus_requested = activated != nullptr &&
-      fl_value_get_type(activated) == FL_VALUE_TYPE_BOOL && fl_value_get_bool(activated);
+  const bool shelf = g_strcmp0(kind, "shelf") == 0;
+  FlValue* details = calendar || time || sidebar || shelf
+      ? fl_value_lookup_string(args, "data") : nullptr;
+  auto flag = [details](const char* name) {
+    FlValue* value = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
+        ? fl_value_lookup_string(details, name) : nullptr;
+    return value != nullptr && fl_value_get_type(value) == FL_VALUE_TYPE_BOOL &&
+        fl_value_get_bool(value);
+  };
+  const bool focus_requested = flag("activated");
+  // Like every card, a shelf hides once the pointer leaves, except during drags.
+  const bool sticky = shelf && flag("dragging");
+  // Opened from the keyboard or CLI, the pointer may never enter to leave.
+  const bool dismiss_outside = shelf && flag("dismissOutside");
   const bool tooltip = g_strcmp0(kind, "tooltip") == 0;
   const bool toast = g_strcmp0(kind, "notification-toasts") == 0;
   const bool osd = g_strcmp0(kind, "osd") == 0;
   const bool keyboard = g_strcmp0(kind, "keyboard") == 0;
   const bool pinned = g_strcmp0(kind, "time-pinned") == 0;
-  const bool shelf = g_strcmp0(kind, "shelf") == 0;
   if (g_strcmp0(method, "keyboardVisible") == 0) {
     g_autoptr(FlValue) visible = fl_value_new_bool(open_keyboard != nullptr);
     fl_method_call_respond_success(call, visible, nullptr);
@@ -462,14 +477,13 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
-  if (panel || tray || tooltip || toast || osd || keyboard || pinned || shelf) {
+  if (panel || tray || tooltip || toast || osd || keyboard || pinned) {
     auto*& child = sidebar ? root->sidebar_popup
         : notifications ? root->notifications_popup
         : tray ? root->tray_popup
         : toast ? root->toast_popup : osd ? root->osd_popup
         : keyboard ? root->keyboard_popup
-        : pinned ? root->pinned_popup
-        : shelf ? root->shelf_popup : root->tooltip_popup;
+        : pinned ? root->pinned_popup : root->tooltip_popup;
     if (child == nullptr && !show) {
       fl_method_call_respond_success(call, nullptr, nullptr);
       return;
@@ -555,16 +569,6 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
-  if (shelf) {
-    auto* details = fl_value_lookup_string(args, "data");
-    auto* activated = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
-        ? fl_value_lookup_string(details, "activated") : nullptr;
-    show_shelf(state, root, args, rect, width, height,
-               activated != nullptr && fl_value_get_type(activated) == FL_VALUE_TYPE_BOOL &&
-                   fl_value_get_bool(activated));
-    fl_method_call_respond_success(call, nullptr, nullptr);
-    return;
-  }
   if (keyboard) {
     auto input = std::make_unique<VirtualKeyboard>(gtk_widget_get_display(GTK_WIDGET(state->owner)));
     if (!input->available()) {
@@ -610,6 +614,8 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     state->cancel_hide();
     state->cancel_dismiss();
     replace_content(state, args, false);
+    if (sticky) state->shelf_sticky = true;
+    if (dismiss_outside) watch_outside(state);
     if (focus_requested) {
       gtk_layer_set_keyboard_mode(GTK_WINDOW(state->window),
                                   GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
@@ -619,12 +625,21 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
+  // Hovering another pill does not replace a shelf that stays until closed.
+  if (card && !focus_requested && state->visible && holds_shelf(state)) {
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   if (card && state->visible) state->hide();
+  if (shelf) {
+    if (root->sidebar_popup != nullptr) root->sidebar_popup->hide();
+    if (root->notifications_popup != nullptr) root->notifications_popup->hide();
+  }
   if (tray && state->visible && g_strcmp0(kind, kind_of(state->content)) != 0) state->hide();
   state->cancel_hide();
   state->cancel_unmap();
   if (panel) close_panel_on_other_outputs(state, sidebar);
-  if (panel || tray) watch_outside(state);
+  if (panel || tray || dismiss_outside) watch_outside(state);
   if (toast || osd) {
     // Notification toasts and OSD are independent of hover cards, menus and the sidebar.
     if (state->window == nullptr) create_popup(state, false, false, false, toast, false, osd);
@@ -656,7 +671,10 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
-  if (state->window == nullptr) create_popup(state, sidebar, tray, tooltip, false, false, false, notifications);
+  if (state->window == nullptr) {
+    create_popup(state, sidebar, tray, tooltip, false, false, false, notifications);
+    if (shelf) prepare_shelf(state);
+  }
   // The bar may have moved edges since this popup was last shown.
   if (!tooltip) place_vertical(state, state->edge_margin());
   if (panel || tray || tooltip) root->hide();
@@ -718,6 +736,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   gtk_window_resize(GTK_WINDOW(state->window), width, height);
   replace_content(state, args, true);
   state->visible = true;
+  state->shelf_sticky = sticky;
   state->owner_hovered = true;  // Shown from a hover or tap on the anchor.
   if (weather || notifications || focus_requested) {
     gtk_window_set_focus_on_map(GTK_WINDOW(state->window), TRUE);
@@ -780,7 +799,6 @@ void hide_bar_popup(FlView* owner) {
   auto* state = static_cast<BarPopup*>(g_object_get_data(G_OBJECT(owner), "remya-popup"));
   if (state != nullptr) {
     state->hide();
-    if (state->shelf_popup != nullptr) state->shelf_popup->hide();
     if (state->sidebar_popup != nullptr) state->sidebar_popup->hide();
     if (state->notifications_popup != nullptr) state->notifications_popup->hide();
     if (state->tray_popup != nullptr) state->tray_popup->hide();

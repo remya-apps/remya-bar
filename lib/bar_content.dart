@@ -47,9 +47,7 @@ class BarContent extends StatelessWidget {
     this.time,
     this.shelf,
     this.shelfKey,
-    this.shelfOpen = false,
     this.shelfDragging = false,
-    this.onToggleShelf,
     this.tray,
   });
 
@@ -63,9 +61,7 @@ class BarContent extends StatelessWidget {
   final TimeBackend? time;
   final ShelfBackend? shelf;
   final GlobalKey<BarShelfState>? shelfKey;
-  final bool shelfOpen;
   final bool shelfDragging;
-  final void Function(Rect, double)? onToggleShelf;
   final Widget? tray;
   final bool sidebarOpen;
   final bool notificationsOpen;
@@ -131,9 +127,7 @@ class BarContent extends StatelessWidget {
         time: time,
         shelf: shelf,
         shelfKey: shelfKey,
-        shelfOpen: shelfOpen,
         shelfDragging: shelfDragging,
-        onToggleShelf: onToggleShelf,
         tray: tray,
         pillSnapshot: pillSnapshot,
         notificationsOpen: notificationsOpen,
@@ -204,9 +198,7 @@ class BarPills {
     this.time,
     this.shelf,
     this.shelfKey,
-    this.shelfOpen = false,
     this.shelfDragging = false,
-    this.onToggleShelf,
     this.tray,
     this.pillSnapshot,
     this.notificationsOpen = false,
@@ -223,9 +215,7 @@ class BarPills {
   final TimeBackend? time;
   final ShelfBackend? shelf;
   final GlobalKey<BarShelfState>? shelfKey;
-  final bool shelfOpen;
   final bool shelfDragging;
-  final void Function(Rect, double)? onToggleShelf;
   final Widget? tray;
   final SystemSnapshot? pillSnapshot;
   final bool notificationsOpen;
@@ -312,16 +302,11 @@ class BarPills {
         listenable: time!,
         builder: (context, _) => BarTime(backend: time!),
       ),
-      shelfKind
-          when shelf != null &&
-              (shelf!.items.isNotEmpty || shelfOpen || shelfDragging) =>
-        BarShelf(
-          key: shelfKey,
-          backend: shelf!,
-          open: shelfOpen,
-          dragging: shelfDragging,
-          onToggle: onToggleShelf ?? (_, _) {},
-        ),
+      shelfKind when shelf != null => BarShelf(
+        key: shelfKey,
+        backend: shelf!,
+        dragging: shelfDragging,
+      ),
       'weather' when weather != null => BarWeather(weather: weather!),
       'notifications' when notifications != null => BarNotifications(
         backend: notifications!,

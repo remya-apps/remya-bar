@@ -233,7 +233,9 @@ class _ShelfPanelState extends State<ShelfPanel> {
         if (_preview != null) {
           setState(() => _preview = null);
         } else {
-          _close();
+          // After this key's reply: closing destroys the card's view, and a
+          // reply arriving later would reach a freed FlView.
+          Timer.run(_close);
         }
       case .arrowDown || .keyJ:
         _move(1, extend: shift);
@@ -301,18 +303,9 @@ class _ShelfPanelState extends State<ShelfPanel> {
     return Focus(
       focusNode: _focus,
       onKeyEvent: _key,
+      // The card surface draws the shape; the drop zone shows a drag.
       child: Material(
-        color: colors.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: .circular(32),
-          side: BorderSide(
-            color: widget.dragging
-                ? colors.primary
-                : colors.surfaceContainerHighest,
-            width: widget.dragging ? 2 : 1,
-          ),
-        ),
-        clipBehavior: .antiAlias,
+        type: .transparency,
         child: Padding(
           padding: const .symmetric(vertical: 24),
           child: Column(

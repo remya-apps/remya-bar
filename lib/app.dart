@@ -520,7 +520,6 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
 
   final _shelfPill = GlobalKey<BarShelfState>();
   final _shelfDrags = <String>{};
-  bool _shelfOpen = false;
   // Opened by a drag, so it closes by itself once the drag is over.
   bool _shelfTransient = false;
   Timer? _shelfTimer;
@@ -770,9 +769,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                 time: widget.time,
                 shelf: widget.shelf,
                 shelfKey: _shelfPill,
-                shelfOpen: _shelfOpen,
                 shelfDragging: _shelfDrags.isNotEmpty,
-                onToggleShelf: (_, _) => unawaited(_toggleShelf()),
                 pillSnapshot: widget.system?.resourcePill.value,
                 sidebarOpen: _sidebarOpen,
                 notificationsOpen: _notificationsOpen,

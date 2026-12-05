@@ -203,11 +203,18 @@ names within two seconds count as unpacking. A download is used once it is opene
 copied or dragged from the shelf, changed, or recorded by `GtkRecentManager` at
 least three seconds after staging. Used downloads leave when the panel closes.
 
-Every bar and the panel accept dragged files and text as copies. A drag resting
-on a bar for 300 ms opens the panel there, without click-catching windows, and it
-closes again after the drag. Otherwise the panel stays until Escape, its close
-button or the pill, so items can be dragged both ways. `remya_bar shelf show`
-focuses it. Dragging out makes its surface ignore input until the drop.
+The shelf pill is always shown (an icon alone when empty) and opens the shelf as
+a card under the same rules as the other card pills: hover previews it attached
+to the pill, a click gives it keyboard focus so Escape closes it (a preview
+first), and it closes once the pointer leaves the pill and card; Layout's
+per-pill "Open card" choice makes it open and close on click only. Only drags
+hold it open: one out of it, or one resting on a bar for 300 ms, which opens the
+shelf there until the drag ends, without click-catching windows. Every bar and
+the shelf card accept dragged files and text as copies; other cards never accept
+drops. `remya_bar shelf show` opens it focused; as the pointer may never enter
+it, a click anywhere else also closes it. Dragging out makes its surface ignore
+input until the drop. The shelf uses the `top.remya.bar/card`
+layer namespace.
 
 The clipboard is read only by an explicit paste, through `wl-paste`; text its owner
 marks as a password is refused. Launcher keeps owning clipboard history.

@@ -1,6 +1,6 @@
 part of 'app.dart';
 
-/// The shelf panel of one output and drags over it.
+/// The shelf card of one output and drags over it.
 extension _ShelfSurface on _RemyaBarAppState {
   void _showShelf() => unawaited(
     Future(() async {
@@ -13,37 +13,41 @@ extension _ShelfSurface on _RemyaBarAppState {
     }).catchError((Object error) => debugPrint('Shelf: $error')),
   );
 
-  Future<void> _toggleShelf() =>
-      _shelfOpen ? _popup.hide(kind: shelfKind) : _openShelf(activated: true);
+  bool get _shelfOpen => _popup.openCard.value == shelfKind;
 
   Map<String, Object?> get _shelfData => {'dragging': _shelfDrags.isNotEmpty};
 
+  Rect get _shelfAnchor {
+    if (_shelfPill.currentState?.anchor case final anchor?) return anchor;
+    // Without a pill the card opens at the middle of the bar.
+    final view = View.of(context);
+    final width = view.physicalSize.width / view.devicePixelRatio;
+    return Rect.fromLTWH(width / 2, 0, 1, 1);
+  }
+
+  /// Opens the shelf for a drag, or [activated] with keyboard focus for a
+  /// show request; the pill's own clicks go through its card like any pill.
   Future<void> _openShelf({bool activated = false}) async {
     if (widget.shelf == null || _fullscreen || !mounted) return;
     _shelfTimer?.cancel();
     if (activated) _shelfTransient = false;
-    _shelfOpen = true;
-    _rebuildShelf();
-    final view = View.of(context);
-    final width = view.physicalSize.width / view.devicePixelRatio;
     try {
       await _popup.show(
         kind: shelfKind,
-        // Without a pill the panel opens at the middle of the bar.
-        anchor:
-            _shelfPill.currentState?.anchor ??
-            Rect.fromLTWH(width / 2, 0, 1, 1),
-        size: shelfSize,
+        anchor: _shelfAnchor,
+        size: shelfWindowSize,
         data: {
           ..._shelfData,
           'activated': activated,
-          'scale': MediaQueryData.fromView(view).textScaler.scale(1),
+          // The pointer may never enter it, so a click elsewhere closes it.
+          'dismissOutside': activated,
+          'scale': MediaQueryData.fromView(View.of(context)).textScaler
+              .scale(1),
         },
         theme: widget.preferences.theme,
       );
     } catch (error) {
-      _shelfOpen = false;
-      _rebuildShelf();
+      if (!_shelfOpen) _shelfTransient = false;
       debugPrint('Shelf: $error');
     }
   }
@@ -54,8 +58,8 @@ extension _ShelfSurface on _RemyaBarAppState {
       _popup
           .update(
             kind: shelfKind,
-            anchor: _RemyaBarAppState._popupAnchor,
-            size: shelfSize,
+            anchor: _shelfAnchor,
+            size: shelfWindowSize,
             data: _shelfData,
             theme: widget.preferences.theme,
           )
@@ -125,7 +129,6 @@ extension _ShelfSurface on _RemyaBarAppState {
         }
       case 'shelf.closed':
         _shelfTimer?.cancel();
-        _shelfOpen = false;
         _shelfTransient = false;
         _shelfDrags.remove('panel');
         _rebuildShelf();

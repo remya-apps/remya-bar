@@ -1,25 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bar_pill.dart';
+import '../popups/bar_card_surface.dart';
 import 'shelf_backend.dart';
 
 const shelfKind = 'shelf';
 const shelfSize = Size(420, 480);
 
-/// Opens the shelf, and becomes a drop target while something is dragged.
+/// The card window for [shelfSize], with room for the card's shadow.
+final shelfWindowSize = BarCardSurface.shadowInsets.inflateSize(shelfSize);
+
+/// Opens the shelf card, and becomes a drop target while something is dragged.
 class BarShelf extends StatefulWidget {
-  const BarShelf({
-    super.key,
-    required this.backend,
-    required this.open,
-    required this.dragging,
-    required this.onToggle,
-  });
+  const BarShelf({super.key, required this.backend, required this.dragging});
 
   final ShelfBackend backend;
-  final bool open;
   final bool dragging;
-  final void Function(Rect anchor, double scale) onToggle;
 
   @override
   State<BarShelf> createState() => BarShelfState();
@@ -35,42 +31,38 @@ class BarShelfState extends State<BarShelf> {
         : box.localToGlobal(.zero) & box.size;
   }
 
-  void _toggle() {
-    final rect = anchor;
-    if (rect == null) return;
-    widget.onToggle(rect, MediaQuery.textScalerOf(context).scale(1));
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([widget.backend, widget.backend.arrival]),
     builder: (context, _) {
       final colors = Theme.of(context).colorScheme;
       final arrival = widget.backend.arrival.value;
-      final highlighted = widget.dragging || widget.open || arrival != null;
+      final tinted = widget.dragging || arrival != null;
       final fresh = widget.backend.newCount;
+      final count = widget.backend.items.length;
       return BarPill(
         pillKey: _pill,
-        color: highlighted
-            ? colors.primaryContainer
-            : colors.surfaceContainerHighest,
+        color: tinted ? colors.tertiaryContainer : null,
+        foreground: tinted ? colors.onTertiaryContainer : null,
         padding: .symmetric(horizontal: widget.dragging ? 48 : 12),
         semanticsLabel: 'Shelf',
-        semanticsHint: '${widget.backend.items.length} items',
-        onTap: _toggle,
+        semanticsHint: '$count items',
+        card: BarPillCard(
+          kind: shelfKind,
+          size: shelfSize,
+          data: {'dragging': widget.dragging},
+          openOnTap: true,
+        ),
         builder: (context, state) {
-          final foreground = highlighted && !state.pressed
-              ? colors.onPrimaryContainer
-              : state.foreground;
           final style = Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: foreground,
+            color: state.foreground,
             fontSize: 15,
             height: 1.25,
             letterSpacing: 0,
           );
           final text = widget.dragging
               ? 'Drop to shelf'
-              : arrival?.title ?? '${widget.backend.items.length}';
+              : arrival?.title ?? (count > 0 ? '$count' : null);
           return Row(
             mainAxisSize: .min,
             spacing: 8,
@@ -80,17 +72,18 @@ class BarShelfState extends State<BarShelf> {
                     ? Icons.download_rounded
                     : Icons.inbox_rounded,
                 size: 18,
-                color: foreground,
+                color: state.foreground,
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 160),
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                  style: style,
+              if (text != null)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                    style: style,
+                  ),
                 ),
-              ),
               if (state.expanded &&
                   fresh > 0 &&
                   arrival == null &&

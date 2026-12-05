@@ -46,7 +46,6 @@ struct BarPopup {
   BarPopup* osd_popup = nullptr;
   BarPopup* keyboard_popup = nullptr;
   BarPopup* pinned_popup = nullptr;
-  BarPopup* shelf_popup = nullptr;
   std::unique_ptr<VirtualKeyboard> keyboard = nullptr;
   bool is_keyboard = false;
   bool pinned = false;
@@ -68,7 +67,9 @@ struct BarPopup {
   bool tooltip = false;
   bool toast = false;
   bool osd = false;
-  bool shelf = false;
+  // A shelf opened on request or by a drag stays until it is closed.
+  bool shelf_sticky = false;
+  bool shows_shelf() const { return g_strcmp0(kind_of(content), "shelf") == 0; }
   bool is_panel() const { return sidebar || notifications; }
   bool retains_view() const { return is_panel() || toast; }
   // Gap from the bar edge; tooltips compute their own from the pill.
@@ -142,12 +143,13 @@ struct BarPopup {
       fl_value_set_string_take(args, "action", fl_value_new_string("notifications.closed"));
       fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
     }
-    if (visible && shelf) {
+    if (visible && shows_shelf()) {
       g_autoptr(FlValue) args = fl_value_new_map();
       fl_value_set_string_take(args, "action", fl_value_new_string("shelf.closed"));
       fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
     }
     visible = false;
+    shelf_sticky = false;
     if (open_keyboard == this) {
       open_keyboard = nullptr;
       report_keyboard_visibility(owner);
@@ -218,7 +220,6 @@ struct BarPopup {
     delete osd_popup;
     delete keyboard_popup;
     delete pinned_popup;
-    delete shelf_popup;
     destroy_window();
     g_clear_object(&owner_channel);
     g_clear_pointer(&content, fl_value_unref);
@@ -229,8 +230,8 @@ gchar* floating_state_path(BarPopup* state);
 void restore_floating_position(BarPopup* state, int left);
 GdkMonitor* saved_floating_monitor(BarPopup* state);
 int pinned_left(BarPopup* state, const GdkRectangle& monitor);
-void show_shelf(BarPopup* state, BarPopup* root, FlValue* args, const GdkRectangle& anchor,
-                int width, int height, bool focus);
+void schedule_hide(BarPopup* state);
+void prepare_shelf(BarPopup* state);
 void place_vertical(BarPopup* state, int margin);
 GdkRectangle monitor_geometry(GdkMonitor* monitor);
 void size_floating(BarPopup* state, const GdkRectangle& monitor);

@@ -78,7 +78,8 @@ class _BarHoverCardState extends State<BarHoverCard> {
       ...(widget.loadData?.call() ?? widget.data),
       if (widget.seedColor case final seed?)
         'cardSeed': seed.toARGB32() & 0xFFFFFF,
-      if (activated && const {'datetime', 'time'}.contains(widget.kind))
+      if (activated &&
+          const {'datetime', 'time', 'shelf'}.contains(widget.kind))
         'activated': true,
       'scale': MediaQuery.textScalerOf(context).scale(1),
     };

@@ -271,10 +271,10 @@
           "click-cards": {
             "type": "array",
             "items": {
-              "enum": ["resources", "media", "clock", "time", "ai-usage", "weather", "battery"]
+              "enum": ["resources", "media", "clock", "time", "shelf", "ai-usage", "weather", "battery"]
             },
             "uniqueItems": true,
-            "maxItems": 7
+            "maxItems": 8
           }
         },
         "required": [

@@ -10,6 +10,7 @@ import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../src/rust/system_bridge/api.dart' as api;
+import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
 import '../popups/bar_popup.dart';
 import 'tray_backend.dart';
@@ -356,81 +357,74 @@ class BarTrayState extends State<BarTray> {
         _closeMenu();
         _setExpanded(false);
       },
-      child: SizedBox(
-        height: 32,
-        child: Material(
-          color: colors.surfaceContainerHigh,
-          shape: const StadiumBorder(),
-          child: Padding(
-            padding: folded.isEmpty
-                ? const .symmetric(horizontal: 12, vertical: 3)
-                : .only(
-                    left: 3,
-                    right: pinned.isEmpty ? 3 : 12,
-                    top: 3,
-                    bottom: 3,
-                  ),
-            child: Row(
-              spacing: folded.isNotEmpty && pinned.isNotEmpty ? 2 : 0,
-              mainAxisSize: .min,
-              children: [
-                if (folded.isNotEmpty)
-                  _TrayToggle(
-                    expanded: _expanded,
-                    onTap: () {
-                      _closeMenu();
-                      _setExpanded(!_expanded);
-                    },
-                  ),
-                Flexible(
-                  child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context)
-                        .copyWith(dragDevices: {.mouse, .touch, .trackpad}),
-                    child: SingleChildScrollView(
-                      scrollDirection: .horizontal,
-                      reverse: true,
-                      child: Row(
-                        mainAxisSize: .min,
-                        children: [
-                          if (folded.isNotEmpty)
-                            TweenAnimationBuilder<double>(
-                              duration: _motion,
-                              curve: Curves.easeInOutCubicEmphasized,
-                              tween: Tween(end: _expanded ? 1 : 0),
-                              child: Padding(
-                                padding: .only(right: pinned.isEmpty ? 0 : 2),
-                                child: Material(
-                                  color: colors.onSurface.withValues(
-                                    alpha: .08,
-                                  ),
-                                  borderRadius: .circular(4),
-                                  child: Row(
-                                    children: folded.map(_button).toList(),
-                                  ),
+      child: BarPillGroup(
+        child: Padding(
+          padding: folded.isEmpty
+              ? const .symmetric(horizontal: 12, vertical: 3)
+              : .only(
+                  left: 3,
+                  right: pinned.isEmpty ? 3 : 12,
+                  top: 3,
+                  bottom: 3,
+                ),
+          child: Row(
+            spacing: folded.isNotEmpty && pinned.isNotEmpty ? 2 : 0,
+            mainAxisSize: .min,
+            children: [
+              if (folded.isNotEmpty)
+                _TrayToggle(
+                  expanded: _expanded,
+                  onTap: () {
+                    _closeMenu();
+                    _setExpanded(!_expanded);
+                  },
+                ),
+              Flexible(
+                child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(dragDevices: {.mouse, .touch, .trackpad}),
+                  child: SingleChildScrollView(
+                    scrollDirection: .horizontal,
+                    reverse: true,
+                    child: Row(
+                      mainAxisSize: .min,
+                      children: [
+                        if (folded.isNotEmpty)
+                          TweenAnimationBuilder<double>(
+                            duration: _motion,
+                            curve: Curves.easeInOutCubicEmphasized,
+                            tween: Tween(end: _expanded ? 1 : 0),
+                            child: Padding(
+                              padding: .only(right: pinned.isEmpty ? 0 : 2),
+                              child: Material(
+                                color: colors.onSurface.withValues(alpha: .08),
+                                borderRadius: .circular(4),
+                                child: Row(
+                                  children: folded.map(_button).toList(),
                                 ),
                               ),
-                              builder: (context, width, child) => ExcludeFocus(
-                                excluding: !_expanded,
-                                child: IgnorePointer(
-                                  ignoring: !_expanded,
-                                  child: ClipRect(
-                                    child: Align(
-                                      alignment: .centerRight,
-                                      widthFactor: width,
-                                      child: child,
-                                    ),
+                            ),
+                            builder: (context, width, child) => ExcludeFocus(
+                              excluding: !_expanded,
+                              child: IgnorePointer(
+                                ignoring: !_expanded,
+                                child: ClipRect(
+                                  child: Align(
+                                    alignment: .centerRight,
+                                    widthFactor: width,
+                                    child: child,
                                   ),
                                 ),
                               ),
                             ),
-                          for (final item in pinned) _button(item),
-                        ],
-                      ),
+                          ),
+                        for (final item in pinned) _button(item),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

@@ -26,6 +26,7 @@ const barCardPillIds = [
   'media',
   'clock',
   'time',
+  'shelf',
   'ai-usage',
   'weather',
   'battery',

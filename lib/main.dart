@@ -22,6 +22,7 @@ import 'features/osd/osd_controller.dart';
 import 'features/popups/bar_popup.dart';
 import 'features/settings/bar_theme_controller.dart';
 import 'features/shelf/shelf_backend.dart';
+import 'features/keyboard/keyboard_lock.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
 import 'features/system/system_backend.dart';
 import 'features/tasks/tasks_integration.dart';
@@ -83,10 +84,6 @@ class _BarApplicationState extends State<_BarApplication> {
     'remya-settings',
     'remya_settings',
   );
-  late final _debugScreenCapture = _debugExecutable(
-    'remya-screen-capture',
-    'remya_screen_capture',
-  );
 
   File? _debugExecutable(String repository, String executable) {
     final root = widget.repositoryRoot;
@@ -100,7 +97,12 @@ class _BarApplicationState extends State<_BarApplication> {
   @override
   void initState() {
     super.initState();
+    AppActions.instance.debugScreenCapture = _debugExecutable(
+      'remya-screen-capture',
+      'remya_screen_capture',
+    );
     _hyprland.start();
+    unawaited(KeyboardLock.instance.start());
     _system.start();
     _aiUsage.start();
     TimeBackend.instance.start();
@@ -121,6 +123,7 @@ class _BarApplicationState extends State<_BarApplication> {
     _tray.dispose();
     _account.dispose();
     TimeBackend.instance.dispose();
+    KeyboardLock.instance.dispose();
     ShelfBackend.instance.dispose();
     _aiUsage.dispose();
     _system.dispose();
@@ -209,10 +212,6 @@ class _BarOutputState extends State<_BarOutput> {
           openRemyaSettings(debugExecutable: app._debugSettings),
       onOpenPowerSettings: () =>
           openRemyaSettings(debugExecutable: app._debugSettings, page: 'power'),
-      onLaunchScreenCapture: (arguments) => openRemyaScreenCapture(
-        debugExecutable: app._debugScreenCapture,
-        arguments: arguments,
-      ),
     );
   }
 }

@@ -31,6 +31,12 @@ const barSettingsPages = [
     category: RemyaSettingsCategory.personalization,
   ),
   (
+    id: 'sidebar',
+    title: 'Sidebar',
+    icon: Icons.view_sidebar_rounded,
+    category: RemyaSettingsCategory.personalization,
+  ),
+  (
     id: 'osd',
     title: 'On-screen display',
     icon: Icons.tune_rounded,

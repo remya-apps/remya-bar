@@ -16,49 +16,65 @@ void main() {
     List<Map<String, Object?>> actions, {
     Map<String, Object?> overrides = const {},
     Future<void> Function(Map<String, Object?>)? onAction,
+    // A window taller than the sidebar, which sits at its top as in popups.
+    double? windowHeight,
   }) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(420, 663);
+    tester.view.physicalSize = Size(420, windowHeight ?? 663);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       MaterialApp(
-        home: RightSidebar(
-          data: {
-            'account': {'username': 'Tester'},
-            'uptimeSeconds': 3600,
-            'layout': ['internet', 'power', 'dnd', 'audio', 'caffeine'],
-            'brightness': {'output': 'eDP-1', 'percent': 50},
-            'network': {
-              'available': true,
-              'wifi_hardware_enabled': true,
-              'writable': true,
-              'wifi_enabled': true,
-              'adapter': 'wlan0',
-              'devices': [
-                {
-                  'interface': 'wlan0',
-                  'networks': [
-                    {'ssid': 'Nearby', 'signal': 90, 'security': 'open'},
-                    {
-                      'ssid': 'Home',
-                      'signal': 60,
-                      'in_use': true,
-                      'known_uuid': 'wifi-id',
-                      'security': 'wpa2',
-                    },
-                  ],
-                },
-              ],
+        home: Align(
+          alignment: windowHeight == null ? .center : .topRight,
+          child: RightSidebar(
+            data: {
+              'account': {'username': 'Tester'},
+              'uptimeSeconds': 3600,
+              'layout': _layout(['internet', 'audio', 'caffeine']),
+              'brightness': {'output': 'eDP-1', 'percent': 50},
+              'network': {
+                'available': true,
+                'wifi_hardware_enabled': true,
+                'writable': true,
+                'wifi_enabled': true,
+                'adapter': 'wlan0',
+                'devices': [
+                  {
+                    'interface': 'wlan0',
+                    'networks': [
+                      {'ssid': 'Nearby', 'signal': 90, 'security': 'open'},
+                      {
+                        'ssid': 'Home',
+                        'signal': 60,
+                        'in_use': true,
+                        'known_uuid': 'wifi-id',
+                        'security': 'wpa2',
+                      },
+                    ],
+                  },
+                ],
+              },
+              ...overrides,
             },
-            ...overrides,
-          },
-          onAction: onAction ?? (action) async => actions.add(action),
-          onHeight: (_) {},
+            onAction: onAction ?? (action) async => actions.add(action),
+            onHeight: (_) {},
+          ),
         ),
       ),
     );
   }
+
+  testWidgets('a detail page keeps the sidebar height in a taller window', (
+    tester,
+  ) async {
+    await showSidebar(tester, [], windowHeight: 1000);
+    final panel = find.byType(RightSidebar);
+    expect(tester.getSize(panel).height, lessThan(sidebarSize.height));
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded).first);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(panel).height, sidebarSize.height);
+  });
 
   testWidgets('default sidebar can enable and disable Power Saver', (
     tester,
@@ -101,7 +117,13 @@ void main() {
       tester,
       actions,
       overrides: {
-        'layout': ['caffeine', 'dark', 'mic-mute', 'dnd-quick', 'airplane'],
+        'layout': _layout([
+          'caffeine',
+          'dark',
+          'mic-mute',
+          'dnd-quick',
+          'airplane',
+        ]),
         'keep-awake': {'value': true},
         'notification-dnd': {'value': true},
         'airplane': {'available': true, 'enabled': false},
@@ -194,70 +216,181 @@ void main() {
     ]);
   });
 
-  testWidgets('editing sends previous and new tile order on Escape', (
+  testWidgets('editing removes a selected tile and saves on Escape', (
     tester,
   ) async {
     final actions = <Map<String, Object?>>[];
     await showSidebar(tester, actions);
-    expect(find.text('Esc to close'), findsNothing);
-    await tester.tap(find.byTooltip('Edit layout'));
+    await tester.tap(find.byTooltip('Edit tiles'));
     await tester.pumpAndSettle();
-    final smallTile = find
-        .ancestor(
-          of: find.byIcon(Icons.coffee_rounded),
-          matching: find.byType(Material),
-        )
-        .first;
-    expect(tester.getSize(smallTile), const Size(68, 52));
-    await tester.tap(find.byTooltip('Hide Internet').first);
+    // Two large tiles or five small ones per row, large ones on top.
+    final internet = tester.getRect(find.byKey(const ValueKey('internet')));
+    final caffeine = tester.getRect(find.byKey(const ValueKey('caffeine')));
+    expect(internet.width * 2 + 8, closeTo(caffeine.width * 5 + 32, 5));
+    expect(caffeine.top, greaterThan(internet.bottom));
+    await tester.tap(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.remove_rounded));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(actions.single, {
       'action': 'sidebar.layout',
-      'target': ['internet', 'power', 'dnd', 'audio', 'caffeine'],
-      'value': ['power', 'dnd', 'audio', 'caffeine'],
+      'target': _layout(['internet', 'audio', 'caffeine']),
+      'value': _layout(['audio', 'caffeine']),
     });
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(actions.last, {'action': 'close'});
   });
 
-  testWidgets('drop a hidden tool after two filled rows', (tester) async {
+  testWidgets('keys select, move, resize and remove tiles', (tester) async {
     final actions = <Map<String, Object?>>[];
-    const layout = [
-      'time',
-      'audio',
-      'caffeine',
-      'record',
-      'screenshot',
-      'picker',
-      'dark',
-      'dnd-quick',
-      'airplane',
-      'power-saver',
-      'clipboard',
-      'mic-mute',
+    await showSidebar(tester, actions);
+    await tester.tap(find.byTooltip('Edit tiles'));
+    await tester.pumpAndSettle();
+    // The first arrow selects the first tile; Shift moves it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.single['value'], [
+      {'id': 'audio', 'size': 'large'},
+      {'id': 'internet', 'size': 'small'},
+    ]);
+  });
+
+  testWidgets('dragging the resize handle toward the other size', (
+    tester,
+  ) async {
+    final actions = <Map<String, Object?>>[];
+    await showSidebar(tester, actions);
+    await tester.tap(find.byTooltip('Edit tiles'));
+    await tester.pumpAndSettle();
+    final handle = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_ResizeHandle',
+    );
+    await tester.tap(find.byKey(const ValueKey('caffeine')));
+    await tester.pumpAndSettle();
+    // Dragging away from the larger size does nothing.
+    await tester.drag(handle, const Offset(-40, 0));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byKey(const ValueKey('caffeine'))).width,
+      lessThan(tester.getSize(find.byKey(const ValueKey('internet'))).width),
+    );
+    await tester.drag(handle, const Offset(40, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.single['value'], [
+      {'id': 'internet', 'size': 'large'},
+      {'id': 'audio', 'size': 'large'},
+      {'id': 'caffeine', 'size': 'large'},
+    ]);
+  });
+
+  testWidgets('large tiles stay above small ones', (tester) async {
+    final actions = <Map<String, Object?>>[];
+    final layout = [
+      {'id': 'caffeine', 'size': 'small'},
+      {'id': 'internet', 'size': 'large'},
+      {'id': 'record', 'size': 'small'},
+      {'id': 'audio', 'size': 'large'},
     ];
     await showSidebar(tester, actions, overrides: {'layout': layout});
-    await tester.tap(find.byTooltip('Edit layout'));
+    await tester.tap(find.byTooltip('Edit tiles'));
     await tester.pumpAndSettle();
-    final keyboard = find.byTooltip('Restore On-screen keyboard');
-    final end = find.byTooltip('Drop at end');
+    // A large tile made small becomes the first small tile.
+    await tester.tap(find.text('Audio'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pumpAndSettle();
+    // The Replace target is the stored order, not the shown one.
+    expect(actions.single['target'], layout);
+    expect(actions.single['value'], [
+      {'id': 'internet', 'size': 'large'},
+      {'id': 'audio', 'size': 'small'},
+      {'id': 'caffeine', 'size': 'small'},
+      {'id': 'record', 'size': 'small'},
+    ]);
+  });
+
+  testWidgets('available tiles are added by drag or click', (tester) async {
+    final actions = <Map<String, Object?>>[];
+    final layout = _layout(['time', 'audio', 'caffeine', 'record']);
+    await showSidebar(tester, actions, overrides: {'layout': layout});
+    await tester.tap(find.byTooltip('Edit tiles'));
+    await tester.pumpAndSettle();
+    expect(find.text('Connectivity'), findsOneWidget);
+    // Dropped on a tile, a new tile takes its place.
+    final bluetooth = find.byIcon(Icons.bluetooth_rounded);
+    final caffeine = find.byKey(const ValueKey('caffeine'));
+    await tester.drag(
+      bluetooth,
+      tester.getCenter(caffeine) - tester.getCenter(bluetooth),
+    );
+    await tester.pumpAndSettle();
+    final keyboard = find.bySemanticsLabel('Add On-screen keyboard');
     await tester.ensureVisible(keyboard);
     await tester.pumpAndSettle();
-    final target = tester.getCenter(end);
-    await tester.drag(keyboard, target - tester.getCenter(keyboard));
+    await tester.tap(keyboard);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Restore On-screen keyboard'), findsNothing);
-    expect(tester.getCenter(find.byIcon(Icons.keyboard_rounded)), target);
-    await tester.tap(find.byTooltip('Finish editing'));
+    expect(find.text('On-screen keyboard'), findsNothing);
+    await tester.tap(find.byTooltip('Done'));
     await tester.pumpAndSettle();
     expect(actions.single, {
       'action': 'sidebar.layout',
       'target': layout,
-      'value': [...layout, 'keyboard'],
+      // Dropped on a small tile, a tile becomes small.
+      'value': [
+        {'id': 'time', 'size': 'large'},
+        {'id': 'audio', 'size': 'large'},
+        {'id': 'bluetooth', 'size': 'small'},
+        {'id': 'caffeine', 'size': 'small'},
+        {'id': 'record', 'size': 'small'},
+        {'id': 'keyboard', 'size': 'small'},
+      ],
     });
+  });
+
+  testWidgets('an outdated saved layout is replaced from the default', (
+    tester,
+  ) async {
+    final actions = <Map<String, Object?>>[];
+    await showSidebar(
+      tester,
+      actions,
+      overrides: {'layout': null, 'layoutInvalid': true},
+    );
+    await tester.tap(find.byTooltip('Edit tiles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.single, {
+      'action': 'sidebar.layout',
+      'target': null,
+      'value': sidebarDefaultLayout,
+    });
+  });
+
+  testWidgets('Reset restores the default layout', (tester) async {
+    final actions = <Map<String, Object?>>[];
+    await showSidebar(tester, actions);
+    await tester.tap(find.byTooltip('Edit tiles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Reset'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Done'));
+    await tester.pumpAndSettle();
+    expect(actions.single['value'], sidebarDefaultLayout);
   });
 
   testWidgets(
@@ -396,7 +529,7 @@ void main() {
         tester,
         actions,
         overrides: {
-          'layout': ['caffeine', 'dark'],
+          'layout': _layout(['caffeine', 'dark']),
           'keep-awake': {'value': false},
           'theme': {
             'theme': {'theme_mode': 'light'},
@@ -431,7 +564,7 @@ void main() {
         tester
             .widget<IconButton>(
               find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit layout',
+                (w) => w is IconButton && w.tooltip == 'Edit tiles',
               ),
             )
             .onPressed,
@@ -443,7 +576,7 @@ void main() {
         tester
             .widget<IconButton>(
               find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit layout',
+                (w) => w is IconButton && w.tooltip == 'Edit tiles',
               ),
             )
             .onPressed,
@@ -458,7 +591,7 @@ void main() {
         tester
             .widget<IconButton>(
               find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit layout',
+                (w) => w is IconButton && w.tooltip == 'Edit tiles',
               ),
             )
             .onPressed,
@@ -473,7 +606,14 @@ void main() {
       tester,
       actions,
       overrides: {
-        'layout': ['screenshot', 'record', 'picker', 'clipboard'],
+        'layout': _layout([
+          'screenshot',
+          'record',
+          'picker',
+          'clipboard',
+          'qr',
+          'text',
+        ]),
       },
     );
     for (final title in [
@@ -481,6 +621,8 @@ void main() {
       'Screen record',
       'Color picker',
       'Clipboard',
+      'Scan QR code',
+      'Copy text',
     ]) {
       await tester.tap(
         find.byWidgetPredicate((w) => w is Tooltip && w.message == title),
@@ -492,7 +634,31 @@ void main() {
       {'action': 'sidebar.capture', 'value': null, 'target': 'record'},
       {'action': 'sidebar.capture', 'value': null, 'target': 'picker'},
       {'action': 'sidebar.clipboard', 'value': null, 'target': null},
+      {'action': 'sidebar.capture', 'value': null, 'target': 'qr'},
+      {'action': 'sidebar.capture', 'value': null, 'target': 'text'},
     ]);
+  });
+
+  testWidgets('missing apps leave their tiles unavailable', (tester) async {
+    final actions = <Map<String, Object?>>[];
+    await showSidebar(
+      tester,
+      actions,
+      overrides: {
+        'layout': _layout(['qr', 'clipboard']),
+        'actions': {'qr': false, 'clipboard': false},
+      },
+    );
+    for (final hint in [
+      'Scan QR code (Needs Screen Capture)',
+      'Clipboard (Needs Launcher)',
+    ]) {
+      await tester.tap(
+        find.byWidgetPredicate((w) => w is Tooltip && w.message == hint),
+      );
+    }
+    await tester.pump();
+    expect(actions, isEmpty);
   });
 
   testWidgets(
@@ -561,3 +727,10 @@ Map<String, dynamic> _sound(num percent) => {
     ],
   },
 };
+
+const _large = {'internet', 'bluetooth', 'audio', 'night-light', 'time'};
+
+List<Map<String, String>> _layout(List<String> ids) => [
+  for (final id in ids)
+    {'id': id, 'size': _large.contains(id) ? 'large' : 'small'},
+];

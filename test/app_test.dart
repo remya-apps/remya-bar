@@ -606,30 +606,30 @@ void main() {
   ) async {
     final calls = <MethodCall>[];
     _popup = createTestPopup(calls: calls);
-    final launched = <List<String>>[];
-    var clipboardLaunches = 0;
+    final launched = <String>[];
     await tester.pumpWidget(
       RemyaBarApp(
         popup: _popup,
         preferences: _themeController(),
-        onLaunchScreenCapture: (args) async => launched.add(args),
-        onOpenClipboard: () async => clipboardLaunches++,
+        onRunAction: (id) async => launched.add(id),
       ),
     );
     for (final args in [
-      for (final target in ['screenshot', 'record', 'picker'])
+      for (final target in ['screenshot', 'record', 'picker', 'qr', 'text'])
         {'action': 'sidebar.capture', 'target': target},
       {'action': 'sidebar.clipboard'},
     ]) {
       await dispatchPopupMessage(tester, _popup.channel, 'action', args);
     }
-    expect(calls.where((call) => call.method == 'hide').length, 4);
+    expect(calls.where((call) => call.method == 'hide').length, 6);
     expect(launched, [
-      const <String>[],
-      const ['record'],
-      const ['color'],
+      'screenshot',
+      'record',
+      'picker',
+      'qr',
+      'text',
+      'clipboard',
     ]);
-    expect(clipboardLaunches, 1);
     await tester.pumpWidget(const SizedBox());
   });
 }

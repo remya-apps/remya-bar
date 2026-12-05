@@ -2,7 +2,16 @@ part of 'app.dart';
 
 /// Requests from popup views, dispatched to the bar's backends.
 extension _PopupActions on _RemyaBarAppState {
+  /// Errors reach popups by message, without Dart's "Bad state:" prefix.
   Future<Object?> _popupAction(MethodCall call) async {
+    try {
+      return await _runPopupAction(call);
+    } on StateError catch (error) {
+      throw PlatformException(code: 'action-failed', message: error.message);
+    }
+  }
+
+  Future<Object?> _runPopupAction(MethodCall call) async {
     if (!mounted) throw StateError('Bar view is closed');
     if (call.method != 'action') throw MissingPluginException();
     final args = call.arguments;
@@ -53,31 +62,20 @@ extension _PopupActions on _RemyaBarAppState {
     } else if (action == 'notifications.closed') {
       _notificationsOpen = false;
       unawaited(_syncToasts());
-    } else if (action == 'sidebar.shelf') {
-      await _openShelf(activated: true);
     } else if (action == 'sidebar.capture' || action == 'sidebar.clipboard') {
-      if (action == 'sidebar.clipboard') {
-        try {
-          await widget.onOpenClipboard();
-        } on ProcessException {
-          throw PlatformException(
-            code: 'launcher-unavailable',
-            message: 'Could not open Remya Launcher.',
-          );
-        }
-      } else {
-        final arguments = switch (args['target']) {
-          'screenshot' => const <String>[],
-          'record' => const ['record'],
-          'picker' => const ['color'],
-          _ => throw const FormatException('Invalid capture target'),
-        };
-        await widget.onLaunchScreenCapture(arguments);
+      final id = action == 'sidebar.clipboard' ? 'clipboard' : args['target'];
+      if (id is! String ||
+          !appActionTargets.containsKey(id) ||
+          id == 'characters') {
+        throw const FormatException('Invalid capture target');
       }
+      await widget.onRunAction(id);
       if (!mounted) return null;
       await _popup.hide(kind: 'sidebar');
       _sidebarOpen = false;
       _sidebar?.close();
+    } else if (action == 'sidebar.keyboard-lock' && args['value'] is bool) {
+      await KeyboardLock.instance.setLocked(args['value'] as bool);
     } else if (action == 'sidebar.keyboard' && args['value'] is bool) {
       if (!_sidebarOpen) throw StateError('Sidebar is closed');
       if (args['value'] == false) {

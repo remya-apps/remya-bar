@@ -20,6 +20,8 @@ const barSettingsKeys = [
   'quiet-schedule',
   'priority-notifications',
   'ai-ring',
+  'actions',
+  'keyboard-lock',
 ];
 
 /// Short user-facing text for Core, validation and transport errors.

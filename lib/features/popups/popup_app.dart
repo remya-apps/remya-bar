@@ -473,7 +473,8 @@ class _BarPopupAppState extends State<BarPopupApp>
     final shown = _panelWindowHeight;
     if (shown == null) return _resizeWindow(height);
     if (height > shown) _resizeWindow(double.infinity);
-    _panelSettle = Timer(const Duration(milliseconds: 150), () {
+    // Shrinks wait for the panel's 350 ms height animation.
+    _panelSettle = Timer(const Duration(milliseconds: 400), () {
       if (!_hasPanelRoute) _resizeWindow(_panelHeight);
     });
   }

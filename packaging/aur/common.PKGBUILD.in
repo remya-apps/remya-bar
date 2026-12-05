@@ -23,6 +23,8 @@ optdepends=(
   'ttf-jetbrains-mono: default monospace font'
   'noto-fonts-emoji: default emoji font'
   'noto-fonts-cjk: default CJK fonts'
+  'remya-screen-capture: screenshot, recording, color, QR code and text tiles'
+  'remya-launcher: clipboard and characters'
 )
 options=('!strip')
 

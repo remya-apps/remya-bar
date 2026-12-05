@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -228,7 +229,9 @@ void main() {
       final revision = prefs.revision('sidebar-layout');
       client.bump('sidebar-layout');
       await expectLater(
-        prefs.replace('sidebar-layout', ['audio'], revision),
+        prefs.replace('sidebar-layout', [
+          {'id': 'audio', 'size': 'small'},
+        ], revision),
         throwsA(
           isA<StateError>().having(
             (e) => e.message,
@@ -240,6 +243,18 @@ void main() {
       expect(prefs.lastValid('sidebar-layout'), previous);
     },
   );
+
+  test('the sidebar default matches the registration', () {
+    final registration = jsonDecode(
+      File('linux/packaging/remya-bar.json').readAsStringSync(),
+    );
+    final setting = registration['settings']['sidebar-layout'];
+    expect(setting['default'], sidebarDefaultLayout);
+    expect(
+      setting['schema']['items']['properties']['id']['enum'],
+      sidebarTileIds,
+    );
+  });
 
   test(
     'Bar-only constraints reject unsafe ids and duplicate priority app ids',
@@ -265,10 +280,28 @@ void main() {
         }),
         throwsFormatException,
       );
-      expect(
-        () => BarPreferences.validate('sidebar-layout', ['vpn']),
-        throwsFormatException,
-      );
+      for (final layout in [
+        ['audio'],
+        [
+          {'id': 'vpn', 'size': 'small'},
+        ],
+        [
+          {'id': 'audio', 'size': 'wide'},
+        ],
+        [
+          {'id': 'audio', 'size': 'small'},
+          {'id': 'audio', 'size': 'large'},
+        ],
+        [
+          {'id': 'audio', 'size': 'small', 'extra': true},
+        ],
+      ]) {
+        expect(
+          () => BarPreferences.validate('sidebar-layout', layout),
+          throwsFormatException,
+        );
+      }
+      BarPreferences.validate('sidebar-layout', sidebarDefaultLayout);
       for (final position in ['left', 'Top', true]) {
         expect(
           () => BarPreferences.validate('position', position),

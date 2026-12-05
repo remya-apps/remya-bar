@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
 import '../settings/bar_display.dart';
 import '../settings/bar_preferences.dart';
+import 'sidebar_app_launcher.dart';
 
 import '../../src/rust/system_bridge/api.dart' as system;
 
@@ -82,6 +85,7 @@ class SidebarBackend extends ChangeNotifier {
           'display-brightness',
           displayGammaTopic,
           barSidebarLayoutSettingId,
+          barActionsSettingId,
         }.contains(change.topic)) {
           unawaited(_refresh());
         }
@@ -118,10 +122,19 @@ class SidebarBackend extends ChangeNotifier {
         value = await request;
       } catch (error) {
         debugPrint('Sidebar $key: $error');
+        // A value saved under an older schema can only be replaced whole.
+        if (key == 'layout' &&
+            '$error'.contains('Invalid stored value') &&
+            !_disposed &&
+            generation == _generation) {
+          _data['layoutInvalid'] = true;
+          notifyListeners();
+        }
         if (key == 'layout' || key == 'notification-dnd') return;
       }
       if (!_disposed && _poll != null && generation == _generation) {
         _data[key] = value;
+        if (key == 'layout') _data.remove('layoutInvalid');
         if (key == 'brightness') {
           _confirmedBrightness = value as Map<String, Object?>?;
         }
@@ -145,6 +158,12 @@ class SidebarBackend extends ChangeNotifier {
           _preferences.readDoNotDisturb().then((value) => {'value': value}),
         ),
         read('layout', _preferences.readSidebarLayout()),
+        read(
+          'actions',
+          _preferences
+              .read('actions')
+              .then((commands) => AppActions.instance.availability(commands)),
+        ),
         if (output != null)
           read('brightness', _brightness(output))
         else
@@ -535,6 +554,12 @@ class SidebarBackend extends ChangeNotifier {
         'power',
         await _settings.setPower('power.5a4f0131', value),
       ),
+      'sidebar.layout' when value is List && target == null => (
+        'layout',
+        _data['layoutInvalid'] == true
+            ? await _preferences.set('sidebar-layout', value)
+            : throw StateError('Changed in another view. Reopen the editor.'),
+      ),
       'sidebar.layout' when value is List && target is List => (
         'layout',
         await _replaceSidebarLayout(target, value),
@@ -565,9 +590,9 @@ class SidebarBackend extends ChangeNotifier {
   }
 
   Future<Object> _replaceSidebarLayout(List expected, List tiles) {
-    if (!listEquals(
+    if (!const DeepCollectionEquality().equals(
       expected,
-      _preferences.lastValid('sidebar-layout') as List?,
+      _preferences.lastValid('sidebar-layout'),
     )) {
       throw StateError('Changed in another view. Reopen the editor.');
     }

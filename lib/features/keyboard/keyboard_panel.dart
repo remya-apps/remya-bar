@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show mapEquals;
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,13 +29,16 @@ enum _Modifier {
 
 enum _KeyState { idle, latched, locked }
 
+Future<void> _openCharacters() => AppActions.instance.run('characters');
+Future<void> _openClipboard() => AppActions.instance.run('clipboard');
+
 class KeyboardPanel extends StatefulWidget {
   const KeyboardPanel({
     super.key,
     required this.data,
     required this.channel,
-    this.onOpenCharacters = openRemyaCharacters,
-    this.onOpenClipboard = openRemyaClipboard,
+    this.onOpenCharacters = _openCharacters,
+    this.onOpenClipboard = _openClipboard,
   });
 
   final Map<String, Object?> data;
@@ -120,7 +123,13 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
       await open();
       if (mounted && _error != null) setState(() => _error = null);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not open Remya Launcher');
+      if (mounted) {
+        setState(
+          () => _error = error is PlatformException
+              ? error.message
+              : 'Could not open Remya Launcher',
+        );
+      }
       debugPrint('Remya Launcher: $error');
     }
   }

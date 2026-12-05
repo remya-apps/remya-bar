@@ -11,7 +11,7 @@ class _SidebarLabel extends StatelessWidget {
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final double titleSize;
   final bool bold;
   final Color? titleColor;
@@ -37,16 +37,17 @@ class _SidebarLabel extends StatelessWidget {
           maxLines: 1,
           overflow: .ellipsis,
         ),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: subtitleColor ?? theme.colorScheme.onSurfaceVariant,
-            fontSize: 12,
-            height: 1.2,
+        if (subtitle case final subtitle?)
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: subtitleColor ?? theme.colorScheme.onSurfaceVariant,
+              fontSize: 12,
+              height: 1.2,
+            ),
+            maxLines: 1,
+            overflow: .ellipsis,
           ),
-          maxLines: 1,
-          overflow: .ellipsis,
-        ),
       ],
     );
   }
@@ -118,7 +119,7 @@ class _LargeTile extends StatefulWidget {
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final bool active;
   final bool editing;
   final VoidCallback? onToggle;
@@ -223,9 +224,7 @@ class _LargeTileState extends State<_LargeTile> {
                                 : null,
                           ),
                         ),
-                        if (editing)
-                          const Icon(Icons.drag_indicator_rounded, size: 18)
-                        else if (onDetail != null)
+                        if (!editing && onDetail != null)
                           const Icon(Icons.chevron_right_rounded, size: 18),
                       ],
                     ),
@@ -247,6 +246,7 @@ class _SmallTile extends StatelessWidget {
     required this.selected,
     required this.editing,
     required this.onTap,
+    this.onSecondaryTap,
   });
 
   final IconData icon;
@@ -254,6 +254,7 @@ class _SmallTile extends StatelessWidget {
   final bool? selected;
   final bool editing;
   final VoidCallback? onTap;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -265,8 +266,9 @@ class _SmallTile extends StatelessWidget {
       clipBehavior: .antiAlias,
       child: InkWell(
         onTap: onTap,
+        onSecondaryTap: onSecondaryTap,
         child: SizedBox(
-          height: 52,
+          height: _smallTileHeight,
           child: Icon(
             icon,
             size: 22,
@@ -288,117 +290,6 @@ class _SmallTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _EditableTile extends StatelessWidget {
-  const _EditableTile({
-    required this.id,
-    required this.label,
-    required this.icon,
-    required this.child,
-    this.onActivate,
-    this.onDrop,
-  });
-
-  final String id;
-  final String label;
-  final IconData icon;
-  final Widget child;
-  final VoidCallback? onActivate;
-  final ValueChanged<String>? onDrop;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final tile = Draggable<String>(
-      data: id,
-      maxSimultaneousDrags: onActivate == null ? 0 : 1,
-      feedback: Material(
-        shape: const StadiumBorder(),
-        color: colors.primaryContainer,
-        child: Padding(
-          padding: const .all(12),
-          child: Icon(icon, color: colors.onPrimaryContainer),
-        ),
-      ),
-      childWhenDragging: Opacity(opacity: .5, child: child),
-      child: MouseRegion(cursor: SystemMouseCursors.grab, child: child),
-    );
-    if (onDrop == null) return Tooltip(message: 'Restore $label', child: tile);
-    return DragTarget<String>(
-      onWillAcceptWithDetails: (drag) =>
-          onActivate != null &&
-          id != drag.data &&
-          _RightSidebarState._large.containsKey(id) ==
-              _RightSidebarState._large.containsKey(drag.data),
-      onAcceptWithDetails: (drag) => onDrop!(drag.data),
-      builder: (context, candidates, _) => Stack(
-        fit: .passthrough,
-        clipBehavior: .none,
-        children: [
-          CustomPaint(
-            foregroundPainter: _TileOutline(
-              candidates.isEmpty ? colors.outlineVariant : colors.primary,
-            ),
-            child: tile,
-          ),
-          Positioned(
-            left: -5.5,
-            top: -5.5,
-            child: Tooltip(
-              message: 'Hide $label',
-              child: Material(
-                shape: CircleBorder(
-                  side: BorderSide(color: colors.surfaceContainer, width: 2),
-                ),
-                color: colors.errorContainer,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: onActivate,
-                  child: SizedBox.square(
-                    dimension: 22,
-                    child: Icon(
-                      Icons.remove_rounded,
-                      size: 14,
-                      color: colors.onErrorContainer,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TileOutline extends CustomPainter {
-  const _TileOutline(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(1),
-          const Radius.circular(26),
-        ),
-      );
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5
-      ..style = .stroke;
-    for (final metric in path.computeMetrics()) {
-      for (double start = 0; start < metric.length; start += 8) {
-        canvas.drawPath(metric.extractPath(start, start + 4), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TileOutline oldDelegate) => oldDelegate.color != color;
 }
 
 class _PowerButton extends StatelessWidget {

@@ -521,7 +521,9 @@ class _Settings extends SettingsClient {
     },
     barSidebarLayoutSettingId: {
       'revision': 'a' * 64,
-      'value': ['internet', 'power'],
+      'value': [
+        {'id': 'internet', 'size': 'large'},
+      ],
     },
   };
   Completer<Map<String, dynamic>>? soundRead;

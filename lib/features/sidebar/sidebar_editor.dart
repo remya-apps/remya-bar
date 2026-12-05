@@ -1,0 +1,644 @@
+part of 'right_sidebar.dart';
+
+/// Pixel-style tile editing: select, resize, drag anywhere, add by category.
+extension _Editor on _RightSidebarState {
+  Future<void> _edit() async {
+    if (_busy) return;
+    final draft = _draft;
+    if (draft == null) {
+      final saved =
+          _saved ??
+          (_layoutInvalid ? _parseLayout(sidebarDefaultLayout) : null);
+      if (saved == null) return;
+      _update(() {
+        _power = false;
+        _clearConfirmation();
+        _original = saved;
+        _stored = widget.data['layout'];
+        _draft = [...saved];
+        _selected = null;
+      });
+    } else if (!_layoutInvalid && listEquals(draft, _original) ||
+        await _send(
+          'sidebar.layout',
+          value: _layoutJson(draft),
+          // No target: overwrite a value saved under an older schema.
+          target: _saved == null ? null : _stored,
+        )) {
+      if (mounted) {
+        _update(() {
+          _draft = _original = _selected = null;
+          _stored = null;
+        });
+      }
+    }
+  }
+
+  /// Moves or adds [id] to where [target] is, taking its size, or to the
+  /// end of its own size's section.
+  void _place(String id, String? target) {
+    if (_busy) return;
+    _update(() {
+      final draft = _draft!;
+      final targetLarge = draft
+          .where((tile) => tile.id == target)
+          .firstOrNull
+          ?.large;
+      final from = draft.indexWhere((tile) => tile.id == id);
+      final moved = from < 0
+          ? (id: id, large: _defaultLarge(id))
+          : draft.removeAt(from);
+      final tile = (id: id, large: targetLarge ?? moved.large);
+      final to = target == null
+          ? -1
+          : draft.indexWhere((tile) => tile.id == target);
+      // Dropping on a later tile lands after it, on an earlier one before it.
+      final index = to < 0
+          ? draft.length
+          : from >= 0 && from <= to
+          ? to + 1
+          : to;
+      draft.insert(math.min(index, draft.length), tile);
+      _draft = _sections(draft);
+      _selected = id;
+    });
+  }
+
+  void _remove(String id) {
+    if (_busy) return;
+    _update(() {
+      _draft!.removeWhere((tile) => tile.id == id);
+      if (_selected == id) _selected = null;
+    });
+  }
+
+  void _resize(String id) {
+    if (_busy) return;
+    _update(() {
+      final draft = _draft!;
+      final index = draft.indexWhere((tile) => tile.id == id);
+      if (index < 0) return;
+      // The tile lands where the two sections meet.
+      draft[index] = (id: id, large: !draft[index].large);
+      _draft = _sections(draft);
+    });
+  }
+
+  void _reset() {
+    if (_busy) return;
+    _update(() {
+      _draft = _parseLayout(sidebarDefaultLayout);
+      _selected = null;
+    });
+  }
+
+  /// Each tile's row and horizontal centre (0 to 1) in the two sections.
+  List<(int, double)> _cells(List<_Tile> tiles) {
+    final large = tiles.where((tile) => tile.large).length;
+    final largeRows = (large / _largeColumns).ceil();
+    return [
+      for (final (index, tile) in tiles.indexed)
+        tile.large
+            ? (
+                index ~/ _largeColumns,
+                (index % _largeColumns + .5) / _largeColumns,
+              )
+            : (
+                largeRows + (index - large) ~/ _smallColumns,
+                ((index - large) % _smallColumns + .5) / _smallColumns,
+              ),
+    ];
+  }
+
+  /// The tile above or below [index], nearest to its column.
+  int? _vertical(List<_Tile> tiles, int index, int step) {
+    final cells = _cells(tiles);
+    final (row, column) = cells[index];
+    int? best;
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i].$1 != row + step) continue;
+      if (best == null ||
+          (cells[i].$2 - column).abs() < (cells[best].$2 - column).abs()) {
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  KeyEventResult _editorKey(KeyEvent event) {
+    final draft = _draft;
+    if (draft == null ||
+        _busy ||
+        event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return .ignored;
+    }
+    final key = event.logicalKey;
+    final index = draft.indexWhere((tile) => tile.id == _selected);
+    if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      if (index >= 0) _remove(draft[index].id);
+      return .handled;
+    }
+    if (key == LogicalKeyboardKey.keyR) {
+      if (index >= 0) _resize(draft[index].id);
+      return .handled;
+    }
+    final arrows = [
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowDown,
+    ];
+    if (!arrows.contains(key) || draft.isEmpty) return .ignored;
+    if (index < 0) {
+      _update(() => _selected = draft.first.id);
+      return .handled;
+    }
+    final next = switch (key) {
+      LogicalKeyboardKey.arrowLeft => math.max(0, index - 1),
+      LogicalKeyboardKey.arrowRight => math.min(draft.length - 1, index + 1),
+      LogicalKeyboardKey.arrowUp => _vertical(draft, index, -1) ?? index,
+      _ => _vertical(draft, index, 1) ?? index,
+    };
+    if (HardwareKeyboard.instance.isShiftPressed) {
+      // A tile moves within its own section.
+      _update(
+        () => _draft = _sections(draft..insert(next, draft.removeAt(index))),
+      );
+    } else {
+      _update(() => _selected = draft[next].id);
+    }
+    return .handled;
+  }
+
+  Widget _editHeader() => Row(
+    children: [
+      const Expanded(
+        child: _SidebarLabel(
+          'Edit tiles',
+          'Select tiles to rearrange and resize',
+          titleSize: 20,
+          bold: true,
+        ),
+      ),
+      BarPopupButton(
+        const Icon(Icons.restart_alt_rounded, size: 20),
+        'Reset',
+        _busy ? null : _reset,
+      ),
+      BarPopupButton(
+        const Icon(Icons.check_rounded, size: 20),
+        'Done',
+        _busy ? null : _edit,
+        selected: true,
+      ),
+    ],
+  );
+
+  Widget _editable(_Tile tile, _TileView view, Widget child) => _EditableTile(
+    id: tile.id,
+    icon: view.icon,
+    selected: _selected == tile.id,
+    large: tile.large,
+    onSelect: _busy ? null : () => _update(() => _selected = tile.id),
+    onResize: _busy ? null : () => _resize(tile.id),
+    onRemove: _busy ? null : () => _remove(tile.id),
+    onDrop: (moving) => _place(moving, tile.id),
+    title: view.title,
+    child: child,
+  );
+
+  Widget _dropAtEnd(double width) => DragTarget<String>(
+    onWillAcceptWithDetails: (_) => !_busy,
+    onAcceptWithDetails: (drag) => _place(drag.data, null),
+    builder: (context, candidates, _) {
+      final colors = Theme.of(context).colorScheme;
+      return CustomPaint(
+        foregroundPainter: _TileOutline(
+          candidates.isEmpty ? colors.outlineVariant : colors.primary,
+        ),
+        child: SizedBox(
+          width: width,
+          height: _draft!.isEmpty ? _tileHeight : _smallTileHeight,
+          child: Center(
+            child: _draft!.isEmpty
+                ? Text(candidates.isEmpty ? 'Drag tiles here' : 'Drop to add')
+                : Icon(Icons.add_rounded, color: colors.onSurfaceVariant),
+          ),
+        ),
+      );
+    },
+  );
+
+  /// Tiles not in the layout, grouped like the Pixel tile picker.
+  Widget _available(ThemeData theme) {
+    final used = {for (final tile in _draft!) tile.id};
+    final colors = theme.colorScheme;
+    return DragTarget<String>(
+      // Dragging a tile back here removes it.
+      onWillAcceptWithDetails: (drag) => !_busy && used.contains(drag.data),
+      onAcceptWithDetails: (drag) => _remove(drag.data),
+      builder: (context, candidates, _) => AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const .all(12),
+        decoration: ShapeDecoration(
+          color: candidates.isEmpty
+              ? colors.surfaceContainerLow
+              : colors.errorContainer,
+          shape: RoundedRectangleBorder(borderRadius: .circular(28)),
+        ),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final cell = _cellWidth(bounds.maxWidth, 4);
+            return Column(
+              crossAxisAlignment: .stretch,
+              spacing: 12,
+              children: [
+                if (candidates.isNotEmpty)
+                  Text(
+                    'Drop to remove',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: colors.onErrorContainer,
+                    ),
+                  ),
+                for (final (group, icon, ids) in _tileGroups)
+                  if (ids.where((id) => !used.contains(id)).toList()
+                      case final hidden when hidden.isNotEmpty) ...[
+                    Row(
+                      spacing: 8,
+                      children: [
+                        Icon(icon, size: 18, color: colors.onSurfaceVariant),
+                        Text(group, style: theme.textTheme.titleSmall),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 12,
+                      children: [
+                        for (final id in hidden)
+                          SizedBox(
+                            width: cell,
+                            child: _AvailableTile(
+                              id: id,
+                              label: _tileInfo[id]!.$1,
+                              icon: _tileInfo[id]!.$2,
+                              onAdd: _busy ? null : () => _place(id, null),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                if (used.length == _tileInfo.length)
+                  Text(
+                    'All tiles are in use',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _editHints() => const Wrap(
+    spacing: 16,
+    runSpacing: 6,
+    children: [
+      RemyaKeyHint(['Arrows'], label: 'Select'),
+      RemyaKeyHint(['Shift', 'Arrows'], label: 'Move'),
+      RemyaKeyHint(['R'], label: 'Resize'),
+      RemyaKeyHint(['Del'], label: 'Remove'),
+      RemyaKeyHint(['Esc'], label: 'Done'),
+    ],
+  );
+}
+
+/// A tile in edit mode: click selects, drag moves, the handle resizes.
+class _EditableTile extends StatelessWidget {
+  const _EditableTile({
+    required this.id,
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.large,
+    required this.child,
+    required this.onDrop,
+    this.onSelect,
+    this.onResize,
+    this.onRemove,
+  });
+
+  final String id;
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final bool large;
+  final Widget child;
+  final ValueChanged<String> onDrop;
+  final VoidCallback? onSelect;
+  final VoidCallback? onResize;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final draggable = Draggable<String>(
+      data: id,
+      maxSimultaneousDrags: onSelect == null ? 0 : 1,
+      onDragStarted: onSelect,
+      feedback: _DragFeedback(icon: icon),
+      childWhenDragging: Opacity(opacity: .38, child: child),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: GestureDetector(onTap: onSelect, child: child),
+      ),
+    );
+    return Semantics(
+      label: title,
+      selected: selected,
+      button: true,
+      onTap: onSelect,
+      child: DragTarget<String>(
+        onWillAcceptWithDetails: (drag) => onSelect != null && drag.data != id,
+        onAcceptWithDetails: (drag) => onDrop(drag.data),
+        builder: (context, candidates, _) => Stack(
+          fit: .expand,
+          clipBehavior: .none,
+          children: [
+            draggable,
+            if (selected || candidates.isNotEmpty)
+              // A gap between tile and outline, following the tile's corners.
+              Positioned.fill(
+                left: -_outlineGap,
+                top: -_outlineGap,
+                right: -_outlineGap,
+                bottom: -_outlineGap,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: .circular(
+                          (large ? 28 : 26) + _outlineGap,
+                        ),
+                        side: BorderSide(
+                          color: candidates.isEmpty
+                              ? colors.primary
+                              : colors.tertiary,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (selected) ...[
+              Positioned(
+                // Hit tests only reach inside the tile; the grip paints
+                // further out, on the outline.
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: _ResizeHandle(large: large, onResize: onResize),
+                ),
+              ),
+              Positioned(
+                right: -4,
+                top: -4,
+                child: BarTooltip(
+                  message: 'Remove',
+                  child: Material(
+                    shape: CircleBorder(
+                      side: BorderSide(
+                        color: colors.surfaceContainer,
+                        width: 2,
+                      ),
+                    ),
+                    color: colors.primaryContainer,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onRemove,
+                      child: SizedBox.square(
+                        dimension: 22,
+                        child: Icon(
+                          Icons.remove_rounded,
+                          size: 14,
+                          color: colors.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _outlineGap = 3.0;
+
+/// The selected tile's resize grip on its outline: a click or a horizontal
+/// drag toward the other size switches it.
+class _ResizeHandle extends StatefulWidget {
+  const _ResizeHandle({required this.large, this.onResize});
+
+  final bool large;
+  final VoidCallback? onResize;
+
+  @override
+  State<_ResizeHandle> createState() => _ResizeHandleState();
+}
+
+class _ResizeHandleState extends State<_ResizeHandle> {
+  bool _hovered = false;
+  double _dragged = 0;
+
+  void _drag(DragUpdateDetails details) {
+    if (_dragged.isNaN) return;
+    _dragged += details.delta.dx;
+    if (widget.large ? _dragged < -16 : _dragged > 16) {
+      _dragged = double.nan; // Once per drag.
+      widget.onResize?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return BarTooltip(
+      message: 'Resize',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeLeftRight,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: .opaque,
+          onTap: widget.onResize,
+          onHorizontalDragStart: (_) => _dragged = 0,
+          onHorizontalDragUpdate: _drag,
+          child: SizedBox(
+            width: 16,
+            height: 40,
+            child: Transform.translate(
+              offset: const Offset(8 + _outlineGap - 1, 0),
+              transformHitTests: false,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  width: _hovered ? 6 : 4,
+                  height: _hovered ? 28 : 20,
+                  decoration: ShapeDecoration(
+                    color: colors.primary,
+                    shape: const StadiumBorder(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tile that is not in the layout: an icon, its name and a + badge.
+class _AvailableTile extends StatelessWidget {
+  const _AvailableTile({
+    required this.id,
+    required this.label,
+    required this.icon,
+    this.onAdd,
+  });
+
+  final String id;
+  final String label;
+  final IconData icon;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final circle = Stack(
+      clipBehavior: .none,
+      children: [
+        Material(
+          color: colors.surfaceContainerHighest,
+          shape: const CircleBorder(),
+          clipBehavior: .antiAlias,
+          child: InkWell(
+            onTap: onAdd,
+            child: SizedBox.square(
+              dimension: 52,
+              child: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+            ),
+          ),
+        ),
+        Positioned(
+          right: -4,
+          top: -4,
+          child: IgnorePointer(
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: ShapeDecoration(
+                color: colors.primaryContainer,
+                shape: CircleBorder(
+                  side: BorderSide(color: colors.surfaceContainerLow, width: 2),
+                ),
+              ),
+              child: Icon(
+                Icons.add_rounded,
+                size: 14,
+                color: colors.onPrimaryContainer,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    return Semantics(
+      button: true,
+      label: 'Add $label',
+      onTap: onAdd,
+      excludeSemantics: true,
+      child: Draggable<String>(
+        data: id,
+        maxSimultaneousDrags: onAdd == null ? 0 : 1,
+        feedback: _DragFeedback(icon: icon),
+        childWhenDragging: Opacity(opacity: .38, child: circle),
+        child: Column(
+          spacing: 6,
+          children: [
+            MouseRegion(cursor: SystemMouseCursors.grab, child: circle),
+            Text(
+              label,
+              maxLines: 2,
+              textAlign: .center,
+              overflow: .ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 12,
+                height: 1.2,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DragFeedback extends StatelessWidget {
+  const _DragFeedback({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      shape: const StadiumBorder(),
+      color: colors.primaryContainer,
+      elevation: 3,
+      child: Padding(
+        padding: const .all(14),
+        child: Icon(icon, color: colors.onPrimaryContainer),
+      ),
+    );
+  }
+}
+
+class _TileOutline extends CustomPainter {
+  const _TileOutline(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(1),
+          const Radius.circular(26),
+        ),
+      );
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.5
+      ..style = .stroke;
+    for (final metric in path.computeMetrics()) {
+      for (double start = 0; start < metric.length; start += 8) {
+        canvas.drawPath(metric.extractPath(start, start + 4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TileOutline oldDelegate) => oldDelegate.color != color;
+}

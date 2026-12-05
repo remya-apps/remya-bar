@@ -8,8 +8,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart' show RemyaKeyHint;
 
-import '../settings/bar_preference_models.dart' show BarOsdPreferences;
+import '../settings/bar_preferences.dart'
+    show BarOsdPreferences, sidebarDefaultLayout;
 
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
@@ -27,7 +29,9 @@ import '../time/time_panel.dart';
 
 part 'sidebar_controls.dart';
 part 'sidebar_detail.dart';
+part 'sidebar_editor.dart';
 part 'sidebar_slider.dart';
+part 'sidebar_tiles.dart';
 part 'sidebar_time.dart';
 
 const sidebarSize = Size(420, 663);
@@ -132,29 +136,6 @@ class RightSidebar extends StatefulWidget {
 }
 
 class _RightSidebarState extends State<RightSidebar> {
-  static const _large = {
-    'internet': ('Internet', Icons.wifi_rounded),
-    'bluetooth': ('Bluetooth', Icons.bluetooth_rounded),
-    'audio': ('Audio', Icons.headphones_rounded),
-    'night-light': ('Night Light', Icons.dark_mode_rounded),
-    timeKind: ('Time', Icons.hourglass_bottom_rounded),
-  };
-
-  static const _small = {
-    'caffeine': ('Keep awake', Icons.coffee_rounded),
-    'record': ('Screen record', Icons.radio_button_checked_rounded),
-    'screenshot': ('Screenshot', Icons.crop_free_rounded),
-    'picker': ('Color picker', Icons.colorize_rounded),
-    'dark': ('Dark mode', Icons.dark_mode_rounded),
-    'dnd-quick': ('Do Not Disturb', Icons.do_not_disturb_on_rounded),
-    'airplane': ('Airplane mode', Icons.flight_rounded),
-    'power-saver': ('Power Saver', Icons.energy_savings_leaf_rounded),
-    'clipboard': ('Clipboard', Icons.content_paste_rounded),
-    'mic-mute': ('Mic mute', Icons.mic_off_rounded),
-    'keyboard': ('On-screen keyboard', Icons.keyboard_rounded),
-    'shelf': ('Shelf', Icons.inbox_rounded),
-  };
-
   static const _powerActions = {
     'lock': ('Lock', Icons.lock_rounded),
     'suspend': ('Suspend', Icons.bedtime_rounded),
@@ -177,8 +158,12 @@ class _RightSidebarState extends State<RightSidebar> {
   String? _error;
   String? _confirming;
   Timer? _confirmation;
-  List<String>? _original;
-  List<String>? _draft;
+  List<_Tile>? _original;
+  // The stored layout as read, the Replace target; the editor reorders it.
+  Object? _stored;
+  List<_Tile>? _draft;
+  String? _selected;
+  Timer? _tick;
   final _scroll = ScrollController();
 
   Map get _network => _map(widget.data['network']);
@@ -188,12 +173,12 @@ class _RightSidebarState extends State<RightSidebar> {
   bool? get _dnd => _map(widget.data['notification-dnd'])['value'] as bool?;
   Map get _powerState => _map(widget.data['power']);
   Map get _powerSystem => _map(_powerState['system']);
-  List<String>? get _saved =>
-      (widget.data['layout'] as List?)?.whereType<String>().toList();
-  List<String> get _tiles =>
-      _draft ??
-      _saved ??
-      [..._large.keys, ..._small.keys.where((id) => id != 'keyboard')];
+  List<_Tile>? get _saved => widget.data['layout'] is List
+      ? _parseLayout(widget.data['layout'])
+      : null;
+  bool get _layoutInvalid => widget.data['layoutInvalid'] == true;
+  List<_Tile> get _tiles =>
+      _draft ?? _saved ?? _parseLayout(sidebarDefaultLayout);
   String? _adapterId;
   Map? get _adapter {
     final adapters = _rowsOf<Map>(_bluetooth['adapters']);
@@ -220,11 +205,25 @@ class _RightSidebarState extends State<RightSidebar> {
   void initState() {
     super.initState();
     if (_detail != null) widget.onHeight(sidebarSize.height);
+    _syncTick();
+  }
+
+  void _update(VoidCallback change) => setState(change);
+
+  /// The keyboard lock counts down once a second, only while locked.
+  void _syncTick() {
+    final locked = widget.data['keyboardLock'] is int;
+    if (locked == (_tick != null)) return;
+    _tick?.cancel();
+    _tick = locked
+        ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}))
+        : null;
   }
 
   @override
   void didUpdateWidget(RightSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncTick();
     final detail = widget.data['detail'];
     if (detail is String &&
         widget.data['detailRequest'] != oldWidget.data['detailRequest']) {
@@ -235,6 +234,7 @@ class _RightSidebarState extends State<RightSidebar> {
   @override
   void dispose() {
     _confirmation?.cancel();
+    _tick?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -308,33 +308,6 @@ class _RightSidebarState extends State<RightSidebar> {
     );
   }
 
-  Future<void> _edit() async {
-    if (_busy) return;
-    final draft = _draft;
-    if (draft == null) {
-      final saved = _saved;
-      if (saved == null) return;
-      setState(() {
-        _power = false;
-        _clearConfirmation();
-        _original = saved;
-        _draft = [...saved];
-      });
-    } else if (listEquals(draft, _original) ||
-        await _send('sidebar.layout', value: draft, target: _original)) {
-      if (mounted) setState(() => _draft = _original = null);
-    }
-  }
-
-  void _place(String id, String? before) {
-    if (_busy) return;
-    setState(() {
-      final draft = _draft!..remove(id);
-      final index = before == null ? -1 : draft.indexOf(before);
-      draft.insert(index < 0 ? draft.length : index, id);
-    });
-  }
-
   // Escape returns the way the page was opened.
   void _closeTime() {
     if (widget.data['detail'] == timeKind) {
@@ -359,92 +332,112 @@ class _RightSidebarState extends State<RightSidebar> {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
       child: Focus(
         autofocus: true,
-        child: Material(
-          color: theme.colorScheme.surfaceContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: .circular(32),
-            side: BorderSide(color: theme.colorScheme.surfaceContainerHighest),
+        onKeyEvent: (_, event) => _editorKey(event),
+        // Opening a detail page first grows the window to the output's
+        // height; the page keeps its own height while the window settles.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: _detail == null ? double.infinity : sidebarSize.height,
           ),
-          clipBehavior: .antiAlias,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final pad = constraints.maxWidth < 340 ? 12.0 : 24.0;
-              final headerHeight =
-                  44.0 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);
-              final page = Padding(
-                padding: .symmetric(vertical: pad),
-                child: Column(
-                  mainAxisSize: .min,
-                  crossAxisAlignment: .stretch,
-                  spacing: 16,
-                  children: [
-                    Padding(
-                      padding: .symmetric(horizontal: pad),
-                      child: SizedBox(
-                        height: headerHeight,
-                        child: _header(theme),
-                      ),
-                    ),
-                    Flexible(
-                      fit: _detail == null ? .loose : .tight,
-                      child: _detail == null
-                          ? SingleChildScrollView(
-                              controller: _scroll,
-                              padding: .symmetric(horizontal: pad),
-                              child: PopupMeasure(
-                                onHeight: (height) => widget.onHeight(
-                                  height + pad * 2 + 16 + headerHeight,
+          child: Material(
+            color: theme.colorScheme.surfaceContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: .circular(32),
+              side: BorderSide(
+                color: theme.colorScheme.surfaceContainerHighest,
+              ),
+            ),
+            clipBehavior: .antiAlias,
+            // Detail pages fill the window and the overview fits its content;
+            // the panel's height follows the page slide instead of jumping.
+            child: AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              alignment: .topCenter,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final pad = constraints.maxWidth < 340 ? 12.0 : 24.0;
+                  final headerHeight =
+                      44.0 *
+                      MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);
+                  final page = Padding(
+                    padding: .symmetric(vertical: pad),
+                    child: Column(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .stretch,
+                      spacing: 16,
+                      children: [
+                        Padding(
+                          padding: .symmetric(horizontal: pad),
+                          child: SizedBox(
+                            height: headerHeight,
+                            child: _header(theme),
+                          ),
+                        ),
+                        Flexible(
+                          fit: _detail == null ? .loose : .tight,
+                          child: _detail == null
+                              ? SingleChildScrollView(
+                                  controller: _scroll,
+                                  padding: .symmetric(horizontal: pad),
+                                  child: PopupMeasure(
+                                    onHeight: (height) => widget.onHeight(
+                                      height + pad * 2 + 16 + headerHeight,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: .stretch,
+                                      spacing: 16,
+                                      children: [
+                                        if (_error case final error?)
+                                          _errorBanner(theme, error),
+                                        ..._overview(theme),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : _detail == timeKind
+                              ? _SidebarTime(
+                                  pad: pad,
+                                  focusRequest:
+                                      widget.data['detailRequest'] as int? ?? 0,
+                                  onClose: _closeTime,
+                                )
+                              : _SidebarDetail(
+                                  key: ValueKey(_detail),
+                                  kind: _detail!,
+                                  data: widget.data,
+                                  adapter: _adapter,
+                                  onSelectAdapter: (id) =>
+                                      setState(() => _adapterId = id),
+                                  busy: _busy,
+                                  send: _send,
+                                  pad: pad,
+                                  error: _error == null
+                                      ? null
+                                      : _errorBanner(theme, _error!),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: .stretch,
-                                  spacing: 16,
-                                  children: [
-                                    if (_error case final error?)
-                                      _errorBanner(theme, error),
-                                    ..._overview(theme),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : _detail == timeKind
-                          ? _SidebarTime(
-                              pad: pad,
-                              focusRequest:
-                                  widget.data['detailRequest'] as int? ?? 0,
-                              onClose: _closeTime,
-                            )
-                          : _SidebarDetail(
-                              key: ValueKey(_detail),
-                              kind: _detail!,
-                              data: widget.data,
-                              adapter: _adapter,
-                              onSelectAdapter: (id) =>
-                                  setState(() => _adapterId = id),
-                              busy: _busy,
-                              send: _send,
-                              pad: pad,
-                              error: _error == null
-                                  ? null
-                                  : _errorBanner(theme, _error!),
-                            ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              );
-              return TweenAnimationBuilder<double>(
-                key: ValueKey(_detail),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 350),
-                curve: Curves.easeOutCubic,
-                tween: Tween(begin: _detail == null ? 0 : 1, end: 0),
-                builder: (_, offset, child) => FractionalTranslation(
-                  translation: Offset(offset, 0),
-                  child: child,
-                ),
-                child: page,
-              );
-            },
+                  );
+                  return TweenAnimationBuilder<double>(
+                    key: ValueKey(_detail),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                    tween: Tween(begin: _detail == null ? 0 : 1, end: 0),
+                    builder: (_, offset, child) => FractionalTranslation(
+                      translation: Offset(offset, 0),
+                      child: child,
+                    ),
+                    child: page,
+                  );
+                },
+              ),
+            ),
           ),
         ),
       ),
@@ -524,26 +517,7 @@ class _RightSidebarState extends State<RightSidebar> {
         ],
       );
     }
-    if (_draft != null) {
-      return Row(
-        children: [
-          Expanded(
-            child: _SidebarLabel(
-              'Edit layout',
-              'Drag to reorder • tap − to hide',
-              titleSize: 20,
-              bold: true,
-            ),
-          ),
-          BarPopupButton(
-            const Icon(Icons.edit_rounded, size: 20),
-            'Finish editing',
-            _busy ? null : _edit,
-            selected: true,
-          ),
-        ],
-      );
-    }
+    if (_draft != null) return _editHeader();
     final account = _map(widget.data['account']);
     final username = account['username'] as String? ?? '';
     return Row(
@@ -576,8 +550,8 @@ class _RightSidebarState extends State<RightSidebar> {
               children: [
                 BarPopupButton(
                   const Icon(Icons.edit_rounded, size: 20),
-                  'Edit layout',
-                  _saved == null || _busy ? null : _edit,
+                  'Edit tiles',
+                  _busy || _saved == null && !_layoutInvalid ? null : _edit,
                 ),
                 BarPopupButton(
                   const Icon(Icons.close_rounded, size: 20),
@@ -609,13 +583,7 @@ class _RightSidebarState extends State<RightSidebar> {
   List<Widget> _overview(ThemeData theme) {
     final colors = theme.colorScheme;
     final edit = _draft != null;
-    final large = _tiles.where(_large.containsKey).toList();
-    final small = _tiles.where(_small.containsKey).toList();
     final brightness = _map(widget.data['brightness']);
-    final hidden = [
-      ..._large.keys,
-      ..._small.keys,
-    ].where((id) => !_tiles.contains(id));
     return [
       if (_power)
         Row(
@@ -656,44 +624,11 @@ class _RightSidebarState extends State<RightSidebar> {
           ],
         ),
       ),
-      if (large.isNotEmpty || edit) _grid(2, large, _largeTile),
-      if (small.isNotEmpty || edit) _grid(5, small, _smallTile),
-      if (edit) ...[
-        Column(
-          crossAxisAlignment: .stretch,
-          spacing: 8,
-          children: [
-            const Text('Hidden · Click or drag to add'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final id in hidden)
-                  _EditableTile(
-                    id: id,
-                    label: (_large[id] ?? _small[id]!).$1,
-                    icon: (_large[id] ?? _small[id]!).$2,
-                    onActivate: _busy ? null : () => _place(id, null),
-                    child: SizedBox(
-                      width: 68,
-                      height: 52,
-                      child: FilledButton.tonal(
-                        style: FilledButton.styleFrom(padding: .zero),
-                        onPressed: _busy ? null : () => _place(id, null),
-                        child: Icon((_large[id] ?? _small[id]!).$2, size: 20),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ],
-      if (edit || _power)
+      if (_tiles.isNotEmpty || edit) _tileGrid(_tiles),
+      if (edit) ...[_available(theme), _editHints()],
+      if (_power)
         Text(
-          edit
-              ? 'Esc to finish'
-              : 'Log out, restart and shut down need a second click within 3 s',
+          'Log out, restart and shut down need a second click within 3 s',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
             fontSize: 12,
@@ -794,242 +729,6 @@ class _RightSidebarState extends State<RightSidebar> {
             )
           : null,
       onSecondary: output && _draft == null ? () => _view('audio') : null,
-    );
-  }
-
-  Widget _grid(
-    int columns,
-    List<String> ids,
-    Widget Function(String) buildTile,
-  ) => LayoutBuilder(
-    builder: (context, bounds) {
-      final width = (bounds.maxWidth - (columns - 1) * 8) / columns;
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final id in ids) SizedBox(width: width, child: buildTile(id)),
-          if (_draft != null && (columns == 5 || ids.isEmpty))
-            DragTarget<String>(
-              onWillAcceptWithDetails: (drag) =>
-                  !_busy && (_large.containsKey(drag.data) == (columns == 2)),
-              onAcceptWithDetails: (drag) => _place(drag.data, null),
-              builder: (context, candidates, _) {
-                if (ids.isEmpty) {
-                  return SizedBox(
-                    height: 40,
-                    child: Center(
-                      child: Text(
-                        candidates.isEmpty
-                            ? 'Drag here to restore'
-                            : 'Drop to restore',
-                      ),
-                    ),
-                  );
-                }
-                final colors = Theme.of(context).colorScheme;
-                return Tooltip(
-                  message: 'Drop at end',
-                  child: CustomPaint(
-                    foregroundPainter: _TileOutline(
-                      candidates.isEmpty
-                          ? colors.outlineVariant
-                          : colors.primary,
-                    ),
-                    child: SizedBox(
-                      width: width,
-                      height: 52,
-                      child: Icon(Icons.add, color: colors.onSurfaceVariant),
-                    ),
-                  ),
-                );
-              },
-            ),
-        ],
-      );
-    },
-  );
-
-  Widget _largeTile(String id) {
-    final (title, defaultIcon) = _large[id]!;
-    final icon = switch (id) {
-      'internet' when networkWired(_network) => Icons.lan_rounded,
-      'audio' when _output != null => soundDeviceIcon(_output?['kind']),
-      _ => defaultIcon,
-    };
-    final wifi = _network['wifi_enabled'] == true;
-    final bluetooth = _adapter?['powered'] == true;
-    final audio =
-        _output != null && _map(_output?['preferences'])['muted'] != true;
-    final night = _night['enabled'] == true;
-    final primary = _rowsOf<Map>(_network['active'])
-        .where((item) => item['uuid'] == _network['primary_uuid'])
-        .firstOrNull;
-    final connected = _rowsOf<Map>(_bluetooth['devices'])
-        .where((item) => item['connected'] == true)
-        .length;
-    final (bool active, String subtitle, VoidCallback? toggle) = switch (id) {
-      'internet' => (
-        wifi,
-        primary?['name'] as String? ??
-            (_network.isEmpty
-                ? 'Unavailable'
-                : wifi
-                ? 'On'
-                : 'Off'),
-        _network['writable'] == true &&
-                _network['wifi_hardware_enabled'] == true
-            ? () => _send('sidebar.wifi', value: !wifi)
-            : null,
-      ),
-      'bluetooth' => (
-        bluetooth,
-        _adapter == null
-            ? 'Unavailable'
-            : bluetooth
-            ? '$connected connected'
-            : 'Off',
-        _adapter != null && _adapter?['hardware_blocked'] != true
-            ? () => _send(
-                'sidebar.bluetooth',
-                value: {'adapter': _adapter!['id'], 'enabled': !bluetooth},
-              )
-            : null,
-      ),
-      'audio' => (
-        audio,
-        _output?['description'] as String? ?? 'Unavailable',
-        _output == null
-            ? null
-            : () => _send(
-                'sidebar.output-muted',
-                target: _output!['name'],
-                value: audio,
-              ),
-      ),
-      'night-light' => (
-        night,
-        _night.isEmpty
-            ? 'Unavailable'
-            : night
-            ? _night['end'] is String
-                  ? "Until ${_night['end']}"
-                  : "${_night['live_temperature'] ?? _night['temperature']} K"
-            : 'Off',
-        _night['temperature'] is num &&
-                _night['write_blocked'] == null &&
-                _night['conflict'] != true
-            ? () => _send('sidebar.night-light', value: !night)
-            : null,
-      ),
-      timeKind => (
-        TimeBackend.instance.active,
-        sidebarTimeLabel(),
-        () => _view(timeKind),
-      ),
-      _ => (false, 'Not implemented', null),
-    };
-    final detail = _detailTitles.containsKey(id) ? () => _view(id) : null;
-    final tile = _LargeTile(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      active: active,
-      editing: _draft != null,
-      onToggle: _draft != null ? null : toggle,
-      onDetail: _draft != null ? null : detail,
-    );
-    return _editable(id, title, icon, tile);
-  }
-
-  Widget _smallTile(String id) {
-    final (title, icon) = _small[id]!;
-    final input = _input;
-    final mode = _map(_map(widget.data['theme'])['theme'])['theme_mode'];
-    final awake = _map(widget.data['keep-awake'])['value'];
-    final airplane = _map(widget.data['airplane']);
-    final profile = _powerSystem['profile'] as String?;
-    final saver = profile == 'power-saver';
-    final nextProfile = saver ? 'balanced' : 'power-saver';
-    final bool? selected = switch (id) {
-      'caffeine' when awake is bool => awake,
-      'dark' when mode == 'light' || mode == 'dark' => mode == 'dark',
-      'dnd-quick' => _dnd,
-      'airplane' when airplane['available'] == true =>
-        airplane['enabled'] as bool?,
-      'power-saver' when profile != null => saver,
-      'keyboard' => widget.data['keyboardOpen'] as bool?,
-      'mic-mute' => _map(input?['preferences'])['muted'] as bool?,
-      _ => null,
-    };
-    final actionTile = const {
-      'record',
-      'screenshot',
-      'picker',
-      'clipboard',
-      'shelf',
-    }.contains(id);
-    final available = actionTile || selected != null;
-    final tile = _SmallTile(
-      icon: icon,
-      title: available ? title : '$title unavailable',
-      selected: selected,
-      editing: _draft != null,
-      onTap: _draft != null
-          ? null
-          : switch (id) {
-              'record' || 'screenshot' || 'picker' when !_busy => () => _send(
-                'sidebar.capture',
-                target: id,
-              ),
-              'clipboard' when !_busy => () => _send('sidebar.clipboard'),
-              'shelf' when !_busy => () => _send('sidebar.shelf'),
-              'caffeine' when selected != null => () => _send(
-                'sidebar.keep-awake',
-                value: !selected,
-              ),
-              'dark' when selected != null => () => _send(
-                'sidebar.dark',
-                value: !selected,
-              ),
-              'dnd-quick' when selected != null => () => _send(
-                'sidebar.dnd',
-                value: !selected,
-              ),
-              'airplane' when selected != null && !_busy => () => _send(
-                'sidebar.airplane',
-                value: !selected,
-              ),
-              'power-saver'
-                  when selected != null &&
-                      _powerState['conflict'] != true &&
-                      _rowsOf<String>(_powerSystem['profiles'])
-                          .contains(nextProfile) =>
-                () => _send('sidebar.profile', value: nextProfile),
-              'keyboard' when selected != null && !_busy => () => _send(
-                'sidebar.keyboard',
-                value: !selected,
-              ),
-              'mic-mute' when selected != null => () => _send(
-                'sidebar.input-muted',
-                target: input!['name'],
-                value: !selected,
-              ),
-              _ => null,
-            },
-    );
-    return _editable(id, title, icon, tile);
-  }
-
-  Widget _editable(String id, String title, IconData icon, Widget tile) {
-    if (_draft == null) return tile;
-    return _EditableTile(
-      id: id,
-      label: title,
-      icon: icon,
-      onActivate: _busy ? null : () => setState(() => _draft!.remove(id)),
-      onDrop: (moving) => _place(moving, id),
-      child: tile,
     );
   }
 }

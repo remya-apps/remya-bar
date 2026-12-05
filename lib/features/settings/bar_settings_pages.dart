@@ -11,6 +11,7 @@ import 'bar_preferences.dart';
 import 'bar_priority_apps.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_tiles.dart';
+import 'bar_sidebar_settings.dart';
 
 const _pageKeys = {
   'layout': [
@@ -22,6 +23,7 @@ const _pageKeys = {
     'keyboard-preview',
     'shelf-downloads',
   ],
+  'sidebar': ['actions', 'keyboard-lock'],
   'osd': ['osd'],
   'calendar': ['calendar'],
   'notifications': [
@@ -65,6 +67,7 @@ class BarSettingsPage extends StatelessWidget {
           ),
       ...switch (id) {
         'layout' => _layout(context),
+        'sidebar' => barSidebarSettings(context, controller),
         'osd' => _osd(),
         'weather' => const [WeatherSettings()],
         'calendar' => [BarCalendarSettings(controller: controller)],

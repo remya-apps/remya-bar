@@ -16,7 +16,7 @@ Compiled bundles do not require sibling checkouts.
 ## Bar preferences and settings window
 
 [linux/packaging/remya-bar.json](../linux/packaging/remya-bar.json) owns schemas,
-defaults and pages, including `layout`, `osd`, `notifications`, `ai-ring`,
+defaults and pages, including `layout`, `sidebar`, `osd`, `notifications`, `ai-ring`,
 `calendar` and `tasks`. The `material-theme` and `account` pages use Core’s
 shared theme and avatar editors. An avatar saved in either the Bar Account page
 or Remya Settings updates Bar’s sidebar profile. The Account page also uses Core's Google OAuth
@@ -295,10 +295,22 @@ Sidebar sound, brightness, network, Bluetooth, power, night light, appearance an
 account controls use Core's owning APIs. Core's feature documents define system
 policy and permissions. Bar requests `power.idle-daemon start` on startup.
 Do Not Disturb and sidebar layout remain Bar preferences.
-The default sidebar includes a compact Power Saver toggle and hides the
-on-screen keyboard tile, which is available in the layout editor. The toggle
-selects Core's power-saver profile or returns to balanced. Saved layouts may
-contain the retired large `dnd` and `power` tile IDs, which the sidebar omits.
+`sidebar-layout` is an ordered list of `{id, size}` tiles, `size` being `large`
+(two per row, icon, name and status) or `small` (five per row, icon, with name
+and non-trivial status in its tooltip); ids are unique. Large tiles always show
+above small ones, each in saved order, and the editor saves them in that order.
+Every tile has both sizes; a small tile with a detail page opens it on secondary
+click. The editor selects tiles by click or arrows, moves them within their
+section by drag or Shift+arrows, resizes them with the handle (click or
+horizontal drag) or R, removes them with the badge, Delete or a drag back to the
+available tiles, and adds tiles from category groups by click or drag. A resized
+tile lands where the sections meet; a tile dropped on another takes its size. Reset
+returns to the registration default; Done or Escape saves with a
+revision-checked Replace. When Core reports the stored value invalid (saved
+under an older schema), the sidebar shows the default, the editor starts from it,
+and Done writes the new layout with Set; nothing is written until then. The default hides the on-screen keyboard, keyboard
+lock and mic mute tiles; the microphone slider already mutes. The Power Saver toggle selects Core's power-saver profile or returns
+to balanced.
 
 Writes run FIFO; queued volume/brightness values coalesce per action and target.
 Predictions reconcile with confirmed results, and refresh reads wait for the
@@ -336,10 +348,30 @@ hl.bind("SUPER + A", hl.dsp.exec_cmd(
 ```
 
 Session actions use logind. Suspend, log out, reboot and shutdown require a second
-click within three seconds. Capture tiles launch `remya_screen_capture` with no
-arguments, `record` or `color`, using debug or installed resolution.
-The Clipboard tile opens the installed `remya_launcher --clipboard` and closes
-the sidebar once the command starts. Launcher owns clipboard history and policy.
+click within three seconds.
+
+Screenshot, Screen record, Color picker, Scan QR code and Copy text tiles run
+`remya_screen_capture` with no arguments, `record`, `color`, `qr` or `text`. The
+Clipboard tile and the on-screen keyboard's Characters and Clipboard buttons run
+`remya_launcher --clipboard` or `--characters`. Bar stays independent of both
+apps: the `actions` preference (Sidebar page) holds an optional command per
+action, run detached through `/bin/sh -c` as the user, like a Hyprland bind.
+Without a command Bar resolves the app from the debug build, the XDG bundle,
+`~/.local/bin`, then absolute `PATH` entries, rechecked at most every five
+seconds. When neither exists the tile shows as unavailable ("Needs Screen
+Capture" or "Needs Launcher") and stays in the editor. The sidebar closes once
+the command starts. Launcher owns clipboard history and policy.
+
+The Keyboard lock tile turns off physical keyboards (Hyprland keyboards whose
+name contains `keyboard`, not `hl-virtual-keyboard*`, so the on-screen keyboard
+keeps working) with runtime `hl.device({ name, enabled = false })` evaluations.
+Nothing is written to Hyprland configuration, and a Hyprland reload restores the
+keyboards. They unlock after `keyboard-lock.restore-minutes` (1–60, default 2),
+on a second click, or when Bar exits. The locked names are first written
+atomically to `$XDG_RUNTIME_DIR/remya-bar/keyboard-lock`; a starting Bar
+re-enables names left there by a crash and deletes the file. Unlocking enables
+exactly the names Bar locked, so a keyboard also disabled by a user `device`
+rule with the same name is enabled until the next Hyprland reload.
 
 MPRIS signals coalesce for 25 ms; Dart interpolates playback position while
 playing instead of re-reading every second.

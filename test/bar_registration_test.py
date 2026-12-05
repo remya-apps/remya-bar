@@ -31,7 +31,10 @@ class RegistrationTest(unittest.TestCase):
         settings = self.registration['settings']
         for key, values in {
             'folded-apps': [['a\n'], [''], [' '], ['a', 'a'], ['a' * 257]],
-            'sidebar-layout': [['vpn'], ['audio', 'audio']],
+            'sidebar-layout': [['audio'], [{'id': 'vpn', 'size': 'small'}],
+                               [{'id': 'audio', 'size': 'wide'}],
+                               [{'id': 'audio'}],
+                               [{'id': 'audio', 'size': 'small', 'extra': 1}]],
             'notifications': [
                 {**settings['notifications']['default'], 'popup-duration': 0},
                 {**settings['notifications']['default'], 'popup-duration': 601},

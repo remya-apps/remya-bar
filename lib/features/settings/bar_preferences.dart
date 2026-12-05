@@ -15,6 +15,19 @@ const barShelfDownloadsSettingId = 'remya-bar.shelf-downloads';
 const barKeyboardPreviewSettingId = 'remya-bar.keyboard-preview';
 const barFoldedAppsSettingId = 'remya-bar.folded-apps';
 const barSidebarLayoutSettingId = 'remya-bar.sidebar-layout';
+const barActionsSettingId = 'remya-bar.actions';
+const barKeyboardLockSettingId = 'remya-bar.keyboard-lock';
+
+/// Actions that start another application; each may have a custom command.
+const barActionIds = [
+  'screenshot',
+  'record',
+  'picker',
+  'qr',
+  'text',
+  'clipboard',
+  'characters',
+];
 const barNotificationsSettingId = 'remya-bar.notifications';
 const barResourcesSettingId = 'remya-bar.resources';
 const aiRingSettingId = 'remya-bar.ai-ring';
@@ -24,20 +37,40 @@ const sidebarTileIds = [
   'audio',
   'night-light',
   'time',
-  'dnd', // Retired tile retained for validation of saved layouts.
-  'power', // Retired tile retained for validation of saved layouts.
   'caffeine',
   'record',
   'screenshot',
   'picker',
+  'qr',
+  'text',
   'dark',
   'dnd-quick',
   'airplane',
   'power-saver',
   'keyboard',
+  'keyboard-lock',
   'clipboard',
   'mic-mute',
-  'shelf',
+];
+
+/// The registration default of `sidebar-layout`, also used by Reset.
+const sidebarDefaultLayout = <Map<String, String>>[
+  {'id': 'internet', 'size': 'large'},
+  {'id': 'bluetooth', 'size': 'large'},
+  {'id': 'audio', 'size': 'large'},
+  {'id': 'night-light', 'size': 'large'},
+  {'id': 'time', 'size': 'large'},
+  {'id': 'dark', 'size': 'large'},
+  {'id': 'caffeine', 'size': 'small'},
+  {'id': 'dnd-quick', 'size': 'small'},
+  {'id': 'airplane', 'size': 'small'},
+  {'id': 'power-saver', 'size': 'small'},
+  {'id': 'clipboard', 'size': 'small'},
+  {'id': 'screenshot', 'size': 'small'},
+  {'id': 'record', 'size': 'small'},
+  {'id': 'picker', 'size': 'small'},
+  {'id': 'qr', 'size': 'small'},
+  {'id': 'text', 'size': 'small'},
 ];
 
 /// Bar owns validation and presentation; Core owns persistence and revisions.
@@ -117,8 +150,10 @@ class BarPreferences {
       await read('keyboard-preview') as bool;
   Future<bool> readShelfDownloads() async =>
       await read('shelf-downloads') as bool;
-  Future<List<String>> readSidebarLayout() async =>
-      List<String>.from(await read('sidebar-layout') as List);
+  Future<List<Object>> readSidebarLayout() async =>
+      List<Object>.from(await read('sidebar-layout') as List);
+  Future<int> readKeyboardLockMinutes() async =>
+      (await read('keyboard-lock') as Map)['restore-minutes'] as int;
   Future<Set<String>> readFoldedApps() async =>
       Set<String>.from(await read('folded-apps') as List);
 
@@ -253,8 +288,30 @@ class BarPreferences {
             weatherStaleValid(value as Map);
       case 'folded-apps':
         valid = _strings(value, _text);
+      case 'actions':
+        valid =
+            _object(value, barActionIds.toSet()) &&
+            (value as Map).values.every(
+              (command) =>
+                  command is String &&
+                  command.length <= 1024 &&
+                  !RegExp(r'[\x00-\x1f\x7f-\x9f]').hasMatch(command),
+            );
+      case 'keyboard-lock':
+        valid =
+            _object(value, const {'restore-minutes'}) &&
+            _range((value as Map)['restore-minutes'], 1, 60);
       case 'sidebar-layout':
-        valid = _strings(value, sidebarTileIds.contains);
+        valid =
+            value is List &&
+            value.every(
+              (tile) =>
+                  _object(tile, const {'id', 'size'}) &&
+                  sidebarTileIds.contains((tile as Map)['id']) &&
+                  (tile['size'] == 'large' || tile['size'] == 'small'),
+            ) &&
+            value.map((tile) => (tile as Map)['id']).toSet().length ==
+                value.length;
       case 'layout':
         valid = _object(
           value,

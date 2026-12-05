@@ -12,6 +12,11 @@
       "keywords": []
     },
     {
+      "id": "sidebar",
+      "title": "Sidebar",
+      "keywords": ["quick settings", "custom command", "keyboard lock"]
+    },
+    {
       "id": "osd",
       "title": "On-screen display",
       "keywords": []
@@ -607,51 +612,106 @@
       "page": "layout",
       "keywords": [],
       "default": [
-        "internet",
-        "bluetooth",
-        "audio",
-        "night-light",
-        "time",
-        "caffeine",
-        "record",
-        "screenshot",
-        "picker",
-        "dark",
-        "dnd-quick",
-        "airplane",
-        "power-saver",
-        "clipboard",
-        "mic-mute",
-        "shelf"
+        {"id": "internet", "size": "large"},
+        {"id": "bluetooth", "size": "large"},
+        {"id": "audio", "size": "large"},
+        {"id": "night-light", "size": "large"},
+        {"id": "time", "size": "large"},
+        {"id": "dark", "size": "large"},
+        {"id": "caffeine", "size": "small"},
+        {"id": "dnd-quick", "size": "small"},
+        {"id": "airplane", "size": "small"},
+        {"id": "power-saver", "size": "small"},
+        {"id": "clipboard", "size": "small"},
+        {"id": "screenshot", "size": "small"},
+        {"id": "record", "size": "small"},
+        {"id": "picker", "size": "small"},
+        {"id": "qr", "size": "small"},
+        {"id": "text", "size": "small"}
       ],
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "array",
         "items": {
-          "enum": [
-            "internet",
-            "bluetooth",
-            "audio",
-            "night-light",
-            "dnd",
-            "power",
-            "caffeine",
-            "record",
-            "screenshot",
-            "picker",
-            "dark",
-            "dnd-quick",
-            "airplane",
-            "power-saver",
-            "keyboard",
-            "time",
-            "clipboard",
-            "mic-mute",
-            "shelf"
-          ]
+          "type": "object",
+          "properties": {
+            "id": {
+              "enum": [
+                "internet",
+                "bluetooth",
+                "audio",
+                "night-light",
+                "time",
+                "caffeine",
+                "record",
+                "screenshot",
+                "picker",
+                "qr",
+                "text",
+                "dark",
+                "dnd-quick",
+                "airplane",
+                "power-saver",
+                "keyboard",
+                "keyboard-lock",
+                "clipboard",
+                "mic-mute"
+              ]
+            },
+            "size": {"enum": ["large", "small"]}
+          },
+          "required": ["id", "size"],
+          "additionalProperties": false
         },
         "uniqueItems": true,
         "maxItems": 19
+      }
+    },
+    "actions": {
+      "title": "Actions",
+      "page": "sidebar",
+      "keywords": ["custom command", "screenshot", "QR code", "text recognition", "clipboard"],
+      "default": {
+        "screenshot": "",
+        "record": "",
+        "picker": "",
+        "qr": "",
+        "text": "",
+        "clipboard": "",
+        "characters": ""
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "screenshot": {"$ref": "#/$defs/command"},
+          "record": {"$ref": "#/$defs/command"},
+          "picker": {"$ref": "#/$defs/command"},
+          "qr": {"$ref": "#/$defs/command"},
+          "text": {"$ref": "#/$defs/command"},
+          "clipboard": {"$ref": "#/$defs/command"},
+          "characters": {"$ref": "#/$defs/command"}
+        },
+        "required": ["screenshot", "record", "picker", "qr", "text", "clipboard", "characters"],
+        "additionalProperties": false,
+        "$defs": {
+          "command": {"type": "string", "maxLength": 1024, "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"}}
+        }
+      }
+    },
+    "keyboard-lock": {
+      "title": "Keyboard lock",
+      "page": "sidebar",
+      "keywords": ["disable keyboard", "clean keyboard"],
+      "default": {"restore-minutes": 2},
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "restore-minutes": {"type": "integer", "minimum": 1, "maximum": 60}
+        },
+        "required": ["restore-minutes"],
+        "additionalProperties": false
       }
     },
     "osd": {

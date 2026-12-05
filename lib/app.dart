@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show ProcessException;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +18,7 @@ import 'features/shelf/bar_shelf.dart';
 import 'features/shelf/shelf_backend.dart';
 import 'features/sidebar/right_sidebar.dart';
 import 'features/sidebar/sidebar_backend.dart';
+import 'features/keyboard/keyboard_lock.dart';
 import 'features/sidebar/sidebar_app_launcher.dart';
 import 'features/notifications/fullscreen_alerts.dart';
 import 'features/notifications/notification_backend.dart';
@@ -44,8 +44,7 @@ part 'app_time.dart';
 part 'app_shelf.dart';
 
 Future<void> _openPowerSettings() => openRemyaSettings(page: 'power');
-Future<void> _defaultLaunchScreenCapture(List<String> arguments) =>
-    openRemyaScreenCapture(arguments: arguments);
+Future<void> _runAppAction(String id) => AppActions.instance.run(id);
 
 class RemyaBarApp extends StatefulWidget {
   const RemyaBarApp({
@@ -67,8 +66,7 @@ class RemyaBarApp extends StatefulWidget {
     this.settings,
     this.onOpenSettings = openRemyaSettings,
     this.onOpenPowerSettings = _openPowerSettings,
-    this.onLaunchScreenCapture = _defaultLaunchScreenCapture,
-    this.onOpenClipboard = openRemyaClipboard,
+    this.onRunAction = _runAppAction,
   });
 
   final SettingsThemeController preferences;
@@ -88,8 +86,9 @@ class RemyaBarApp extends StatefulWidget {
   final SettingsClient? settings;
   final Future<void> Function() onOpenSettings;
   final Future<void> Function() onOpenPowerSettings;
-  final Future<void> Function(List<String> arguments) onLaunchScreenCapture;
-  final Future<void> Function() onOpenClipboard;
+
+  /// Runs a tile's custom command or its Remya app (`appActionTargets`).
+  final Future<void> Function(String id) onRunAction;
 
   @override
   State<RemyaBarApp> createState() => _RemyaBarAppState();
@@ -221,6 +220,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     },
     'account': widget.account?.data ?? const {},
     ...?_sidebar?.data,
+    'keyboardLock': KeyboardLock.instance.until,
   };
 
   Future<void> _toggleSidebar(
@@ -454,6 +454,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   @override
   void initState() {
     super.initState();
+    KeyboardLock.instance.addListener(_updateSidebar);
     if (widget.system case final system?) {
       system.addListener(_applyWorkspaceCount);
       system.addListener(_applyEdge);
@@ -702,6 +703,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
 
   @override
   void dispose() {
+    KeyboardLock.instance.removeListener(_updateSidebar);
     _fullscreenRetry?.cancel();
     _toastExit?.cancel();
     _fullscreenAlertsTimer?.cancel();

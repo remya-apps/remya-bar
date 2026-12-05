@@ -64,8 +64,8 @@ extension _PopupActions on _RemyaBarAppState {
       } else {
         final arguments = switch (args['target']) {
           'screenshot' => const <String>[],
-          'record' => const ['--record'],
-          'picker' => const ['--color-picker'],
+          'record' => const ['record'],
+          'picker' => const ['color'],
           _ => throw const FormatException('Invalid capture target'),
         };
         await widget.onLaunchScreenCapture(arguments);

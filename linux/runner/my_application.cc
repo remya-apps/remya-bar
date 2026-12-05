@@ -46,6 +46,22 @@ static FlValue* output_geometry(GdkMonitor* monitor) {
   return result;
 }
 
+static void queue_renderer_resize(GtkWidget* widget, gpointer) {
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), queue_renderer_resize, nullptr);
+  } else {
+    gtk_widget_queue_resize(widget);
+  }
+}
+
+static gboolean restore_bar_renderer(GtkWidget* window, GdkEvent*, GtkWidget* view) {
+  if (gtk_widget_get_mapped(window) &&
+      g_object_steal_data(G_OBJECT(window), "refresh-renderer-on-map") != nullptr) {
+    queue_renderer_resize(view, nullptr);
+  }
+  return FALSE;
+}
+
 static void set_bar_fullscreen(GtkWindow* window, bool fullscreen) {
   if (fullscreen == (g_object_get_data(G_OBJECT(window), "fullscreen") != nullptr)) return;
   g_object_set_data(G_OBJECT(window), "fullscreen", fullscreen ? GINT_TO_POINTER(1) : nullptr);
@@ -55,6 +71,8 @@ static void set_bar_fullscreen(GtkWindow* window, bool fullscreen) {
     gtk_widget_hide(GTK_WIDGET(window));
   } else {
     gtk_layer_auto_exclusive_zone_enable(window);
+    // Flutter 3.50 needs a leaf allocation after GTK maps the new Wayland surface.
+    g_object_set_data(G_OBJECT(window), "refresh-renderer-on-map", GINT_TO_POINTER(1));
     gtk_widget_show(GTK_WIDGET(window));
   }
 }
@@ -272,6 +290,8 @@ static void create_bar_window(MyApplication* self, GdkMonitor* monitor) {
   fl_view_set_background_color(view, &transparent);
   register_bar_popup(view, self->views);
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  g_signal_connect_object(window, "map-event", G_CALLBACK(restore_bar_renderer),
+                          view, G_CONNECT_DEFAULT);
   g_autoptr(FlStandardMethodCodec) window_codec = fl_standard_method_codec_new();
   g_autofree gchar* channel_name = bar_channel_name(view, "window");
   g_autoptr(FlMethodChannel) window_channel = fl_method_channel_new(

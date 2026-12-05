@@ -353,7 +353,7 @@ class _SlotContent extends StatelessWidget {
         maxLines: 1,
         textScaler: .noScaling,
         style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: color, fontSize: 12, fontWeight: .w600),
+            ?.copyWith(color: color, fontSize: 13, fontWeight: .w600),
       );
     }
     final apps = slot.apps;

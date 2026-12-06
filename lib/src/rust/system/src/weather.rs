@@ -13,7 +13,8 @@ use tokio::sync::Mutex;
 const FRESH_SECONDS: i64 = 15 * 60;
 const STALE_SECONDS: i64 = 24 * 60 * 60;
 const RETRY_DELAY: Duration = Duration::from_secs(30);
-const CACHE_LIMIT: u64 = 128 * 1024;
+const CACHE_ENTRIES: usize = 8;
+const CACHE_LIMIT: u64 = 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 struct Point {
@@ -31,26 +32,36 @@ impl Point {
     }
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct CacheEntry {
     point: Point,
     snapshot: WeatherSnapshot,
 }
 
+#[derive(Default, Serialize, Deserialize)]
+struct CacheFile {
+    entries: Vec<CacheEntry>,
+}
+
 #[derive(Default)]
 struct WeatherCache {
     loaded: bool,
-    entry: Option<CacheEntry>,
-    attempt: Option<(Point, Instant, Option<String>)>,
+    entries: Vec<CacheEntry>,
+    attempts: Vec<(Point, Instant, Option<String>)>,
 }
 
 impl WeatherCache {
     fn result(&self, point: Point, now: i64, error: Option<String>) -> WeatherResult {
-        let snapshot = self.entry.as_ref().and_then(|entry| {
-            let age = now.saturating_sub(entry.snapshot.fetched_at);
-            (entry.point == point && (0..STALE_SECONDS).contains(&age))
-                .then_some((age, &entry.snapshot))
-        });
+        let snapshot = self
+            .entries
+            .iter()
+            .find(|entry| entry.point == point)
+            .and_then(|entry| {
+                let age = now.saturating_sub(entry.snapshot.fetched_at);
+                (0..STALE_SECONDS)
+                    .contains(&age)
+                    .then_some((age, &entry.snapshot))
+            });
         let status = match snapshot {
             Some((age, _)) if age < FRESH_SECONDS && error.is_none() => WeatherStatus::Fresh,
             Some(_) => WeatherStatus::Stale,
@@ -62,12 +73,31 @@ impl WeatherCache {
             error,
         }
     }
+
+    fn store(&mut self, entry: CacheEntry) {
+        let point = entry.point;
+        if let Some(previous) = self.entries.iter_mut().find(|entry| entry.point == point) {
+            *previous = entry;
+        } else {
+            self.entries.push(entry);
+        }
+        while self.entries.len() > CACHE_ENTRIES {
+            let (oldest, _) = self
+                .entries
+                .iter()
+                .enumerate()
+                .filter(|(_, entry)| entry.point != point)
+                .min_by_key(|(_, entry)| entry.snapshot.fetched_at)
+                .expect("the weather cache contains another location when full");
+            self.entries.swap_remove(oldest);
+        }
+    }
 }
 
 static CACHE: Mutex<WeatherCache> = Mutex::const_new(WeatherCache {
     loaded: false,
-    entry: None,
-    attempt: None,
+    entries: Vec::new(),
+    attempts: Vec::new(),
 });
 
 pub(crate) async fn search(
@@ -102,35 +132,48 @@ pub(crate) async fn refresh(
     let point = checked_point(latitude, longitude)?;
     let mut cache = loaded_cache().await;
     let now = Utc::now().timestamp();
-    if let Some((previous, time, error)) = &cache.attempt
-        && *previous == point
+    let attempt = cache
+        .attempts
+        .iter()
+        .find(|(previous, _, _)| *previous == point);
+    if let Some((_, time, error)) = attempt
         && time.elapsed() < RETRY_DELAY
     {
         return Ok(cache.result(point, now, error.clone()));
     }
 
     let cached = cache.result(point, now, None);
-    let last_failed = matches!(&cache.attempt, Some((previous, _, Some(_))) if *previous == point);
+    let last_failed = matches!(attempt, Some((_, _, Some(_))));
     if !force && !last_failed && cached.status == WeatherStatus::Fresh {
         return Ok(cached);
     }
 
     let error = match provider::forecast(latitude, longitude).await {
         Ok(snapshot) => {
-            let entry = CacheEntry { point, snapshot };
-            let encoded = serde_json::to_vec(&entry).ok();
-            cache.entry = Some(entry);
-            if let Some(encoded) = encoded
-                && let Some(path) = cache_path()
-            {
-                // A cache write failure cannot invalidate a live result.
-                let _ = tokio::task::spawn_blocking(move || write_cache(&path, &encoded)).await;
-            }
+            cache.store(CacheEntry { point, snapshot });
             None
         }
         Err(error) => Some(error),
     };
-    cache.attempt = Some((point, Instant::now(), error.clone()));
+    let attempt = (point, Instant::now(), error.clone());
+    if let Some(previous) = cache.attempts.iter_mut().find(|(p, ..)| *p == point) {
+        *previous = attempt;
+    } else {
+        cache.attempts.push(attempt);
+    }
+    cache
+        .attempts
+        .retain(|(p, time, _)| *p == point || time.elapsed() < RETRY_DELAY);
+
+    if error.is_none()
+        && let Some(path) = cache_path()
+        && let Ok(encoded) = serde_json::to_vec(&CacheFile {
+            entries: cache.entries.clone(),
+        })
+    {
+        // A cache write failure cannot invalidate a live result.
+        let _ = tokio::task::spawn_blocking(move || write_cache(&path, &encoded)).await;
+    }
     Ok(cache.result(point, Utc::now().timestamp(), error))
 }
 
@@ -151,10 +194,11 @@ fn checked_point(latitude: f64, longitude: f64) -> Result<Point, String> {
 async fn loaded_cache() -> tokio::sync::MutexGuard<'static, WeatherCache> {
     let mut cache = CACHE.lock().await;
     if !cache.loaded {
-        cache.entry = tokio::task::spawn_blocking(|| read_cache(&cache_path()?))
-            .await
-            .ok()
-            .flatten();
+        cache.entries = tokio::task::spawn_blocking(|| {
+            cache_path().as_deref().map(read_cache).unwrap_or_default()
+        })
+        .await
+        .unwrap_or_default();
         cache.loaded = true;
     }
     cache
@@ -173,17 +217,23 @@ fn cache_path() -> Option<PathBuf> {
     )
 }
 
-fn read_cache(path: &Path) -> Option<CacheEntry> {
+fn read_cache(path: &Path) -> Vec<CacheEntry> {
+    let Ok(file) = File::open(path) else {
+        return Vec::new();
+    };
     let mut encoded = Vec::new();
-    File::open(path)
-        .ok()?
+    if file
         .take(CACHE_LIMIT + 1)
         .read_to_end(&mut encoded)
-        .ok()?;
-    if encoded.len() as u64 > CACHE_LIMIT {
-        return None;
+        .is_err()
+        || encoded.len() as u64 > CACHE_LIMIT
+    {
+        return Vec::new();
     }
-    serde_json::from_slice(&encoded).ok()
+    let CacheFile { mut entries } = serde_json::from_slice(&encoded).unwrap_or_default();
+    entries.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.snapshot.fetched_at));
+    entries.truncate(CACHE_ENTRIES);
+    entries
 }
 
 fn write_cache(path: &Path, encoded: &[u8]) -> std::io::Result<()> {
@@ -203,13 +253,11 @@ fn write_cache(path: &Path, encoded: &[u8]) -> std::io::Result<()> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn saved_weather_is_location_scoped_and_expires() {
-        let point = Point::new(25.0, 121.5);
-        let entry = CacheEntry {
+    fn sample_entry(point: Point, fetched_at: i64) -> CacheEntry {
+        CacheEntry {
             point,
             snapshot: WeatherSnapshot {
-                fetched_at: 100,
+                fetched_at,
                 timezone: "Asia/Taipei".into(),
                 current: None,
                 hourly: vec![],
@@ -225,15 +273,28 @@ mod tests {
                     precipitation_probability: None,
                 }],
             },
+        }
+    }
+
+    #[test]
+    fn saved_weather_is_location_scoped_and_expires() {
+        let point = Point::new(25.0, 121.5);
+        let other_point = Point::new(24.0, 120.5);
+        let saved = CacheFile {
+            entries: vec![sample_entry(point, 100), sample_entry(other_point, 100)],
         };
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("bar/weather.json");
-        write_cache(&path, &serde_json::to_vec(&entry).unwrap()).unwrap();
+        write_cache(&path, &serde_json::to_vec(&saved).unwrap()).unwrap();
         let cache = WeatherCache {
-            entry: read_cache(&path),
+            entries: read_cache(&path),
             ..Default::default()
         };
         assert_eq!(cache.result(point, 100, None).status, WeatherStatus::Fresh);
+        assert_eq!(
+            cache.result(other_point, 100, None).status,
+            WeatherStatus::Fresh
+        );
         assert_eq!(
             cache.result(point, 101, Some("offline".into())).status,
             WeatherStatus::Stale
@@ -255,6 +316,50 @@ mod tests {
                 .snapshot
                 .is_none()
         );
+    }
+
+    #[test]
+    fn keeps_several_locations_and_evicts_the_oldest() {
+        let mut cache = WeatherCache::default();
+        for index in 0..CACHE_ENTRIES {
+            let point = Point::new(index as f64, 0.0);
+            cache.store(sample_entry(point, 100 + index as i64));
+        }
+        let new_point = Point::new(25.0, 121.5);
+        cache.store(sample_entry(new_point, 99));
+        assert_eq!(cache.entries.len(), CACHE_ENTRIES);
+        assert_eq!(
+            cache.result(Point::new(0.0, 0.0), 108, None).status,
+            WeatherStatus::Unavailable
+        );
+        assert_eq!(
+            cache.result(Point::new(1.0, 0.0), 108, None).status,
+            WeatherStatus::Fresh
+        );
+        assert_eq!(
+            cache.result(new_point, 108, None).status,
+            WeatherStatus::Fresh
+        );
+
+        cache.store(sample_entry(new_point, 108));
+        assert_eq!(cache.entries.len(), CACHE_ENTRIES);
+        assert_eq!(
+            cache
+                .result(new_point, 108, None)
+                .snapshot
+                .unwrap()
+                .fetched_at,
+            108
+        );
+    }
+
+    #[test]
+    fn old_single_entry_cache_reads_as_empty() {
+        let entry = sample_entry(Point::new(25.0, 121.5), 100);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("weather.json");
+        write_cache(&path, &serde_json::to_vec(&entry).unwrap()).unwrap();
+        assert!(read_cache(&path).is_empty());
     }
 
     #[test]

@@ -258,7 +258,7 @@ class _About extends StatelessWidget {
         ),
       ),
       RemyaAboutLinks(
-        repository: 'https://github.com/remyhuang03/remya-bar',
+        repository: 'https://github.com/remya-apps/remya-bar',
         onLicenses: onLicenses,
       ),
       const SizedBox(height: 16),

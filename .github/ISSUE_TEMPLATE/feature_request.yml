@@ -3,7 +3,7 @@ description: Suggest an improvement to Remy'a Bar.
 body:
   - type: markdown
     attributes:
-      value: Search [existing issues](https://github.com/remyhuang03/remya-bar/issues?q=is%3Aissue) before opening a request.
+      value: Search [existing issues](https://github.com/remya-apps/remya-bar/issues?q=is%3Aissue) before opening a request.
   - type: textarea
     id: problem
     attributes:

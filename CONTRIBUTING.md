@@ -5,8 +5,8 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Report a problem or suggest a change
 
-Search [existing issues](https://github.com/remyhuang03/remya-bar/issues?q=is%3Aissue)
-first, then [choose an issue template](https://github.com/remyhuang03/remya-bar/issues/new/choose).
+Search [existing issues](https://github.com/remya-apps/remya-bar/issues?q=is%3Aissue)
+first, then [choose an issue template](https://github.com/remya-apps/remya-bar/issues/new/choose).
 Open an issue first for a substantial change so we can agree on scope.
 Follow the [security policy](SECURITY.md) for vulnerabilities.
 

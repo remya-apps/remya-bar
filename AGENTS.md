@@ -2,7 +2,7 @@
 
 ## Project Scope
 - `remya_bar` is a desktop bar project for Hyprland on Linux, using Flutter and Rust.
-- The current milestone includes a 40-pixel capsule bar, a Settings launcher, shared MD3E theme integration, and Rust Hyprland request/event IPC. Other system modules are not implemented.
+- The bar is in beta. It provides a 40-pixel capsule bar with feature pills (workspaces, window, clock and time tools, media, tray, battery, resources, keyboard, weather, notifications, OSD, tasks, AI usage, account), a shelf, a sidebar with a tile editor and capture tools, its own settings window, shared MD3E theme integration, and Rust Hyprland request/event IPC. Each feature lives under `lib/features/<feature>/`.
 - Use the system `gtk-layer-shell` library in the native GTK runner for bar window behavior: top layer, top/left/right anchors, a 40-logical-pixel height, automatic exclusive space, no decorations, and no keyboard focus. Keep one bar window and bar Flutter view per GDK monitor; use GDK display signals for hotplug and keep the application alive with no connected outputs. Do not use display indices as persistent identities.
 - Reuse development practices from `../remya-settings`, not its settings UI, catalog renderer, assets, or window geometry. The Bar application ID is `top.remya.bar`; Settings uses `top.remya.settings`. Executables remain `remya_bar` and `remya_settings`.
 - Add real bar behavior and platform integrations only when required by a concrete task.

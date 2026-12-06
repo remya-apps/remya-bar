@@ -7,7 +7,7 @@ releases may receive fixes where practical.
 
 ## Reporting a vulnerability
 
-Use [GitHub private vulnerability reporting](https://github.com/remyhuang03/remya-bar/security/advisories/new).
+Use [GitHub private vulnerability reporting](https://github.com/remya-apps/remya-bar/security/advisories/new).
 Keep vulnerability details out of issues and pull requests. Include the affected version
 or commit, environment, expected security boundary, observed impact, and sanitized
 evidence. Remove credentials, private data, and sensitive logs.

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/settings_contract.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../bar_theme.dart';
@@ -45,6 +46,9 @@ class BarPopupApp extends StatefulWidget {
 class _BarPopupAppState extends State<BarPopupApp>
     with SingleTickerProviderStateMixin {
   late final _emergence = AnimationController(vsync: this);
+  // Created when the shelf first shows code, so other popups open no bus.
+  SettingsClient? _settings;
+  RemyaCodeHighlightController? _code;
   bool _dismissing = false;
   int _dismissGeneration = 0;
   bool get _card => const {
@@ -249,6 +253,8 @@ class _BarPopupAppState extends State<BarPopupApp>
     widget.channel.setMethodCallHandler(null);
     _panelSettle?.cancel();
     _emergence.dispose();
+    _code?.dispose();
+    unawaited(_settings?.close());
     super.dispose();
   }
 
@@ -443,12 +449,15 @@ class _BarPopupAppState extends State<BarPopupApp>
             bodyWidth: cardBodyWidth(details['cardWidth']),
             styleVariant: _theme!.styleVariant,
             emergence: _emergence,
-            child: ShelfPanel(
-              key: ValueKey(_opening),
-              backend: ShelfBackend.instance,
-              dragging: details['dragging'] == true,
-              onAction: (action) =>
-                  widget.channel.invokeMethod<Object?>('action', action),
+            child: RemyaCodeHighlighter(
+              controller: _code ??= .service(_settings ??= SettingsClient()),
+              child: ShelfPanel(
+                key: ValueKey(_opening),
+                backend: ShelfBackend.instance,
+                dragging: details['dragging'] == true,
+                onAction: (action) =>
+                    widget.channel.invokeMethod<Object?>('action', action),
+              ),
             ),
           ),
           'tray-menu' => TrayMenuPopup(

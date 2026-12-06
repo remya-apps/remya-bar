@@ -247,6 +247,7 @@ class _ShelfPreview extends StatelessWidget {
                           snapshot.data!,
                           showRemainder: false,
                           syntaxHighlight: item.kind == 'file',
+                          path: item.title,
                         )
                       : snapshot.hasError
                       ? unavailable('No preview')

@@ -186,7 +186,11 @@ The pill, its card and the sidebar's Time page share `TimeBackend.instance`.
 focus. Views tick on the shared clock only while visible and changing.
 The pinned surface is one per session. It shares the floating on-screen
 keyboard's placement and dragging, never takes focus, stays above fullscreen
-windows, and saves its position in `$XDG_STATE_HOME/remya/bar/pinned.ini`.
+windows, and saves its position and output in
+`$XDG_STATE_HOME/remya/bar/pinned.ini`. The output is stored by its origin
+(`output-x`, `output-y`), not an index. Dropping the card on another output
+moves it there. It reopens on the saved output; when that output is gone, it
+opens on the bar's output at the default position.
 
 ## Shelf
 

@@ -441,8 +441,10 @@ stays a percentage. Missing fields degrade independently and unknown weather
 codes use the global theme.
 
 All views share one Rust cache. It coalesces attempts for the same coordinates
-within 30 seconds. The most recently retrieved forecast is saved atomically
-under `$XDG_CACHE_HOME/remya/bar/weather.json` with absolute HOME fallback.
+within 30 seconds. It keeps the latest forecast for up to eight locations,
+including the selected location and those in the location menu, and evicts the
+oldest when full. Forecasts are saved atomically to
+`$XDG_CACHE_HOME/remya/bar/weather.json` with absolute HOME fallback.
 The cache-only bridge method reads it without a provider call. Background
 requests wait for the saved refresh preference to load. With background
 fetching off, opening a forecast can refresh the cache and closing the last
@@ -453,21 +455,26 @@ from model validity. A forecast older than `weather.stale-after` (30, 60, 120
 or 180 minutes, default 60, always longer than the refresh interval) or with a
 refresh error is out of date.
 
-Weather condition icons come from [Meteocons](https://meteocons.com/) by Bas
-Milius. The forecast hero uses animated fill Lottie assets. The pill,
-forecast rows, and reduced-motion hero use static fill SVGs. The app bundles
-the original assets and their MIT notice. Candidate builds automatically
-fetch the npm `next` release and record its version in the build metadata.
-A daily CI check detects when the vendored assets need refreshing. Run
-`python tool/sync_meteocons.py` to update the local assets and their
-`assets/icons/weather/VERSION`. The
-icon-derived seed values recorded in the
+Weather icons are Remya's own two-tone SVGs, drawn in the
+[Weather design](https://www.figma.com/design/86FHxWxh0HF55G8pGU45cf/Remya-Bar?node-id=289-307)
+on a 24-unit grid. Each Open-Meteo weather code has its own glyph, with day and
+night variants for clear and partly cloudy skies. Structure takes the ambient
+icon colour (`currentColor`); sun, moon, water, ice and bolt accents use their
+dark-theme hue in the asset and a deeper tone in light themes. The hero glyph
+is static for now; an animated hero (per-condition motion that respects
+reduced motion) is planned but not yet designed. The location menu
+approximates the MD3E menu (rounded container and items); `material_ui` has no
+MD3E grouped menu yet, so its groups share one container. The card header
+switches between up to five recent saved locations from a menu. Opening the
+menu reads their cached weather and refreshes only stale entries. The hourly
+view draws temperature as a line, with sunrise and sunset marked between
+hours. Per-condition seed values from the
 [Weather design spec](https://www.figma.com/design/86FHxWxh0HF55G8pGU45cf/Remya-Bar?node-id=323-1746)
 are reused at runtime, with the global scheme variant, brightness and contrast.
 
 Search text and forecast coordinates are sent to Open-Meteo's non-commercial
 API. Displayed values are rounded and localized by Remya. About lists the
-weather data, location search and icon sources. See
+weather data and location search sources. See
 [Open-Meteo terms](https://open-meteo.com/en/terms),
 [data license](https://open-meteo.com/en/licence),
 [forecast API](https://open-meteo.com/en/docs) and

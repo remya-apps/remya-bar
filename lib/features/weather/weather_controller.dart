@@ -83,6 +83,35 @@ class WeatherController extends ChangeNotifier {
 
   bool get rateLimited => result?.error?.contains('HTTP 429') == true;
 
+  /// Saved places offered in the location menu, most recent first.
+  List<WeatherLocation> get menuLocations => saved.take(5).toList();
+
+  /// Current weather of [menuLocations] other than the selected one.
+  final Map<WeatherLocation, WeatherResult> previews = {};
+  bool _previewing = false;
+
+  /// Fills [previews] when the location menu opens; the Rust cache only calls
+  /// the provider for places whose saved forecast is no longer fresh.
+  Future<void> loadPreviews() async {
+    if (_previewing || !enabled) return;
+    _previewing = true;
+    try {
+      for (final entry in menuLocations) {
+        if (sameWeatherLocation(location, entry)) continue;
+        try {
+          var value = await backend.cached(entry);
+          if (value.status != .fresh) value = await backend.refresh(entry);
+          previews[entry] = value;
+          notifyListeners();
+        } catch (_) {
+          // A place without weather keeps its name-only menu entry.
+        }
+      }
+    } finally {
+      _previewing = false;
+    }
+  }
+
   Future<void> reload() async {
     await Future.wait([_readSettings(), _readLocation(), _readLayout()]);
   }

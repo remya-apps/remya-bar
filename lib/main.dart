@@ -48,9 +48,6 @@ Future<void> main() async {
       "Remy'a Bar",
     ], await rootBundle.loadString('LICENSE'));
     yield LicenseEntryWithLineBreaks([
-      'Meteocons',
-    ], await rootBundle.loadString('assets/icons/weather/LICENSE'));
-    yield LicenseEntryWithLineBreaks([
       'Rust backend dependencies',
     ], await rootBundle.loadString('assets/licenses/rust-dependencies.txt'));
   });

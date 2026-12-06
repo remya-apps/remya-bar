@@ -23,6 +23,12 @@ class _Backend extends Fake implements WeatherBackend {
 
 class _Weather extends ChangeNotifier implements WeatherController {
   @override
+  List<WeatherLocation> get saved => const [];
+  @override
+  List<WeatherLocation> get menuLocations => const [];
+  @override
+  final Map<WeatherLocation, WeatherResult> previews = {};
+  @override
   final _Backend backend = _Backend();
 
   @override

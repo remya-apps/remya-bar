@@ -47,14 +47,12 @@ class BarWeather extends StatelessWidget {
           if (location == null)
             'Choose a location'
           else if (current == null && weather.snapshot == null)
-            '${location.name} · ${unavailable ? 'Weather unavailable' : 'Loading weather'}'
+            '${location.name}: ${unavailable ? 'Weather unavailable' : 'Loading weather'}'
           else
-            '${location.name} · $condition',
-          if (current != null) ...[
+            '${location.name}: $condition',
+          if (current != null)
             '${format.temperature(current.temperatureC, withUnit: true, precise: true)}'
-                ' · Feels like ${format.temperature(current.feelsLikeC, withUnit: true, precise: true)}',
-            'Weather valid at ${format.time(current.validAt, weather.snapshot!.timezone)}',
-          ],
+                ' (feels like ${format.temperature(current.feelsLikeC, withUnit: true, precise: true)})',
           if (weather.age case final age? when stale) updatedAgo(age),
           weatherSource,
         ].join('\n');
@@ -87,14 +85,21 @@ class BarWeather extends StatelessWidget {
                     if (content != 'temperature')
                       IconTheme.merge(
                         data: IconThemeData(color: state.foreground),
-                        child: WeatherIcon(
-                          current?.condition,
-                          size: 24,
-                          statusIcon: location == null
-                              ? Icons.location_on_outlined
-                              : unavailable
-                              ? Icons.cloud_off_rounded
-                              : null,
+                        // The glyphs fill their grid, so a 20 px glyph in the
+                        // 24 px slot keeps the pill's breathing room.
+                        child: SizedBox.square(
+                          dimension: 24,
+                          child: Center(
+                            child: WeatherIcon(
+                              current?.condition,
+                              code: current?.weatherCode,
+                              size: 20,
+                              color: state.foreground,
+                              statusIcon: location == null
+                                  ? Icons.location_on_outlined
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
                     if (content != 'icon')

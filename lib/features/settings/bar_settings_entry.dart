@@ -293,11 +293,6 @@ class _WeatherAttribution extends StatelessWidget {
           'Location search via Open-Meteo',
           'https://www.geonames.org/',
         ),
-        (
-          'Meteocons',
-          'Weather icons by Bas Milius · MIT',
-          'https://github.com/basmilius/meteocons',
-        ),
       ])
         settingTile(
           title,

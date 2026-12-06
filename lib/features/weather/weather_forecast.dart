@@ -102,7 +102,8 @@ class _HourlyForecastState extends State<_HourlyForecast> {
 
   @override
   Widget build(BuildContext context) {
-    final current = widget.snapshot.current;
+    final snapshot = widget.snapshot;
+    final current = snapshot.current;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     final hours = [
       if (current != null)
@@ -113,108 +114,151 @@ class _HourlyForecastState extends State<_HourlyForecast> {
           weatherCode: current.weatherCode,
           precipitationProbability: current.precipitationProbability,
         ),
-      ...widget.snapshot.hourly.where(
+      ...snapshot.hourly.where(
         (hour) =>
             hour.validAt > (current?.validAt ?? 0) &&
             (!widget.lastConditions || hour.validAt > now),
       ),
     ];
     if (hours.isEmpty) return const Text('Hourly forecast unavailable');
+    final slots = _slots(hours, snapshot.daily);
     final format = widget.format;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final selected = hours.any((hour) => hour.validAt == _selected)
+    final selected = slots.any((slot) => slot.at == _selected)
         ? _selected
-        : hours.first.validAt;
-    final list = Scrollbar(
-      controller: _scroll,
+        : slots.first.at;
+    final caption = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final water = weatherWater(theme.brightness);
+    final firstDay = _day(
+      format.localDateTime(slots.first.at, snapshot.timezone),
+    );
+    // The wheel, keyboard focus and touch scroll the row; a bar adds only noise.
+    final list = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: SingleChildScrollView(
         scrollDirection: .horizontal,
         controller: _scroll,
-        padding: const .only(bottom: 12),
-        child: Row(
-          spacing: 4,
+        child: Stack(
           children: [
-            for (final hour in hours)
-              Builder(
-                builder: (context) {
-                  final active = hour.validAt == selected;
-                  final time = hour.validAt == current?.validAt
-                      ? widget.lastConditions
-                            ? 'Last'
-                            : 'Now'
-                      : format.forecastHour(
-                          hour.validAt,
-                          widget.snapshot.timezone,
-                        );
-                  final temperature = format.temperature(hour.temperatureC);
-                  final precip = format.probability(
-                    hour.precipitationProbability,
-                  );
-                  return Semantics(
-                    selected: active,
-                    button: true,
-                    onTap: () => setState(() => _selected = hour.validAt),
-                    label:
-                        '$time, ${weatherCondition(hour.condition, hour.weatherCode)}, '
-                        '${format.temperature(hour.temperatureC, withUnit: true)}, '
-                        'precipitation probability $precip, '
-                        'precipitation amount ${format.precipitation(hour.precipitationMm)}',
-                    excludeSemantics: true,
-                    child: Material(
-                      color: active
-                          ? colors.primaryContainer
-                          : Colors.transparent,
-                      borderRadius: .circular(30),
-                      child: InkWell(
-                        borderRadius: .circular(30),
-                        onTap: () => setState(() => _selected = hour.validAt),
-                        onFocusChange: (focused) {
-                          if (focused) {
-                            Scrollable.ensureVisible(
-                              context,
-                              alignmentPolicy: .keepVisibleAtEnd,
-                            );
-                          }
-                        },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 58,
-                            minHeight: 128,
-                          ),
-                          child: Padding(
-                            padding: const .symmetric(
-                              horizontal: 4,
-                              vertical: 12,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: .spaceAround,
-                              spacing: 4,
-                              children: [
-                                Text(time, style: theme.textTheme.bodySmall),
-                                WeatherIcon(hour.condition, size: 32),
-                                Text(
-                                  temperature,
-                                  style: theme.textTheme.titleMedium,
+            Row(
+              children: [
+                for (final slot in slots)
+                  Builder(
+                    builder: (context) {
+                      final hour = slot.hour;
+                      final active = slot.at == selected;
+                      final time = hour?.validAt == current?.validAt
+                          ? widget.lastConditions
+                                ? 'Last'
+                                : 'Now'
+                          : slot.sun == null
+                          ? format.forecastHour(slot.at, snapshot.timezone)
+                          : format.time(slot.at, snapshot.timezone);
+                      final precip = format.probability(
+                        hour?.precipitationProbability,
+                      );
+                      final days = _day(
+                        format.localDateTime(slot.at, snapshot.timezone),
+                      ).difference(firstDay).inDays;
+                      final when = days == 0 ? time : '$time, +$days day';
+                      final label = hour == null
+                          ? '${slot.sun}, $when'
+                          : '$when, ${weatherCondition(hour.condition, hour.weatherCode)}, '
+                                '${format.temperature(hour.temperatureC, withUnit: true)}, '
+                                'precipitation probability $precip, '
+                                'precipitation amount ${format.precipitation(hour.precipitationMm)}';
+                      return Semantics(
+                        selected: active,
+                        button: true,
+                        onTap: () => setState(() => _selected = slot.at),
+                        label: label,
+                        excludeSemantics: true,
+                        child: Material(
+                          color: active
+                              ? colors.primaryContainer
+                              : Colors.transparent,
+                          borderRadius: .circular(24),
+                          child: InkWell(
+                            borderRadius: .circular(24),
+                            onTap: () => setState(() => _selected = slot.at),
+                            onFocusChange: (focused) {
+                              if (focused) {
+                                Scrollable.ensureVisible(
+                                  context,
+                                  alignmentPolicy: .keepVisibleAtEnd,
+                                );
+                              }
+                            },
+                            child: SizedBox(
+                              width: _slotWidth,
+                              child: Padding(
+                                padding: const .symmetric(vertical: 10),
+                                child: Column(
+                                  spacing: 4,
+                                  children: [
+                                    _SlotTime(
+                                      time: time,
+                                      days: days,
+                                      style: caption,
+                                    ),
+                                    WeatherIcon(
+                                      hour?.condition,
+                                      code: hour?.weatherCode,
+                                      glyph: slot.sun?.toLowerCase(),
+                                      size: 24,
+                                      color: colors.onSurface,
+                                    ),
+                                    const SizedBox(height: _chartHeight),
+                                    _PrecipitationMark(
+                                      value: hour?.precipitationProbability,
+                                      color: water,
+                                      track: colors.surfaceContainerHighest,
+                                    ),
+                                    Text(
+                                      hour == null ? '' : precip,
+                                      style: caption,
+                                    ),
+                                  ],
                                 ),
-                                Tooltip(
-                                  message: hour.precipitationMm == null
-                                      ? 'Precipitation amount not available'
-                                      : 'Precipitation amount ${format.precipitation(hour.precipitationMm)}',
-                                  child: Text(
-                                    precip,
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              // Padding, time label and icon above the chart band.
+              top: 10 + 16 + 4 + 24 + 4,
+              height: _chartHeight,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _TemperatureLine(
+                    temperatures: [
+                      for (final slot in slots) slot.hour?.temperatureC,
+                    ],
+                    labels: [
+                      for (final slot in slots)
+                        slot.hour == null
+                            ? null
+                            : format.temperature(slot.hour!.temperatureC),
+                    ],
+                    line: colors.primary,
+                    marker: colors.outlineVariant,
+                    label: theme.textTheme.bodyMedium!.copyWith(
+                      color: colors.onSurface,
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
+            ),
           ],
         ),
       ),
@@ -223,14 +267,187 @@ class _HourlyForecastState extends State<_HourlyForecast> {
   }
 }
 
+/// A local date as a UTC midnight, so day differences ignore DST.
+DateTime _day(DateTime local) =>
+    DateTime.utc(local.year, local.month, local.day);
+
+/// An hour label with a superscript day offset (+1, +2) after the first day.
+class _SlotTime extends StatelessWidget {
+  const _SlotTime({
+    required this.time,
+    required this.days,
+    required this.style,
+  });
+  final String time;
+  final int days;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      text: time,
+      children: [
+        if (days > 0)
+          WidgetSpan(
+            alignment: .top,
+            child: Transform.translate(
+              offset: const Offset(1, -4),
+              child: Text(
+                '+$days',
+                style: style?.copyWith(fontSize: 9, fontWeight: .w600),
+              ),
+            ),
+          ),
+      ],
+    ),
+    style: style,
+    maxLines: 1,
+    softWrap: false,
+  );
+}
+
+const _slotWidth = 60.0;
+const _chartHeight = 64.0;
+
+/// A column of the hourly chart: a forecast hour or a sunrise or sunset.
+typedef _Slot = ({int at, WeatherHour? hour, String? sun});
+
+List<_Slot> _slots(List<WeatherHour> hours, List<WeatherDay> days) {
+  final first = hours.first.validAt;
+  final last = hours.last.validAt;
+  return [
+    for (final hour in hours) (at: hour.validAt, hour: hour, sun: null),
+    for (final day in days)
+      for (final (name, time) in [
+        ('Sunrise', day.sunrise),
+        ('Sunset', day.sunset),
+      ])
+        if (time != null && time > first && time < last)
+          (at: time, hour: null, sun: name),
+  ]..sort((a, b) => a.at.compareTo(b.at));
+}
+
+class _PrecipitationMark extends StatelessWidget {
+  const _PrecipitationMark({
+    required this.value,
+    required this.color,
+    required this.track,
+  });
+  final double? value;
+  final Color color;
+  final Color track;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 6,
+    height: 16,
+    child: value == null
+        ? null
+        : DecoratedBox(
+            decoration: BoxDecoration(color: track, borderRadius: .circular(3)),
+            child: Align(
+              alignment: .bottomCenter,
+              child: FractionallySizedBox(
+                // A sliver stays visible so 0% still reads as a reading.
+                heightFactor: (value! / 100).clamp(.2, 1),
+                widthFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: .circular(3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+  );
+}
+
+/// The temperature line across hourly columns. Sun events have no reading:
+/// the line passes through them and a vertical marker shows their time.
+class _TemperatureLine extends CustomPainter {
+  _TemperatureLine({
+    required this.temperatures,
+    required this.labels,
+    required this.line,
+    required this.marker,
+    required this.label,
+  });
+
+  final List<double?> temperatures;
+  final List<String?> labels;
+  final Color line;
+  final Color marker;
+  final TextStyle label;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final known = temperatures.nonNulls;
+    if (known.isEmpty) return;
+    final low = known.reduce(math.min);
+    final high = known.reduce(math.max);
+    const top = 26.0, bottom = _chartHeight - 6;
+    double y(double value) => high == low
+        ? (top + bottom) / 2
+        : bottom - (value - low) / (high - low) * (bottom - top);
+    double x(int index) => index * _slotWidth + _slotWidth / 2;
+
+    final points = <Offset>[];
+    final markerPaint = Paint()
+      ..color = marker
+      ..strokeWidth = 1;
+    for (var i = 0; i < temperatures.length; i++) {
+      if (labels[i] == null) {
+        canvas.drawLine(
+          Offset(x(i), 0),
+          Offset(x(i), size.height),
+          markerPaint,
+        );
+      }
+      if (temperatures[i] case final value?) points.add(Offset(x(i), y(value)));
+    }
+    canvas.drawPath(
+      Path()..addPolygon(points, false),
+      Paint()
+        ..color = line
+        ..strokeWidth = 2
+        ..style = .stroke
+        ..strokeJoin = .round
+        ..strokeCap = .round,
+    );
+    final dot = Paint()..color = line;
+    for (var i = 0, p = 0; i < temperatures.length; i++) {
+      if (temperatures[i] == null) continue;
+      final point = points[p++];
+      canvas.drawCircle(point, 4, dot);
+      final text = TextPainter(
+        text: TextSpan(text: labels[i], style: label),
+        textDirection: .ltr,
+      )..layout();
+      text.paint(canvas, point - Offset(text.width / 2, text.height + 6));
+      text.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TemperatureLine old) =>
+      !listEquals(old.temperatures, temperatures) ||
+      !listEquals(old.labels, labels) ||
+      old.line != line ||
+      old.marker != marker ||
+      old.label != label;
+}
+
 class _DailyForecast extends StatelessWidget {
   const _DailyForecast({
     required this.days,
     required this.today,
+    required this.current,
     required this.format,
   });
   final List<WeatherDay> days;
   final String today;
+  final double? current;
   final WeatherFormat format;
 
   @override
@@ -276,7 +493,12 @@ class _DailyForecast extends StatelessWidget {
                         spacing: 6,
                         children: [
                           Expanded(flex: 2, child: Text(label)),
-                          WeatherIcon(day.condition, size: 32),
+                          WeatherIcon(
+                            day.condition,
+                            code: day.weatherCode,
+                            size: 32,
+                            color: colors.onSurface,
+                          ),
                           Expanded(
                             child: Tooltip(
                               message: day.precipitationMm == null
@@ -296,6 +518,15 @@ class _DailyForecast extends StatelessWidget {
                                 end: day.highC == null || high == low
                                     ? null
                                     : (day.highC! - low) / (high - low),
+                                marker:
+                                    day.date != today ||
+                                        current == null ||
+                                        high == low
+                                    ? null
+                                    : ((current! - low) / (high - low)).clamp(
+                                        0,
+                                        1,
+                                      ),
                                 background: colors.surfaceContainerHigh,
                                 foreground: colors.primary,
                               ),
@@ -318,11 +549,15 @@ class _RangeTrack extends StatelessWidget {
   const _RangeTrack({
     this.start,
     this.end,
+    this.marker,
     required this.background,
     required this.foreground,
   });
   final double? start;
   final double? end;
+
+  /// Today's current temperature on the same scale.
+  final double? marker;
   final Color background;
   final Color foreground;
 
@@ -332,6 +567,7 @@ class _RangeTrack extends StatelessWidget {
       height: 6,
       decoration: BoxDecoration(color: background, borderRadius: .circular(3)),
       child: Stack(
+        clipBehavior: .none,
         children: [
           if (start case final left? when end != null && end! >= left)
             Positioned(
@@ -343,6 +579,20 @@ class _RangeTrack extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: foreground,
                   borderRadius: .circular(3),
+                ),
+              ),
+            ),
+          if (marker case final at?)
+            Positioned(
+              top: -3,
+              left: constraints.maxWidth * at - 6,
+              child: Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: foreground,
+                  shape: .circle,
+                  border: .all(color: background, width: 2),
                 ),
               ),
             ),

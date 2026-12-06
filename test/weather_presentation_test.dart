@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
@@ -43,6 +42,11 @@ void main() {
       expect(weatherCondition(.storm, 97), 'Heavy thunderstorm');
       expect(weatherCondition(null, 255), 'Weather condition unavailable');
       expect(weatherSeed(null), isNull);
+      expect(weatherIconAsset(.clearNight, 1), 'mostly-clear-night');
+      expect(weatherIconAsset(.rain, 66), 'freezing-rain');
+      expect(weatherIconAsset(.storm, 99), 'thunderstorm-hail');
+      expect(weatherIconAsset(.snow, null), 'snow');
+      expect(weatherIconAsset(null, null), 'not-available');
     },
   );
 
@@ -96,7 +100,6 @@ void main() {
       expect(text.textAlign, TextAlign.left);
       expect(text.overflow, TextOverflow.visible);
       expect(find.byType(SvgPicture), findsOneWidget);
-      expect(find.byType(LottieBuilder), findsNothing);
 
       weather.changePill('f', true);
       await tester.pump();
@@ -140,22 +143,16 @@ void main() {
         ),
       );
       expect(
-        find.text(
-          'Couldn’t refresh · Showing saved weather\nUpdated 42 min ago',
-          findRichText: true,
-        ),
+        find.text('Couldn’t refresh\nUpdated 42 min ago', findRichText: true),
         findsOneWidget,
       );
       expect(find.text('Heavy thunderstorm'), findsOneWidget);
       expect(find.widgetWithText(TextButton, 'Open-Meteo'), findsNothing);
-      final updatedText = tester.widgetList<Text>(
-        find.textContaining('Updated at '),
-      );
-      expect(updatedText, hasLength(1));
-      expect(updatedText.single.data, endsWith('.'));
+      // The forecast time lives in the pill tooltip, not in a card footer.
+      expect(find.textContaining('Updated at '), findsNothing);
       expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
       expect(find.byIcon(Icons.calendar_today_outlined), findsOneWidget);
-      expect(find.byType(LottieBuilder), findsOneWidget);
+      expect(find.byType(SvgPicture), findsWidgets);
       final hourly = find.byWidgetPredicate(
         (widget) => widget is Scrollable && widget.axis == .horizontal,
       );
@@ -183,6 +180,12 @@ void main() {
 }
 
 class _CardWeather extends ChangeNotifier implements WeatherController {
+  @override
+  List<WeatherLocation> get saved => const [];
+  @override
+  List<WeatherLocation> get menuLocations => const [];
+  @override
+  final Map<WeatherLocation, WeatherResult> previews = {};
   int demand = 0;
   String _temperature = 'c';
   bool _showUnit = false;

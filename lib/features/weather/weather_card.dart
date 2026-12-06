@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../popups/bar_card_surface.dart';
 import '../settings/bar_settings_entry.dart';
 import 'weather_backend.dart';
 import 'weather_controller.dart';
+import 'weather_location_menu.dart';
 import 'weather_location_picker.dart';
 import 'weather_presentation.dart';
 
@@ -68,15 +70,12 @@ class _WeatherCardState extends State<WeatherCard> {
   ) {
     final location = _weather.location;
     final current = snapshot?.current;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final age = _weather.age;
     final currentOld =
         current != null &&
         DateTime.now().millisecondsSinceEpoch ~/ 1000 - current.validAt >
             6 * 3600;
     final stale = snapshot != null && _weather.stale;
-    final subtitle = location == null ? '' : weatherRegion(location);
     final unavailable = _weather.result != null && snapshot == null;
     final today = snapshot == null
         ? ''
@@ -89,13 +88,19 @@ class _WeatherCardState extends State<WeatherCard> {
     final todayWeather = snapshot?.daily
         .where((day) => day.date == today)
         .firstOrNull;
+    final retry = _weather.canRefresh
+        ? () => _weather.refresh(manual: true)
+        : null;
     return BarCardSections(
       header: _WeatherHeader(
-        title: snapshot == null ? 'Weather' : location!.name,
-        subtitle: snapshot == null ? location?.name : subtitle,
-        refresh: _weather.canRefresh
-            ? () => _weather.refresh(manual: true)
-            : null,
+        location: location == null
+            ? null
+            : WeatherLocationMenu(
+                weather: _weather,
+                format: format,
+                onAdd: () => _pick(true),
+              ),
+        refresh: location == null ? null : retry,
         busy: _weather.refreshing,
         settings:
             widget.onSettings ??
@@ -105,69 +110,62 @@ class _WeatherCardState extends State<WeatherCard> {
         if (stale)
           BarStatusBanner(
             message: _weather.rateLimited
-                ? 'Updates paused · Try again later'
+                ? 'Updates paused'
                 : _weather.result?.error != null
-                ? 'Couldn’t refresh · Showing saved weather'
+                ? 'Couldn’t refresh'
                 : 'Showing saved weather',
             detail: age == null ? null : updatedAgo(age),
             icon: Icons.cloud_off_rounded,
             action: 'Retry',
-            onAction: _weather.canRefresh
-                ? () => _weather.refresh(manual: true)
-                : null,
+            onAction: retry,
           ),
-
         if (snapshot == null)
           if (location == null)
             _WeatherMessage(
               icon: Icons.location_on_outlined,
               title: 'Choose a location',
-              detail: 'Weather follows the place you choose. Search by city or postal code.',
-              label: 'Add location',
-              action: () => _pick(true),
+              detail: 'Search by city or postal code.',
+              action: FilledButton.icon(
+                onPressed: () => _pick(true),
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add location'),
+              ),
             )
           else if (unavailable)
             _WeatherMessage(
-              icon: Icons.cloud_off_rounded,
+              glyph: 'not-available',
               title: _weather.rateLimited
                   ? 'Updates paused'
                   : 'Weather unavailable',
-              detail: _weather.rateLimited ? 'Try again later.' : 'We could not load weather. Check your connection and try again.',
-              label: 'Retry',
-              action: _weather.canRefresh
-                  ? () => _weather.refresh(manual: true)
-                  : null,
+              detail: _weather.rateLimited
+                  ? 'Try again later.'
+                  : 'Check your connection and try again.',
+              action: FilledButton.tonal(
+                onPressed: retry,
+                child: const Text('Retry'),
+              ),
             )
           else
-            _WeatherMessage(
-              icon: Icons.sync_rounded,
-              title: 'Loading weather',
-              detail: 'Getting the latest model forecast for ${location.name}…',
-            )
+            const _WeatherLoading()
         else ...[
           _WeatherHero(
             current: current,
             day: todayWeather,
-            snapshot: snapshot,
             format: format,
             lastConditions: currentOld,
           ),
-          if (!stale &&
-              (current == null ||
-                  snapshot.hourly.isEmpty ||
-                  snapshot.daily.isEmpty))
-            const BarStatusBanner(
-              message: 'Some forecast data is missing',
-              detail: 'Missing fields are shown as —.',
-              icon: Icons.info_outline_rounded,
-            ),
           _WeatherMetrics(current: current, format: format),
           _ForecastTabs(
             daily: daily,
             onChange: (value) => setState(() => _daily = value),
           ),
           if (daily)
-            _DailyForecast(days: snapshot.daily, today: today, format: format)
+            _DailyForecast(
+              days: snapshot.daily,
+              today: today,
+              current: current?.temperatureC,
+              format: format,
+            )
           else
             _HourlyForecast(
               key: ValueKey(location),
@@ -176,13 +174,6 @@ class _WeatherCardState extends State<WeatherCard> {
               lastConditions: currentOld,
             ),
         ],
-        if (snapshot != null && current != null)
-          Text(
-            'Updated at ${format.time(current.validAt, snapshot.timezone)}.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
       ],
     );
   }
@@ -199,14 +190,12 @@ String _dateLabel(DateTime local) =>
 
 class _WeatherHeader extends StatelessWidget {
   const _WeatherHeader({
-    required this.title,
-    this.subtitle,
+    this.location,
     this.refresh,
     required this.busy,
     required this.settings,
   });
-  final String title;
-  final String? subtitle;
+  final Widget? location;
   final VoidCallback? refresh;
   final bool busy;
   final VoidCallback settings;
@@ -218,34 +207,29 @@ class _WeatherHeader extends StatelessWidget {
       spacing: 8,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: .start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: .bold,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              if (subtitle case final label? when label.isNotEmpty)
-                Text(label, style: theme.textTheme.bodySmall),
-            ],
+          child: Text(
+            'Weather',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: .bold,
+              color: theme.colorScheme.primary,
+            ),
           ),
         ),
+        ?location,
+        if (location != null)
+          IconButton.filledTonal(
+            tooltip: busy ? 'Refreshing' : 'Refresh',
+            style: _actionStyle,
+            onPressed: busy ? null : refresh,
+            icon: busy
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, size: 20),
+          ),
         IconButton.filledTonal(
-          tooltip: busy ? 'Refreshing weather' : 'Refresh weather',
-          style: _actionStyle,
-          onPressed: busy ? null : refresh,
-          icon: busy
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.refresh_rounded, size: 20),
-        ),
-        IconButton.filledTonal(
-          tooltip: 'Weather settings',
+          tooltip: 'Settings',
           style: _actionStyle,
           onPressed: settings,
           icon: const Icon(Icons.settings_outlined, size: 20),
@@ -261,40 +245,146 @@ class _WeatherHeader extends StatelessWidget {
   );
 }
 
+/// A weather glyph on an MD3E cookie, as in the hero and the empty states.
+class _Cookie extends StatelessWidget {
+  const _Cookie({required this.size, required this.color, required this.child});
+  final double size;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: color,
+        shape: MaterialShapeBorder(shape: MaterialShapes.cookie12Sided),
+      ),
+      child: Center(child: child),
+    ),
+  );
+}
+
 class _WeatherMessage extends StatelessWidget {
   const _WeatherMessage({
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.title,
     required this.detail,
-    this.label,
-    this.action,
+    required this.action,
   });
-  final IconData icon;
+  final IconData? icon;
+  final String? glyph;
   final String title;
   final String detail;
-  final String? label;
-  final VoidCallback? action;
+  final Widget action;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Padding(
-      padding: const .symmetric(vertical: 4),
+      padding: const .symmetric(vertical: 24),
       child: Column(
-        crossAxisAlignment: .start,
         spacing: 12,
         children: [
-          Icon(icon, size: 32),
-          Text(title, style: theme.textTheme.titleMedium),
+          _Cookie(
+            size: 80,
+            color: colors.surfaceContainerHighest,
+            child: glyph == null
+                ? Icon(icon, size: 36, color: colors.onSurface)
+                : WeatherIcon(
+                    null,
+                    glyph: glyph,
+                    size: 40,
+                    color: colors.onSurface,
+                  ),
+          ),
+          const SizedBox(height: 4),
+          Text(title, style: theme.textTheme.titleLarge),
           Text(
             detail,
+            textAlign: .center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: colors.onSurfaceVariant,
             ),
           ),
-          if (label != null)
-            FilledButton.tonal(onPressed: action, child: Text(label!)),
+          const SizedBox(height: 4),
+          action,
         ],
+      ),
+    );
+  }
+}
+
+class _WeatherLoading extends StatefulWidget {
+  const _WeatherLoading();
+
+  @override
+  State<_WeatherLoading> createState() => _WeatherLoadingState();
+}
+
+class _WeatherLoadingState extends State<_WeatherLoading>
+    with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _spin.stop();
+    } else if (!_spin.isAnimating) {
+      _spin.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      liveRegion: true,
+      label: 'Loading weather',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const .symmetric(vertical: 32),
+        child: Column(
+          spacing: 16,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                shape: .circle,
+              ),
+              child: Padding(
+                padding: const .all(8),
+                child: RotationTransition(
+                  turns: _spin,
+                  child: _Cookie(
+                    size: 32,
+                    color: colors.onPrimaryContainer,
+                    child: const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+            Text(
+              'Loading weather',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -304,13 +394,11 @@ class _WeatherHero extends StatelessWidget {
   const _WeatherHero({
     required this.current,
     required this.day,
-    required this.snapshot,
     required this.format,
     required this.lastConditions,
   });
   final WeatherCurrent? current;
   final WeatherDay? day;
-  final WeatherSnapshot snapshot;
   final WeatherFormat format;
   final bool lastConditions;
 
@@ -318,89 +406,85 @@ class _WeatherHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final nextSun = switch ((day?.sunrise, day?.sunset)) {
-      (final sunrise?, _) when sunrise > now => ('Sunrise', sunrise),
-      (_, final sunset?) when sunset > now => ('Sunset', sunset),
-      _ => (
-        'Sunrise',
-        snapshot.daily
-            .where((day) => (day.sunrise ?? 0) > now)
-            .firstOrNull
-            ?.sunrise,
-      ),
-    };
-    final solar = nextSun.$2;
     final condition = weatherCondition(
       current?.condition,
       current?.weatherCode,
     );
     final temperature = format.temperature(current?.temperatureC);
+    final small = theme.textTheme.bodyMedium?.copyWith(
+      color: colors.onPrimaryContainer,
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.primaryContainer,
         borderRadius: .circular(28),
       ),
       child: Padding(
-        padding: const .all(20),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: colors.onPrimaryContainer),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            spacing: 12,
-            children: [
-              Row(
-                spacing: 4,
+        padding: const .fromLTRB(24, 20, 20, 20),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: .start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: .start,
-                      children: [
-                        if (lastConditions) const Text('Last conditions'),
-                        Semantics(
-                          label: temperature == '—'
-                              ? 'Temperature unavailable'
-                              : '${temperature.replaceAll('°', '')} ${format.spokenUnit}',
-                          excludeSemantics: true,
-                          child: Text(
-                            temperature,
-                            style: theme.textTheme.displayLarge?.copyWith(
-                              color: colors.onPrimaryContainer,
-                              fontWeight: .w400,
-                              fontSize: 64,
-                              height: 1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          condition,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colors.onPrimaryContainer,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ],
+                  if (lastConditions) Text('Last conditions', style: small),
+                  Semantics(
+                    label: temperature == '—'
+                        ? 'Temperature unavailable'
+                        : '${temperature.replaceAll('°', '')} ${format.spokenUnit}',
+                    excludeSemantics: true,
+                    child: Text(
+                      temperature,
+                      style: theme.textTheme.displayLarge?.copyWith(
+                        color: colors.onPrimaryContainer,
+                        fontWeight: .w400,
+                        fontSize: 64,
+                        height: 1,
+                      ),
                     ),
                   ),
-                  WeatherIcon(current?.condition, size: 88, animated: true),
-                ],
-              ),
-              Wrap(
-                alignment: .spaceBetween,
-                crossAxisAlignment: .center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  Text('Feels like ${format.temperature(current?.feelsLikeC)}'),
+                  const SizedBox(height: 8),
                   Text(
-                    '${format.temperature(day?.highC)} / ${format.temperature(day?.lowC)}'
-                    ' · ${nextSun.$1} ${solar == null ? '—' : format.time(solar, snapshot.timezone)}',
+                    condition,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    children: [
+                      Text(
+                        'Feels like ${format.temperature(current?.feelsLikeC)}',
+                        style: small,
+                      ),
+                      Semantics(
+                        label:
+                            'High ${format.temperature(day?.highC)}, low ${format.temperature(day?.lowC)}',
+                        excludeSemantics: true,
+                        child: Text(
+                          'H ${format.temperature(day?.highC)}   L ${format.temperature(day?.lowC)}',
+                          style: small,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            _Cookie(
+              size: 96,
+              color: colors.surfaceContainerLowest,
+              child: WeatherIcon(
+                current?.condition,
+                code: current?.weatherCode,
+                size: 56,
+                color: colors.onSurface,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -415,12 +499,30 @@ class _WeatherMetrics extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final theme = Theme.of(context);
-      final values = {
-        'Humidity': format.probability(current?.humidityPercent),
-        'Wind': format.wind(current?.windKmh, null),
-        'Precipitation': format.probability(current?.precipitationProbability),
-      };
+      final direction = current?.windDirection;
+      final tiles = [
+        _Metric(
+          glyph: 'wind',
+          value: format.wind(current?.windKmh, null),
+          label: 'Wind',
+          direction: direction,
+          spoken:
+              'Wind, ${current?.windKmh == null ? 'unavailable' : format.wind(current?.windKmh, direction)}',
+          compass: direction == null ? null : format.compass(direction),
+        ),
+        _Metric(
+          glyph: 'humidity',
+          value: format.probability(current?.humidityPercent),
+          label: 'Humidity',
+        ),
+        _Metric(
+          glyph: 'rain-chance',
+          value: format.probability(current?.precipitationProbability),
+          label: 'Precipitation',
+          spoken:
+              'Precipitation probability, ${format.probability(current?.precipitationProbability)}',
+        ),
+      ];
       const gap = 8.0;
       final wide =
           constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) >=
@@ -429,54 +531,88 @@ class _WeatherMetrics extends StatelessWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final MapEntry(:key, :value) in values.entries)
+          for (final tile in tiles)
             SizedBox(
               width: wide
                   ? (constraints.maxWidth - 2 * gap) / 3
                   : constraints.maxWidth,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: .circular(20),
-                  color: theme.colorScheme.surfaceContainerHigh,
-                ),
-                child: Padding(
-                  padding: const .symmetric(horizontal: 14, vertical: 14),
-                  child: Tooltip(
-                    message: value == '—'
-                        ? 'Not available'
-                        : key == 'Precipitation'
-                        ? 'Precipitation probability'
-                        : key == 'Wind' && current?.windDirection != null
-                        ? 'Wind ${format.wind(current?.windKmh, current?.windDirection)}'
-                        : '',
-                    child: Semantics(
-                      label:
-                          '${key == 'Precipitation' ? 'Precipitation probability' : key}, '
-                          '${value == '—'
-                              ? 'unavailable'
-                              : key == 'Wind'
-                              ? format.wind(current?.windKmh, current?.windDirection)
-                              : value}',
-                      excludeSemantics: true,
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        children: [
-                          Text(key, style: theme.textTheme.bodySmall),
-                          Text(
-                            value,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: .w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              child: tile,
             ),
         ],
       );
     },
   );
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({
+    required this.glyph,
+    required this.value,
+    required this.label,
+    this.direction,
+    this.compass,
+    this.spoken,
+  });
+  final String glyph;
+  final String value;
+  final String label;
+  final double? direction;
+  final String? compass;
+  final String? spoken;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final caption = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    return Semantics(
+      label: spoken ?? '$label, ${value == '—' ? 'unavailable' : value}',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: .circular(20),
+          color: colors.surfaceContainerHigh,
+        ),
+        child: Padding(
+          padding: const .all(16),
+          child: Column(
+            crossAxisAlignment: .start,
+            children: [
+              WeatherIcon(
+                null,
+                glyph: glyph,
+                size: 20,
+                color: colors.onSurface,
+              ),
+              const SizedBox(height: 8),
+              Text(value, style: theme.textTheme.titleLarge),
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: .center,
+                children: [
+                  Text(label, style: caption),
+                  if (direction case final degrees?) ...[
+                    const SizedBox(width: 2),
+                    // The glyph points north; wind blows away from [degrees].
+                    Transform.rotate(
+                      angle: (degrees + 180) * math.pi / 180,
+                      child: WeatherIcon(
+                        null,
+                        glyph: 'wind-direction',
+                        size: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(compass!, style: caption),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

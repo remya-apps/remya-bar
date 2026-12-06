@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:timezone/data/latest.dart' as zone_data;
@@ -13,7 +12,7 @@ import 'weather_backend.dart';
 
 const weatherSource = 'Weather data by Open-Meteo';
 
-// Seeds measured from the opaque pixels of the Meteocons fill assets in Figma.
+// Card seed colours per condition, recorded in the Weather design spec.
 const _conditions = {
   WeatherCondition.clear: ('clear-day', Color(0xFFF8AF18), 'Clear sky'),
   WeatherCondition.partlyCloudy: (
@@ -24,11 +23,7 @@ const _conditions = {
   WeatherCondition.cloudy: ('overcast', Color(0xFF97A4BA), 'Cloudy'),
   WeatherCondition.fog: ('fog', Color(0xFFEBF2FD), 'Fog'),
   WeatherCondition.rain: ('rain', Color(0xFFA7C3F0), 'Rain'),
-  WeatherCondition.storm: (
-    'thunderstorms-rain',
-    Color(0xFF58739A),
-    'Thunderstorm',
-  ),
+  WeatherCondition.storm: ('thunderstorm', Color(0xFF58739A), 'Thunderstorm'),
   WeatherCondition.snow: ('snow', Color(0xFFD6E8F7), 'Snow'),
   WeatherCondition.clearNight: (
     'clear-night',
@@ -69,43 +64,101 @@ String weatherCondition(WeatherCondition? condition, int? code) =>
       _ => _conditions[condition]?.$3 ?? 'Weather condition unavailable',
     };
 
+/// The bundled glyph for an Open-Meteo weather code, falling back to the
+/// broad [condition] when the code is missing.
+String weatherIconAsset(WeatherCondition? condition, int? code) {
+  final night = condition == .clearNight || condition == .partlyCloudyNight;
+  return switch (code) {
+    0 => night ? 'clear-night' : 'clear-day',
+    1 => night ? 'mostly-clear-night' : 'mostly-clear-day',
+    2 => night ? 'partly-cloudy-night' : 'partly-cloudy-day',
+    3 => 'overcast',
+    45 || 48 => 'fog',
+    51 || 53 || 55 => 'drizzle',
+    56 || 57 || 66 || 67 => 'freezing-rain',
+    61 || 80 => 'rain-light',
+    63 || 81 => 'rain',
+    65 || 82 => 'rain-heavy',
+    71 || 85 => 'snow-light',
+    73 => 'snow',
+    75 || 86 => 'snow-heavy',
+    77 => 'snow-grains',
+    95 || 97 => 'thunderstorm',
+    96 || 99 => 'thunderstorm-hail',
+    _ => _conditions[condition]?.$1 ?? 'not-available',
+  };
+}
+
+/// A two-tone weather glyph: structure follows the ambient icon colour and the
+/// sun, moon, water, ice and bolt accents keep their own hue per brightness.
 class WeatherIcon extends StatelessWidget {
   const WeatherIcon(
     this.condition, {
     super.key,
+    this.code,
     required this.size,
     this.statusIcon,
-    this.animated = false,
+    this.glyph,
+    this.color,
   });
 
   final WeatherCondition? condition;
+  final int? code;
   final double size;
   final IconData? statusIcon;
-  final bool animated;
+
+  /// A non-condition glyph such as `humidity` or `sunset`.
+  final String? glyph;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final asset = _conditions[condition]?.$1;
-    final staticIcon = SvgPicture.asset(
-      'assets/icons/weather/${asset ?? 'not-available'}.svg',
-      width: size,
-      height: size,
-    );
+    if (glyph == null &&
+        statusIcon != null &&
+        condition == null &&
+        code == null) {
+      return ExcludeSemantics(
+        child: Icon(statusIcon, size: size * .83, color: color),
+      );
+    }
+    final light = Theme.of(context).brightness == .light;
     return ExcludeSemantics(
-      child: asset == null && statusIcon != null
-          ? Icon(statusIcon, size: size * .75)
-          : asset != null &&
-                animated &&
-                !MediaQuery.disableAnimationsOf(context)
-          ? Lottie.asset(
-              'assets/icons/weather/$asset.json',
-              width: size,
-              height: size,
-              errorBuilder: (context, error, stackTrace) => staticIcon,
-            )
-          : staticIcon,
+      child: SvgPicture.asset(
+        'assets/icons/weather/${glyph ?? weatherIconAsset(condition, code)}.svg',
+        width: size,
+        height: size,
+        theme: SvgTheme(
+          currentColor: color ?? IconTheme.of(context).color ?? Colors.black,
+        ),
+        colorMapper: light ? const _LightAccents() : null,
+      ),
     );
   }
+}
+
+/// The water accent of the weather glyphs, for precipitation marks.
+Color weatherWater(Brightness brightness) =>
+    brightness == .light ? const Color(0xFF006CC1) : const Color(0xFF9AC3FF);
+
+/// The SVGs carry the dark-theme accents; light themes need deeper tones.
+class _LightAccents extends ColorMapper {
+  const _LightAccents();
+
+  static const _map = {
+    0xFFFFB230: Color(0xFF9C6700), // sun
+    0xFFC6C1F5: Color(0xFF6A6594), // moon
+    0xFF9AC3FF: Color(0xFF006CC1), // water
+    0xFF81D4DC: Color(0xFF11767E), // ice
+    0xFFFCD000: Color(0xFF887000), // bolt
+  };
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) => _map[color.toARGB32()] ?? color;
 }
 
 final _zoneReady = (() {
@@ -181,12 +234,21 @@ class WeatherFormat {
       'kn' => 1 / 1.852,
       _ => 1.0,
     };
-    const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    final bearing = direction == null
-        ? ''
-        : ' ${compass[(direction / 45).round() % 8]}';
+    final bearing = direction == null ? '' : ' ${compass(direction)}';
     return '${number(kmh * multiplier)} $unit$bearing';
   }
+
+  /// The eight-point compass name of a wind direction in degrees.
+  String compass(double direction) => const [
+    'N',
+    'NE',
+    'E',
+    'SE',
+    'S',
+    'SW',
+    'W',
+    'NW',
+  ][(direction / 45).round() % 8];
 
   DateTime localDateTime(int seconds, String timezone) {
     final utc = DateTime.fromMillisecondsSinceEpoch(

@@ -123,7 +123,7 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
           children: [
             Expanded(
               child: Text(
-                _manual ? 'Enter coordinates' : 'Choose a location',
+                _manual ? 'Enter coordinates' : 'Locations',
                 style: theme.textTheme.headlineSmall,
               ),
             ),
@@ -161,10 +161,19 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
                 }
               },
               textInputAction: .search,
-              decoration: _field(
-                colors,
-                'Search city or postal code',
-                helper: 'City, region and country help distinguish matches',
+              decoration: InputDecoration(
+                hintText: 'Search city or postal code',
+                prefixIcon: const Icon(Icons.search_rounded),
+                filled: true,
+                fillColor: colors.surfaceContainerHigh,
+                border: OutlineInputBorder(
+                  borderRadius: .circular(28),
+                  borderSide: .none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: .circular(28),
+                  borderSide: BorderSide(color: colors.primary, width: 2),
+                ),
               ),
             ),
             if (_searching)
@@ -190,11 +199,15 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
                     selected: sameWeatherLocation(_weather.location, result),
                     onTap: canSelect ? () => _select(result) : null,
                   )
-            else
-              Text(
-                'Enter at least two characters to search.',
-                style: supporting,
-              ),
+            else if (_weather.saved.isNotEmpty) ...[
+              Text('Saved', style: theme.textTheme.labelLarge),
+              for (final entry in _weather.saved)
+                _LocationResult(
+                  location: entry,
+                  selected: sameWeatherLocation(_weather.location, entry),
+                  onTap: canSelect ? () => _select(entry) : null,
+                ),
+            ],
             Align(
               alignment: .centerLeft,
               child: TextButton(
@@ -206,10 +219,9 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
             ),
           ],
           Text(
-            'Search text and the selected coordinates are sent to Open-Meteo.',
+            'Searches and coordinates are sent to Open-Meteo.',
             style: supporting,
           ),
-          Text('Location search by GeoNames / Open-Meteo', style: supporting),
         ],
       );
     },
@@ -253,7 +265,9 @@ class _LocationResult extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: colors.surfaceContainerHighest,
+        color: selected
+            ? colors.secondaryContainer
+            : colors.surfaceContainerHigh,
         borderRadius: .circular(16),
         clipBehavior: .antiAlias,
         child: InkWell(

@@ -377,12 +377,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-about')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('content-about')), findsOneWidget);
-      for (final label in [
-        'Source and licence',
-        'Open-Meteo',
-        'GeoNames',
-        'Meteocons',
-      ]) {
+      for (final label in ['Source and licence', 'Open-Meteo', 'GeoNames']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Reset weather settings'), findsNothing);

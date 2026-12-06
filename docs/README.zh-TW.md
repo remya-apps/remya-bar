@@ -49,22 +49,22 @@ yay -S remya-bar
 將發行版 flake 加入 NixOS 設定的 flake 輸入。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
 ```
 
 將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。
 
 ### 1c. 在 Arch Linux 上使用發行壓縮檔手動安裝（x86_64）
 
-先安裝 Remya Core。從 [Releases](https://github.com/remyhuang03/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
+先安裝 Remya Core。從 [Releases](https://github.com/remya-apps/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
 
 ```bash
 # 校驗檔案雜湊
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
-cd remya_bar-0.4.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
+cd remya_bar-0.4.1-linux-x86_64
 python tool/install.py
 ```
 

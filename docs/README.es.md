@@ -49,22 +49,22 @@ yay -S remya-bar
 Añade el flake de la versión a las entradas de tu flake de NixOS.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema.
 
 ### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
 
-Instala primero Remya Core. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remyhuang03/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
+Instala primero Remya Core. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
-cd remya_bar-0.4.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
+cd remya_bar-0.4.1-linux-x86_64
 python tool/install.py
 ```
 

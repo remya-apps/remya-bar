@@ -4,9 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Search [existing issues](https://github.com/remyhuang03/remya-bar/issues?q=is%3Aissue) before filing.
+        Search [existing issues](https://github.com/remya-apps/remya-bar/issues?q=is%3Aissue) before filing.
         This report is public. Remove private information from logs and attachments.
-        Report suspected vulnerabilities [privately](https://github.com/remyhuang03/remya-bar/security/advisories/new).
+        Report suspected vulnerabilities [privately](https://github.com/remya-apps/remya-bar/security/advisories/new).
   - type: dropdown
     id: area
     attributes:

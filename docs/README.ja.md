@@ -49,22 +49,22 @@ yay -S remya-bar
 NixOS の flake 入力にリリースの flake を追加します。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remyhuang03/remya-bar/releases/download/v0.4.0/remya-bar-0.4.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
 ```
 
 NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。
 
 ### 1c. Arch Linux にリリースアーカイブから手動でインストール（x86_64）
 
-先に Remya Core をインストールします。[Releases](https://github.com/remyhuang03/remya-bar/releases) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
+先に Remya Core をインストールします。[Releases](https://github.com/remya-apps/remya-bar/releases) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
 
 ```bash
 # ファイルハッシュを検証
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_bar-0.4.0-linux-x86_64.tar.zst
-cd remya_bar-0.4.0-linux-x86_64
+tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
+cd remya_bar-0.4.1-linux-x86_64
 python tool/install.py
 ```
 

@@ -8,6 +8,7 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../widgets/bar_undo.dart';
 import 'tasks_models.dart';
 import 'tasks_preferences.dart';
 
@@ -16,14 +17,14 @@ export 'tasks_models.dart';
 part 'tasks_storage.dart';
 part 'tasks_sync.dart';
 
-const _undoDuration = Duration(seconds: 8);
-
 /// One account-bound snapshot and status queue for all clock cards.
 class TasksStore extends ChangeNotifier {
   TasksStore({SettingsClient? client, Directory? stateDirectory})
     : _client = client ?? SettingsClient(),
       _ownsClient = client == null,
-      _root = stateDirectory;
+      _root = stateDirectory {
+    _undo.addListener(_publish);
+  }
 
   static final shared = TasksStore();
 
@@ -32,7 +33,9 @@ class TasksStore extends ChangeNotifier {
   final Directory? _root;
   final _subscriptions = <StreamSubscription<Object?>>[];
   final _openCards = <Object>{};
-  final _undos = <_TaskKey, Timer>{};
+
+  /// The latest completion, offered for undo; see docs/ui/undo.md.
+  final _undo = BarUndoWindow<_TaskKey>();
   DBusClient? _systemBus;
   Timer? _timer;
   Future<void>? _running;
@@ -71,12 +74,9 @@ class TasksStore extends ChangeNotifier {
           ? 'Saved Tasks changes could not be loaded.'
           : null);
 
-  GoogleTask? get undoTask {
-    for (final key in _undos.keys.toList().reversed) {
-      if (_tasks[key] case final task?) return task;
-    }
-    return null;
-  }
+  GoogleTask? get undoTask => _tasks[_undo.pending?.value];
+
+  String? get undoMessage => undoTask == null ? null : _undo.pending?.message;
 
   TasksSyncState get state {
     if (_problem case final problem?) return problem;
@@ -254,16 +254,12 @@ class TasksStore extends ChangeNotifier {
     final current = _requireTask(task, data);
     final ids = data.workingOn.toSet();
     if (!ids.remove(current.id)) {
-      if (!_preferences.workingOnEnabled ||
-          current.completed ||
+      if (current.completed ||
           current.hidden ||
           !_listVisible(data, current.listId)) {
         throw const TasksEditException(
           'This task cannot be added to Working on.',
         );
-      }
-      if (ids.length >= _preferences.workingOnLimit) {
-        throw const TasksEditException('Remove a task from Working on first.');
       }
       ids.add(current.id);
     }
@@ -291,12 +287,7 @@ class TasksStore extends ChangeNotifier {
       true,
     );
     _queueChange(data, change);
-    _clearUndo(current.key);
-    _undos[current.key] = Timer(_undoDuration, () {
-      _clearUndo(current.key);
-      _publish();
-    });
-    _publish();
+    _undo.offer(current.key, 'Task completed');
     unawaited(_run());
   }
 
@@ -305,7 +296,7 @@ class TasksStore extends ChangeNotifier {
   }
 
   void _undoCompletion(_TaskAccount data, _TaskKey key) {
-    if (!_undos.containsKey(key)) return;
+    if (!_undoable(key)) return;
     final matching = data.changes.where((change) => change.key == key);
     final original = matching.lastOrNull;
     final cachedCompleted =
@@ -332,7 +323,11 @@ class TasksStore extends ChangeNotifier {
     ]);
   }
 
-  void _clearUndo(_TaskKey key) => _undos.remove(key)?.cancel();
+  bool _undoable(_TaskKey key) => _undo.pending?.value == key;
+
+  void _clearUndo(_TaskKey key) {
+    if (_undoable(key)) _undo.clear();
+  }
 
   _TaskAccount _editable() {
     final data = _data;
@@ -374,9 +369,7 @@ class TasksStore extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
-    for (final timer in _undos.values) {
-      timer.cancel();
-    }
+    _undo.dispose();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }

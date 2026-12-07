@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/data_freshness.dart';
 import '../popups/bar_card_surface.dart';
 
@@ -121,29 +122,31 @@ class _WeatherCardState extends State<WeatherCard> {
           ),
         if (snapshot == null)
           if (location == null)
-            _WeatherMessage(
+            BarSetupPrompt(
               icon: Icons.location_on_outlined,
               title: 'Choose a location',
               detail: 'Search by city or postal code.',
-              action: FilledButton.icon(
-                onPressed: () => _pick(true),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Add location'),
-              ),
+              action: 'Add location',
+              actionIcon: Icons.add_rounded,
+              onAction: () => _pick(true),
             )
           else if (unavailable)
-            _WeatherMessage(
-              glyph: 'not-available',
+            BarSetupPrompt(
+              leading: WeatherIcon(
+                null,
+                glyph: 'not-available',
+                size: 40,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               title: _weather.rateLimited
                   ? 'Updates paused'
                   : 'Weather unavailable',
               detail: _weather.rateLimited
                   ? 'Try again later.'
                   : 'Check your connection and try again.',
-              action: FilledButton.tonal(
-                onPressed: retry,
-                child: const Text('Retry'),
-              ),
+              action: 'Retry',
+              tonal: true,
+              onAction: retry,
             )
           else
             const _WeatherLoading()
@@ -245,7 +248,7 @@ class _WeatherHeader extends StatelessWidget {
   );
 }
 
-/// A weather glyph on an MD3E cookie, as in the hero and the empty states.
+/// A weather glyph on an MD3E cookie, as in the hero and the loading state.
 class _Cookie extends StatelessWidget {
   const _Cookie({required this.size, required this.color, required this.child});
   final double size;
@@ -263,58 +266,6 @@ class _Cookie extends StatelessWidget {
       child: Center(child: child),
     ),
   );
-}
-
-class _WeatherMessage extends StatelessWidget {
-  const _WeatherMessage({
-    this.icon,
-    this.glyph,
-    required this.title,
-    required this.detail,
-    required this.action,
-  });
-  final IconData? icon;
-  final String? glyph;
-  final String title;
-  final String detail;
-  final Widget action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const .symmetric(vertical: 24),
-      child: Column(
-        spacing: 12,
-        children: [
-          _Cookie(
-            size: 80,
-            color: colors.surfaceContainerHighest,
-            child: glyph == null
-                ? Icon(icon, size: 36, color: colors.onSurface)
-                : WeatherIcon(
-                    null,
-                    glyph: glyph,
-                    size: 40,
-                    color: colors.onSurface,
-                  ),
-          ),
-          const SizedBox(height: 4),
-          Text(title, style: theme.textTheme.titleLarge),
-          Text(
-            detail,
-            textAlign: .center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-          action,
-        ],
-      ),
-    );
-  }
 }
 
 class _WeatherLoading extends StatefulWidget {

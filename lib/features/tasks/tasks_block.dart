@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../clock/calendar_dates.dart';
+import '../../widgets/bar_setup_prompt.dart';
+import '../../widgets/bar_undo.dart';
 import '../../widgets/data_freshness.dart';
 import '../clock/clock_card_controls.dart';
 import '../google/google_links.dart';
@@ -119,6 +121,11 @@ class _TasksBlockState extends State<TasksBlock> {
 
   void _refresh() => unawaited(_act(_store.retry, 'Couldn’t sync your tasks.'));
 
+  void _undoCompletion() {
+    if (_store.undoTask == null) return;
+    unawaited(_act(_store.undoCompletion, 'Couldn’t undo.'));
+  }
+
   void _connect() =>
       unawaited(_act(_store.connect, 'Couldn’t open Google sign-in.'));
 
@@ -177,14 +184,27 @@ class _TasksBlockState extends State<TasksBlock> {
       return [const _TaskSkeleton()];
     }
     if (store.state == .disconnected) {
+      final pending = store.account?.pending == true;
+      final configured = store.account?.configured == true;
       return [
-        const Text('Connect Google Tasks to see your tasks.'),
-        Align(
-          alignment: .centerLeft,
-          child: FilledButton.tonal(
-            onPressed: store.account?.configured == true ? _connect : null,
-            child: const Text('Connect Google Tasks'),
-          ),
+        BarSetupPrompt(
+          inline: true,
+          icon: Icons.task_alt_rounded,
+          title: 'Connect Google Tasks',
+          detail: pending
+              ? 'Finish signing in in your browser.'
+              : configured
+              ? 'See your tasks under the clock.'
+              : 'Google sign-in is unavailable on this installation.',
+          action: pending ? 'Cancel sign-in' : 'Connect',
+          tonal: pending,
+          onAction: pending
+              ? () => unawaited(
+                  _act(_store.cancelAuthorization, 'Couldn’t cancel sign-in.'),
+                )
+              : configured
+              ? _connect
+              : null,
         ),
       ];
     }
@@ -208,7 +228,7 @@ class _TasksBlockState extends State<TasksBlock> {
       final days = date == null
           ? null
           : calendarDay(date).difference(today).inDays;
-      if (preferences.workingOnEnabled && workingOn.contains(task.id)) {
+      if (workingOn.contains(task.id)) {
         groups[_TaskGroup.workingOn]!.add(task);
       } else if (days == 0) {
         groups[_TaskGroup.today]!.add(task);
@@ -265,8 +285,7 @@ class _TasksBlockState extends State<TasksBlock> {
             first: index == 0,
             last: index == rows.length - 1,
             workingOn: group == _TaskGroup.workingOn,
-            showBookmark: preferences.workingOnEnabled,
-            onBookmark: preferences.workingOnEnabled && !task.completed
+            onBookmark: !task.completed
                 ? () => unawaited(
                     _act(
                       () => store.toggleWorkingOn(task),
@@ -383,43 +402,13 @@ class _TasksBlockState extends State<TasksBlock> {
               child: Text(notice, style: TextStyle(color: colors.error)),
             ),
           if (widget.scrollable) Expanded(child: items) else items,
-          if (_store.undoTask != null)
-            Semantics(
-              liveRegion: true,
-              child: Material(
-                color: colors.inverseSurface,
-                borderRadius: .circular(16),
-                child: Padding(
-                  padding: const .symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Task completed',
-                          style: TextStyle(color: colors.onInverseSurface),
-                        ),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.inversePrimary,
-                        ),
-                        onPressed: () => unawaited(
-                          _act(
-                            _store.undoCompletion,
-                            'Couldn’t undo completion.',
-                          ),
-                        ),
-                        child: const Text('Undo'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          if (_store.undoMessage case final message?)
+            BarUndoBar(message: message, onUndo: _undoCompletion),
         ],
       );
       return CallbackShortcuts(
         bindings: {
+          barUndoKey: _undoCompletion,
           const SingleActivator(LogicalKeyboardKey.keyN): _home,
           const SingleActivator(LogicalKeyboardKey.keyG): _home,
           const SingleActivator(LogicalKeyboardKey.keyR): _refresh,

@@ -9,7 +9,6 @@ class _TaskRow extends StatefulWidget {
     required this.first,
     required this.last,
     required this.workingOn,
-    required this.showBookmark,
     required this.onBookmark,
     required this.onComplete,
     required this.onOpen,
@@ -22,7 +21,6 @@ class _TaskRow extends StatefulWidget {
   final bool first;
   final bool last;
   final bool workingOn;
-  final bool showBookmark;
   final VoidCallback? onBookmark;
   final VoidCallback? onComplete;
   final VoidCallback? onOpen;
@@ -184,32 +182,31 @@ class _TaskRowState extends State<_TaskRow> {
                                       : colors.onSurfaceVariant,
                                 ),
                               ),
-                            if (widget.showBookmark)
-                              ExcludeFocus(
-                                child: IconButton(
-                                  tooltip: bookmark,
+                            ExcludeFocus(
+                              child: IconButton(
+                                tooltip: bookmark,
+                                padding: .zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 28,
+                                  height: 44,
+                                ),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(28, 44),
                                   padding: .zero,
-                                  constraints: const BoxConstraints.tightFor(
-                                    width: 28,
-                                    height: 44,
-                                  ),
-                                  style: IconButton.styleFrom(
-                                    minimumSize: const Size(28, 44),
-                                    padding: .zero,
-                                    tapTargetSize: .shrinkWrap,
-                                  ),
-                                  iconSize: 20,
-                                  color: widget.workingOn
-                                      ? colors.onPrimaryContainer
-                                      : colors.onSurfaceVariant,
-                                  onPressed: widget.onBookmark,
-                                  icon: Icon(
-                                    widget.workingOn
-                                        ? Icons.bookmark_rounded
-                                        : Icons.bookmark_border_rounded,
-                                  ),
+                                  tapTargetSize: .shrinkWrap,
+                                ),
+                                iconSize: 20,
+                                color: widget.workingOn
+                                    ? colors.onPrimaryContainer
+                                    : colors.onSurfaceVariant,
+                                onPressed: widget.onBookmark,
+                                icon: Icon(
+                                  widget.workingOn
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_border_rounded,
                                 ),
                               ),
+                            ),
                           ],
                         ),
                       ),

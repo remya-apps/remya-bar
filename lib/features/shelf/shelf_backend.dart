@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../widgets/bar_undo.dart';
 import '../settings/bar_preferences.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 
@@ -152,7 +153,22 @@ class ShelfBackend extends ChangeNotifier {
   Future<void> paste() => api.shelfPaste();
   Future<void> copy(List<int> ids) => api.shelfCopy(ids: ids);
   Future<void> open(int id) => api.shelfOpen(id: id);
-  Future<void> remove(List<int> ids) => api.shelfRemove(ids: ids);
+
+  /// The last removal, offered for undo; see docs/ui/undo.md.
+  final removal = BarUndoWindow<int>();
+
+  Future<void> remove(List<int> ids) async {
+    await removeItems(ids);
+    removal.offer(
+      ids.length,
+      ids.length == 1 ? 'Item removed' : '${ids.length} items removed',
+    );
+  }
+
+  @protected
+  Future<void> removeItems(List<int> ids) => api.shelfRemove(ids: ids);
+
+  /// Restores the last removal; call after claiming it from [removal].
   Future<void> undo() => api.shelfUndo();
   Future<void> keep(int id, bool keep) => api.shelfKeep(id: id, keep: keep);
   Future<void> markUsed(List<int> ids) => api.shelfUsed(ids: ids);
@@ -173,6 +189,7 @@ class ShelfBackend extends ChangeNotifier {
     unawaited(_subscription?.cancel());
     showRequests.dispose();
     arrival.dispose();
+    removal.dispose();
     super.dispose();
   }
 }

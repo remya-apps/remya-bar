@@ -322,19 +322,14 @@ void main() {
   });
 
   test(
-    'stores Working on per account, enforces the cap, and prunes hidden lists',
+    'stores Working on per account without a cap and prunes hidden lists',
     () async {
       google.data['alice']!['one']!.remove('due');
       final store = open();
       await store.refresh();
       expect(row(store).scheduled, isNull);
-      store.setPreferences(const TasksPreferences(workingOnLimit: 1));
       await store.toggleWorkingOn(row(store));
       expect(store.workingOnIds, {'one'});
-      await expectLater(
-        store.toggleWorkingOn(row(store, 'three')),
-        throwsA(isA<TasksEditException>()),
-      );
       close(store);
 
       final reopened = open();
@@ -345,10 +340,9 @@ void main() {
       google.subject = 'bob';
       await reopened.refresh();
       expect(reopened.workingOnIds, isEmpty);
-      reopened.setPreferences(const TasksPreferences(workingOnLimit: 1));
       google.subject = 'alice';
       await reopened.refresh();
-      expect(reopened.workingOnIds, {'one'});
+      expect(reopened.workingOnIds, {'one', 'three'});
 
       reopened.setPreferences(
         const TasksPreferences(
@@ -356,7 +350,7 @@ void main() {
           visibleListsAccount: 'bob',
         ),
       );
-      expect(reopened.workingOnIds, {'one'});
+      expect(reopened.workingOnIds, {'one', 'three'});
       reopened.setPreferences(
         const TasksPreferences(
           visibleLists: ['other'],

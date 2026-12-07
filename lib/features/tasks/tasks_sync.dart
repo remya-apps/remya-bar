@@ -93,9 +93,7 @@ extension _TasksSync on TasksStore {
     final reconnect = _problem == .authRequired || _account?.pending == true;
     _account = status;
     if (!same) {
-      for (final key in _undos.keys.toList()) {
-        _clearUndo(key);
-      }
+      _undo.clear();
       _data = null;
       _nextPull = null;
       _workingOnError = null;
@@ -399,7 +397,6 @@ extension _TasksSync on TasksStore {
     if (data.workingOn.isEmpty) return;
     final keep = <String>{};
     for (final id in data.workingOn) {
-      if (keep.length >= _preferences.workingOnLimit) break;
       final matches = data.cache.tasks.entries.where(
         (entry) => entry.key.$2 == id,
       );
@@ -411,7 +408,7 @@ extension _TasksSync on TasksStore {
                 data.cache.lists.containsKey(key.$1) &&
                 _listVisible(data, key.$1) &&
                 (_completed(task['status']) != true ||
-                    _undos.containsKey(key) ||
+                    _undoable(key) ||
                     data.changes.any(
                       (change) =>
                           change.key == key &&
@@ -461,7 +458,7 @@ extension _TasksSync on TasksStore {
                 : null,
             pending: changes[entry.key]?.failed == false,
             syncError: changes[entry.key]?.failed == true,
-            completionUndoable: _undos.containsKey(entry.key),
+            completionUndoable: _undoable(entry.key),
           ),
     };
     _rows = List.unmodifiable(_tasks.values);

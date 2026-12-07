@@ -207,36 +207,6 @@ class TasksSettings extends StatelessWidget {
                 ],
               ),
               SettingsGroup(
-                title: 'Working on',
-                children: [
-                  toggle(
-                    'Working on',
-                    'working-on-enabled',
-                    preferences.workingOnEnabled,
-                    detail: 'On this device only',
-                  ),
-                  if (preferences.workingOnEnabled)
-                    choose(
-                      'Task limit',
-                      preferences.workingOnLimit,
-                      const {1: '1', 2: '2', 3: '3'},
-                      (value) {
-                        if (value < store.workingOnIds.length) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Remove tasks from Working on first.',
-                              ),
-                            ),
-                          );
-                        } else {
-                          update('working-on-limit', value);
-                        }
-                      },
-                    ),
-                ],
-              ),
-              SettingsGroup(
                 title: 'Updates',
                 children: [
                   settingTile(

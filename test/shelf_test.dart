@@ -29,7 +29,7 @@ class _Backend extends ShelfBackend {
   @override
   Future<void> open(int id) async => calls.add('open $id');
   @override
-  Future<void> remove(List<int> ids) async => calls.add('remove $ids');
+  Future<void> removeItems(List<int> ids) async => calls.add('remove $ids');
   @override
   Future<void> undo() async => calls.add('undo');
   @override
@@ -127,6 +127,11 @@ void main() {
     await key(LogicalKeyboardKey.keyC);
     await key(LogicalKeyboardKey.keyX);
     await tester.pump();
+    expect(find.text('2 items removed'), findsOneWidget);
+    await key(LogicalKeyboardKey.keyU);
+    await tester.pump();
+    expect(find.text('2 items removed'), findsNothing);
+    // The offer is claimed once; a second U does nothing.
     await key(LogicalKeyboardKey.keyU);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await key(LogicalKeyboardKey.keyV);

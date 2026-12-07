@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/data_freshness.dart';
 import '../google/google_links.dart';
 import '../tasks/tasks_block.dart';
@@ -215,7 +216,15 @@ class _DatetimeCardState extends State<DatetimeCard> {
         ? snapshot.loading
               ? const CalendarAgendaLoading()
               : snapshot.error != null && snapshot.syncedAt == null
-              ? const Text('Calendar events unavailable', textAlign: .center)
+              ? BarSetupPrompt(
+                  inline: true,
+                  icon: Icons.event_busy_rounded,
+                  title: 'Calendar unavailable',
+                  detail: 'Check your connection and try again.',
+                  action: 'Retry',
+                  tonal: true,
+                  onAction: _refresh,
+                )
               : null
         : _integration.hideConnectPrompt
         ? const SizedBox.shrink()
@@ -448,59 +457,23 @@ class _ConnectCalendar extends StatelessWidget {
   final VoidCallback onDismiss;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const .all(20),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: .circular(24),
-      ),
-      child: Column(
-        crossAxisAlignment: .start,
-        spacing: 12,
-        children: [
-          Container(
-            padding: const .all(12),
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: .circular(16),
-            ),
-            child: Icon(
-              Icons.event_available,
-              color: colors.onPrimaryContainer,
-            ),
-          ),
-          Text(
-            'Connect Google Calendar',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(
-            pending
-                ? 'Finish signing in in your browser.'
-                : configured
-                ? 'See your events under the clock. New events and edits open in Google Calendar.'
-                : 'Google sign-in is unavailable on this installation.',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (pending)
-                OutlinedButton(
-                  onPressed: onCancel,
-                  child: const Text('Cancel sign-in'),
-                )
-              else
-                FilledButton(
-                  onPressed: configured ? onConnect : null,
-                  child: const Text('Connect'),
-                ),
-              TextButton(onPressed: onDismiss, child: const Text('Not now')),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BarSetupPrompt(
+    inline: true,
+    icon: Icons.event_available,
+    title: 'Connect Google Calendar',
+    detail: pending
+        ? 'Finish signing in in your browser.'
+        : configured
+        ? 'See your events under the clock.'
+        : 'Google sign-in is unavailable on this installation.',
+    action: pending ? 'Cancel sign-in' : 'Connect',
+    tonal: pending,
+    onAction: pending
+        ? onCancel
+        : configured
+        ? onConnect
+        : null,
+    secondary: 'Not now',
+    onSecondary: onDismiss,
+  );
 }

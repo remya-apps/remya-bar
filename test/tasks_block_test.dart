@@ -74,6 +74,9 @@ class _Tasks extends TasksStore {
       undid ? null : tasks.where((task) => task.completionUndoable).firstOrNull;
 
   @override
+  String? get undoMessage => undoTask == null ? null : 'Task completed';
+
+  @override
   void setCardOpen(Object owner, bool open) {
     if (open) {
       openCards.add(owner);

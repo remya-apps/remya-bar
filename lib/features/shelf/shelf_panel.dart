@@ -6,7 +6,7 @@ import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../src/rust/system_bridge/api.dart' as api;
-import '../../widgets/data_freshness.dart';
+import '../../widgets/bar_undo.dart';
 import '../popups/bar_popup_button.dart';
 import 'shelf_backend.dart';
 
@@ -43,8 +43,6 @@ class _ShelfPanelState extends State<ShelfPanel> {
   int? _anchor;
   int? _preview;
   String? _error;
-  Timer? _undoTimer;
-  bool _undo = false;
 
   ShelfBackend get _backend => widget.backend;
 
@@ -67,6 +65,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
         if (item.isNew) item.id,
     };
     _backend.addListener(_changed);
+    _backend.removal.addListener(_changed);
     unawaited(_run(_backend.seen));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
@@ -76,8 +75,8 @@ class _ShelfPanelState extends State<ShelfPanel> {
   @override
   void dispose() {
     _backend.removeListener(_changed);
+    _backend.removal.removeListener(_changed);
     unawaited(_run(_backend.closed));
-    _undoTimer?.cancel();
     _focus.dispose();
     super.dispose();
   }
@@ -150,17 +149,10 @@ class _ShelfPanelState extends State<ShelfPanel> {
   void _remove(List<int> ids) {
     if (ids.isEmpty) return;
     unawaited(_run(() => _backend.remove(ids)));
-    _undoTimer?.cancel();
-    setState(() => _undo = true);
-    _undoTimer = Timer(const Duration(seconds: 5), () {
-      if (mounted) setState(() => _undo = false);
-    });
   }
 
   void _undoRemove() {
-    _undoTimer?.cancel();
-    setState(() => _undo = false);
-    unawaited(_run(_backend.undo));
+    if (_backend.removal.take() != null) unawaited(_run(_backend.undo));
   }
 
   void _close() => unawaited(widget.onAction(const {'action': 'close'}));
@@ -253,7 +245,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
         }
       case .keyX || .delete:
         _remove(_targets);
-      case .keyU when _undo:
+      case .keyU when _backend.removal.pending != null:
         _undoRemove();
       default:
         return .ignored;
@@ -372,14 +364,12 @@ class _ShelfPanelState extends State<ShelfPanel> {
                   ),
                 ),
               ),
-              if (_undo)
+              if (_backend.removal.pending case final pending?)
                 Padding(
                   padding: const .symmetric(horizontal: 24),
-                  child: BarStatusBanner(
-                    message: 'Removed from the shelf',
-                    icon: Icons.undo_rounded,
-                    action: 'Undo',
-                    onAction: _undoRemove,
+                  child: BarUndoBar(
+                    message: pending.message,
+                    onUndo: _undoRemove,
                   ),
                 ),
               Padding(
@@ -395,6 +385,8 @@ class _ShelfPanelState extends State<ShelfPanel> {
                       RemyaKeyHint(['B'], label: 'Keep'),
                       RemyaKeyHint(['X'], label: 'Remove'),
                     ],
+                    if (_backend.removal.pending != null)
+                      const RemyaKeyHint(['U'], label: 'Undo'),
                     const RemyaKeyHint(['Ctrl', 'V'], label: 'Paste'),
                   ],
                 ),

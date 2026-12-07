@@ -29,60 +29,42 @@ class BarResources extends StatelessWidget {
   static bool hasData(SystemSnapshot? snapshot, {List<String>? metrics}) =>
       _segments(snapshot, metrics).isNotEmpty;
 
-  static double widthFor(
-    BuildContext context, {
-    bool compact = false,
-    SystemSnapshot? snapshot,
-    List<String>? metrics,
-  }) {
-    final segments = _segments(snapshot, metrics);
-    if (segments.isEmpty) return 0;
-    final gap = compact ? 6 : 10;
-    return (compact ? 14 : 28) +
-        gap * (segments.length - 1) +
-        segments.fold(0.0, (width, segment) => width + segment.width(context));
-  }
-
   @override
   Widget build(BuildContext context) {
     final segments = _segments(snapshot, metrics);
     if (segments.isEmpty) return const SizedBox.shrink();
-    return Align(
-      alignment: .centerRight,
-      widthFactor: 1,
-      child: BarPill(
-        semanticsLabel: 'System resources',
-        padding: compact
-            ? const .fromLTRB(6, 0, 8, 0)
-            : const .fromLTRB(6, 0, 12, 0),
-        expandedPadding: compact
-            ? const .fromLTRB(6, 0, 8, 0)
-            : const .fromLTRB(12, 0, 16, 0),
-        card: BarPillCard(
-          kind: 'resources',
-          size: Size(420, resourceCardHeight(snapshot?.disks.length ?? 0)),
-          loadData: () => resourcePopupData(cardSnapshot?.value ?? snapshot),
-          dataChanges: cardSnapshot,
-          openOnTap: true,
-        ),
-        builder: (context, state) => Row(
-          mainAxisSize: .min,
-          spacing: compact
-              ? 6
-              : state.expanded
-              ? 10
-              : 8,
-          children: [
-            for (final segment in segments)
-              _PillSegment(
-                segment: segment,
-                captions:
-                    state.expanded &&
-                    MediaQuery.textScalerOf(context).scale(1) <= 1.25,
-                foreground: state.foreground,
-              ),
-          ],
-        ),
+    return BarPill(
+      semanticsLabel: 'System resources',
+      padding: compact
+          ? const .fromLTRB(6, 0, 8, 0)
+          : const .fromLTRB(6, 0, 12, 0),
+      expandedPadding: compact
+          ? const .fromLTRB(6, 0, 8, 0)
+          : const .fromLTRB(12, 0, 16, 0),
+      card: BarPillCard(
+        kind: 'resources',
+        size: Size(420, resourceCardHeight(snapshot?.disks.length ?? 0)),
+        loadData: () => resourcePopupData(cardSnapshot?.value ?? snapshot),
+        dataChanges: cardSnapshot,
+        openOnTap: true,
+      ),
+      builder: (context, state) => Row(
+        mainAxisSize: .min,
+        spacing: compact
+            ? 6
+            : state.expanded
+            ? 10
+            : 8,
+        children: [
+          for (final segment in segments)
+            _PillSegment(
+              segment: segment,
+              captions:
+                  state.expanded &&
+                  MediaQuery.textScalerOf(context).scale(1) <= 1.25,
+              foreground: state.foreground,
+            ),
+        ],
       ),
     );
   }
@@ -113,23 +95,6 @@ class _Segment {
 
   double valueWidth(BuildContext context) =>
       _measure(context, network: network);
-
-  double width(BuildContext context) =>
-      26 +
-      (network
-          ? 32 + 2 * valueWidth(context)
-          : volumes.isEmpty
-          ? valueWidth(context)
-          : _volumeGap * (volumes.length - 1) +
-                volumes.fold(
-                  0.0,
-                  (sum, volume) =>
-                      sum +
-                      math.max(
-                        valueWidth(context),
-                        _captionWidth(context, resourceDiskLabel(volume.path)),
-                      ),
-                ));
 }
 
 List<_Segment> _segments(SystemSnapshot? snapshot, [List<String>? metrics]) => [
@@ -187,18 +152,6 @@ TextStyle _captionStyle(BuildContext context) => Theme.of(context)
     .textTheme
     .labelSmall!
     .copyWith(fontSize: 10, height: 1.2, letterSpacing: .4, fontWeight: .w600);
-
-double _captionWidth(BuildContext context, String text) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: _captionStyle(context)),
-    textDirection: Directionality.of(context),
-    textScaler: MediaQuery.textScalerOf(context),
-    maxLines: 1,
-  )..layout();
-  final width = painter.width.ceilToDouble();
-  painter.dispose();
-  return width;
-}
 
 const _volumeGap = 8.0;
 

@@ -247,34 +247,18 @@ class BarPills {
             metrics: metrics,
           ) =>
         system == null
-            ? SizedBox(
-                width: BarResources.widthFor(
-                  context,
-                  compact: compact,
-                  snapshot: pillSnapshot,
-                  metrics: metrics,
-                ),
-                child: BarResources(
-                  snapshot: pillSnapshot,
-                  compact: compact,
-                  metrics: metrics,
-                ),
+            ? BarResources(
+                snapshot: pillSnapshot,
+                compact: compact,
+                metrics: metrics,
               )
             : ValueListenableBuilder<SystemSnapshot?>(
                 valueListenable: system!.resourcePill,
-                builder: (context, sample, _) => SizedBox(
-                  width: BarResources.widthFor(
-                    context,
-                    compact: compact,
-                    snapshot: sample,
-                    metrics: metrics,
-                  ),
-                  child: BarResources(
-                    snapshot: sample,
-                    cardSnapshot: system!.hardware,
-                    compact: compact,
-                    metrics: metrics,
-                  ),
+                builder: (context, sample, _) => BarResources(
+                  snapshot: sample,
+                  cardSnapshot: system!.hardware,
+                  compact: compact,
+                  metrics: metrics,
                 ),
               ),
       'media' when system?.players.isNotEmpty == true => ConstrainedBox(

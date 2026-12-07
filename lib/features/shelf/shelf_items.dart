@@ -217,43 +217,44 @@ class _ShelfPreview extends StatelessWidget {
       crossAxisAlignment: .stretch,
       spacing: 6,
       children: [
-        RemyaPreviewFrame(
-          compact: true,
-          child: thumbnail != null
-              ? FutureBuilder(
-                  future: thumbnail,
-                  builder: (context, snapshot) => snapshot.hasData
-                      ? ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 220),
-                          child: ClipRRect(
-                            borderRadius: .circular(12),
-                            child: Image.memory(
-                              snapshot.data!.png,
-                              fit: .contain,
-                            ),
-                          ),
-                        )
-                      : SizedBox(
-                          height: 120,
-                          child: snapshot.hasError
-                              ? unavailable('No preview')
-                              : null,
-                        ),
-                )
-              : FutureBuilder(
-                  future: text,
-                  builder: (context, snapshot) => snapshot.hasData
-                      ? RemyaPreviewCode(
-                          snapshot.data!,
-                          showRemainder: false,
-                          syntaxHighlight: item.kind == 'file',
-                          path: item.title,
-                        )
-                      : snapshot.hasError
-                      ? unavailable('No preview')
-                      : const SizedBox(height: 80),
-                ),
-        ),
+        if (thumbnail != null)
+          RemyaPreviewFrame(
+            compact: true,
+            child: FutureBuilder(
+              future: thumbnail,
+              builder: (context, snapshot) => snapshot.hasData
+                  ? ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: ClipRRect(
+                        borderRadius: .circular(12),
+                        child: Image.memory(snapshot.data!.png, fit: .contain),
+                      ),
+                    )
+                  : SizedBox(
+                      height: 120,
+                      child: snapshot.hasError
+                          ? unavailable('No preview')
+                          : null,
+                    ),
+            ),
+          )
+        else
+          // Text draws its own code card; a frame around it would nest boxes.
+          FutureBuilder(
+            future: text,
+            builder: (context, snapshot) => snapshot.hasData
+                ? RemyaPreviewCode(
+                    snapshot.data!,
+                    showRemainder: false,
+                    syntaxHighlight: item.kind == 'file',
+                    path: item.title,
+                  )
+                : RemyaPreviewContent(
+                    child: snapshot.hasError
+                        ? unavailable('No preview')
+                        : const SizedBox(height: 80),
+                  ),
+          ),
         Text(
           [
             item.title,

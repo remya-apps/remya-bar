@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/battery/bar_battery.dart';
 import 'package:remya_bar/features/battery/battery_card.dart';
@@ -19,8 +22,25 @@ Widget _host(Widget child, {double scale = 1}) => BarPopupScope(
 
 Finder _batteryFill() => find.descendant(
   of: find.byType(ClipRRect),
-  matching: find.byType(ClipPath),
+  matching: find.byType(SizedBox),
 );
+
+Color _batteryFillColor(WidgetTester tester) =>
+    (tester
+                .widget<DecoratedBox>(
+                  find.descendant(
+                    of: _batteryFill(),
+                    matching: find.byType(DecoratedBox),
+                  ),
+                )
+                .decoration
+            as BoxDecoration)
+        .color!;
+
+double _contrast(Color a, Color b) {
+  final (la, lb) = (a.computeLuminance(), b.computeLuminance());
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+}
 
 void main() {
   testWidgets('power modes share one row in a standard card body', (
@@ -90,6 +110,66 @@ void main() {
     );
   }
 
+  test('battery label reads on both the fill and the track', () {
+    for (final seed in const [
+      Color(0xFF6750A4),
+      Color(0xFF00897B),
+      Color(0xFFE65100),
+      Color(0xFF1565C0),
+    ]) {
+      for (final brightness in Brightness.values) {
+        final scheme = ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: brightness,
+        );
+        for (final (low, saver) in const [
+          (false, false),
+          (false, true),
+          (true, false),
+        ]) {
+          final colors = batteryColors(scheme, isLow: low, isPowerSaver: saver);
+          final reason = '$seed $brightness low=$low saver=$saver';
+          expect(
+            _contrast(colors.label, colors.fill),
+            greaterThanOrEqualTo(4.5),
+            reason: reason,
+          );
+          expect(
+            _contrast(colors.label, scheme.surfaceContainerHighest),
+            greaterThanOrEqualTo(4.5),
+            reason: reason,
+          );
+          expect(
+            _contrast(colors.fill, scheme.surfaceContainerHighest),
+            greaterThanOrEqualTo(1.6),
+            reason: reason,
+          );
+        }
+        // Normal, saver and low must stay apart by hue, not tone alone.
+        final hues = [
+          for (final (low, saver) in const [
+            (false, false),
+            (false, true),
+            (true, false),
+          ])
+            Hct.fromInt(
+              batteryColors(
+                scheme,
+                isLow: low,
+                isPowerSaver: saver,
+              ).fill.toARGB32(),
+            ).hue,
+        ];
+        for (var i = 0; i < hues.length; i++) {
+          for (var j = i + 1; j < hues.length; j++) {
+            final gap = (hues[i] - hues[j]).abs() % 360;
+            expect(math.min(gap, 360 - gap), greaterThanOrEqualTo(45));
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('battery distinguishes charging, low power, unknown and absent', (
     tester,
   ) async {
@@ -105,32 +185,32 @@ void main() {
         scale: 2,
       ),
     );
+    final scheme = Theme.of(tester.element(find.byType(BarBattery)))
+        .colorScheme;
+    Color fillFor({bool low = false, bool saver = false}) =>
+        batteryColors(scheme, isLow: low, isPowerSaver: saver).fill;
+
     expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
     expect(find.text('100'), findsOneWidget);
-    final fullFillBox = tester.widget<ColoredBox>(
-      find.descendant(of: _batteryFill(), matching: find.byType(ColoredBox)),
+    expect(_batteryFillColor(tester), fillFor());
+    final track = tester.getRect(find.byType(Stack).last);
+    expect(track.size, const Size(50, 24));
+    expect(
+      tester.getRect(_batteryFill()),
+      const Rect.fromLTWH(0, 0, 50, 24).shift(track.topLeft),
     );
-    expect(fullFillBox.color, const Color(0xFF0AC20A));
-    final track = tester.getRect(find.byType(ClipRRect));
-    expect(track.width, 48);
-    expect(track.height, 24);
     expect(track.contains(tester.getCenter(find.text('100'))), isTrue);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(
       _host(const BarBattery(level: 80, isPowerSaver: true, isCharging: false)),
     );
-    final saverFillBox = tester.widget<ColoredBox>(
-      find.descendant(of: _batteryFill(), matching: find.byType(ColoredBox)),
-    );
-    expect(saverFillBox.color, const Color(0xFFF2E70D));
-    final clipper = tester.widget<ClipPath>(_batteryFill()).clipper!;
-    final fill = clipper.getClip(const Size(48, 24));
-    expect(fill.contains(const Offset(1, 12)), isTrue);
-    expect(fill.contains(const Offset(38, 12)), isTrue);
-    expect(fill.contains(const Offset(39, 12)), isFalse);
-    expect(fill.contains(const Offset(36, 1)), isFalse);
-    expect(fill.contains(const Offset(34, 1)), isTrue);
+    expect(_batteryFillColor(tester), fillFor(saver: true));
+    expect(tester.getSize(_batteryFill()).width, closeTo(50 * 0.8, 0.01));
+
+    await tester.pumpWidget(_host(const BarBattery(level: 3)));
+    // Low charge keeps a visible cap instead of a hairline.
+    expect(tester.getSize(_batteryFill()).width, 6);
 
     await tester.pumpWidget(
       _host(
@@ -144,12 +224,10 @@ void main() {
         ),
       ),
     );
-    expect(find.byIcon(Icons.bolt_rounded), findsNWidgets(2));
-    expect(find.text('20'), findsNWidgets(2));
-    final fillBox = tester.widget<ColoredBox>(
-      find.descendant(of: _batteryFill(), matching: find.byType(ColoredBox)),
-    );
-    expect(fillBox.color, const Color(0xFFC2230A));
+    // One label in a single color, whatever the fill level.
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+    expect(find.text('20'), findsOneWidget);
+    expect(_batteryFillColor(tester), fillFor(low: true));
 
     await tester.pumpWidget(
       _host(

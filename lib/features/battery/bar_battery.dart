@@ -1,33 +1,40 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/bar_pill.dart';
 import '../system/system_backend.dart';
 
-const _batteryGreen = Color(0xFF0AC20A);
-const _batteryYellow = Color(0xFFF2E70D);
-const _batteryRed = Color(0xFFC2230A);
-final _onPrimaryCache = <int, Color>{};
+const _width = 50.0;
+const _height = 24.0;
+// Fixed hues, never harmonized: the three states must stay apart under any
+// primary color.
+const _chargeSeed = 0xFF3FA34D;
+const _saverSeed = 0xFFF2C200;
+const _lowSeed = 0xFFD32F2F;
 
-Color _batteryFillColor({required bool isLow, required bool isPowerSaver}) {
-  if (isLow) return _batteryRed;
-  if (isPowerSaver) return _batteryYellow;
-  return _batteryGreen;
+/// Gauge colors from one tonal palette. One label tone reads on both the
+/// fill and the track, so the number never changes color at the fill edge.
+@visibleForTesting
+({Color fill, Color label}) batteryColors(
+  ColorScheme scheme, {
+  required bool isLow,
+  required bool isPowerSaver,
+}) {
+  final seed = isLow
+      ? _lowSeed
+      : isPowerSaver
+      ? _saverSeed
+      : _chargeSeed;
+  final palette = TonalPalette.fromHct(Hct.fromInt(seed));
+  final dark = scheme.brightness == .dark;
+  return (
+    fill: Color(palette.get(dark ? 40 : 70)),
+    label: Color(palette.get(dark ? 90 : 10)),
+  );
 }
-
-Color _batteryOnPrimary(Color seed) =>
-    _onPrimaryCache.putIfAbsent(seed.toARGB32(), () {
-      final brightness =
-          ThemeData.estimateBrightnessForColor(seed) == Brightness.dark
-          ? Brightness.light
-          : Brightness.dark;
-      return ColorScheme.fromSeed(
-        seedColor: seed,
-        brightness: brightness,
-      ).onPrimary;
-    });
 
 Map<String, Object?> _batteryCardData(
   BatterySnapshot? battery,
@@ -73,43 +80,17 @@ class BarBattery extends StatelessWidget {
     final low = isLow ?? (percent <= 20);
     final powerSaver = isPowerSaver ?? false;
 
-    final colors = Theme.of(context).colorScheme;
-    final trackColor = colors.surfaceContainerHighest;
-    final onTrackColor = colors.onSurfaceVariant;
-    final fillColor = _batteryFillColor(isLow: low, isPowerSaver: powerSaver);
-    final onFillColor = _batteryOnPrimary(fillColor);
-    final fraction = percent / 100.0;
+    final scheme = Theme.of(context).colorScheme;
+    final colors = batteryColors(scheme, isLow: low, isPowerSaver: powerSaver);
     final baseStyle =
         Theme.of(context).textTheme.labelLarge ?? const TextStyle();
-
-    Widget buildLabel(Color color) => Center(
-      child: FittedBox(
-        fit: .scaleDown,
-        child: Row(
-          mainAxisSize: .min,
-          mainAxisAlignment: .center,
-          crossAxisAlignment: .center,
-          children: [
-            if (charging) Icon(Icons.bolt_rounded, size: 14, color: color),
-            Text(
-              '$percent',
-              style: baseStyle.copyWith(
-                fontSize: 15,
-                height: 1,
-                fontFeatures: const [],
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
 
     return Align(
       alignment: .center,
       widthFactor: 1,
       child: BarPill(
-        padding: const .symmetric(horizontal: 8),
+        // The same 4 px gap as above and below the capsule in the 32 px pill.
+        padding: const .symmetric(horizontal: 4),
         card: BarPillCard(
           kind: 'battery',
           size: const Size(420, 560),
@@ -125,29 +106,70 @@ class BarBattery extends StatelessWidget {
         builder: (context, state) => Center(
           widthFactor: 1,
           child: SizedBox(
-            width: 48,
-            height: 24,
+            width: _width,
+            height: _height,
             child: Semantics(
               label: 'Battery $percent%${charging ? ', charging' : ''}',
               excludeSemantics: true,
-              child: ClipRRect(
-                borderRadius: .circular(12),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  shape: const StadiumBorder(),
+                ),
                 child: Stack(
                   fit: .expand,
                   children: [
-                    if (percent < 100)
-                      ColoredBox(
-                        color: trackColor,
-                        child: buildLabel(onTrackColor),
-                      ),
                     if (percent > 0)
-                      ClipPath(
-                        clipper: _BatteryFillClipper(fraction),
-                        child: ColoredBox(
-                          color: fillColor,
-                          child: buildLabel(onFillColor),
+                      // The fill follows the track's ends and keeps the level
+                      // tracks' 4 px inner corner at its edge. A 6 px floor
+                      // keeps low charge a visible cap, not a line.
+                      ClipRRect(
+                        borderRadius: .circular(_height / 2),
+                        child: Align(
+                          alignment: .centerLeft,
+                          child: SizedBox(
+                            width: math.max(_width * percent / 100, 6),
+                            height: .infinity,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.fill,
+                                borderRadius: const BorderRadius.horizontal(
+                                  right: Radius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
+                    Center(
+                      child: FittedBox(
+                        fit: .scaleDown,
+                        child: Row(
+                          mainAxisSize: .min,
+                          children: [
+                            if (charging)
+                              // The glyph's side bearings would crowd "100".
+                              Align(
+                                widthFactor: 0.7,
+                                child: Icon(
+                                  Icons.bolt_rounded,
+                                  size: 14,
+                                  color: colors.label,
+                                ),
+                              ),
+                            Text(
+                              '$percent',
+                              style: baseStyle.copyWith(
+                                fontSize: 15,
+                                height: 1,
+                                fontFeatures: const [],
+                                color: colors.label,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -157,36 +179,4 @@ class BarBattery extends StatelessWidget {
       ),
     );
   }
-}
-
-class _BatteryFillClipper extends CustomClipper<Path> {
-  const _BatteryFillClipper(this.fraction);
-
-  final double fraction;
-
-  @override
-  Path getClip(Size size) {
-    if (fraction >= 1) return Path()..addRect(Offset.zero & size);
-
-    final radius = 4 + 20 * fraction;
-    // Extend vertically so RRect keeps the requested radius above 12 px.
-    final height = math.max(size.height, 2 * radius);
-    final right = size.width * fraction;
-    return Path()..addRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(
-          right - size.width,
-          (size.height - height) / 2,
-          size.width,
-          height,
-        ),
-        topRight: Radius.circular(radius),
-        bottomRight: Radius.circular(radius),
-      ),
-    );
-  }
-
-  @override
-  bool shouldReclip(covariant _BatteryFillClipper oldClipper) =>
-      oldClipper.fraction != fraction;
 }

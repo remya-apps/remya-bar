@@ -381,7 +381,7 @@ class BarSettingsPage extends StatelessWidget {
     return [
       if (notifications != null)
         SettingsGroup(
-          title: 'Notifications',
+          title: 'Popups and sounds',
           children: [
             toggle(
               notifications,

@@ -113,10 +113,8 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
       crossAxisAlignment: .stretch,
       children: [
         if (_error case final error?)
-          SettingsErrorCard(message: error, onRetry: _busy ? null : _refresh)
-        else if (status?.error case final error?)
-          SettingsErrorCard(message: error, actionLabel: null),
-        SettingsGroup(
+          SettingsErrorCard(message: error, onRetry: _busy ? null : _refresh),
+        SettingsSection(
           title: 'Google account',
           trailing: TextButton.icon(
             onPressed: _openPrivacyPolicy,
@@ -124,64 +122,78 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
             label: const Text('Privacy policy'),
           ),
           children: [
-            settingTile(
-              email ?? 'Connect a Google account',
-              leading: Image.asset(
-                'assets/icons/google.png',
-                width: 20,
-                height: 20,
-                excludeFromSemantics: true,
-              ),
-              detail: switch (status) {
-                null => _busy ? 'Checking connection…' : 'Status unavailable',
-                _ when pending => 'Continue in your browser',
-                _ when !status.configured =>
-                  'Google sign-in is unavailable on this installation',
-                _ => null,
-              },
-              control: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (pending)
-                    SettingsButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _run(widget.client.cancelGoogleAuthorization),
-                      label: 'Cancel sign-in',
-                    ),
-                  if (status?.configured == true && !pending && email == null)
-                    SettingsButton(
-                      variant: .filled,
-                      onPressed: _busy
-                          ? null
-                          : () => _run(widget.client.connectGoogleAccount),
-                      label: 'Connect',
-                    ),
-                  if (email != null && !pending)
-                    SettingsButton(
-                      variant: .destructive,
-                      onPressed: _busy ? null : _disconnect,
-                      label: 'Disconnect',
-                    ),
-                ],
-              ),
+            if ((_error, status?.error) case (null, final String error))
+              SettingsErrorCard(message: error, actionLabel: null),
+            SettingsSurface(
+              padding: .zero,
+              child: settingsRows([
+                settingTile(
+                  email ?? 'Connect a Google account',
+                  leading: Image.asset(
+                    'assets/icons/google.png',
+                    width: 20,
+                    height: 20,
+                    excludeFromSemantics: true,
+                  ),
+                  detail: switch (status) {
+                    null =>
+                      _busy ? 'Checking connection…' : 'Status unavailable',
+                    _ when pending => 'Continue in your browser',
+                    _ when !status.configured =>
+                      'Google sign-in is unavailable on this installation',
+                    _ => null,
+                  },
+                  control: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (pending)
+                        SettingsButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _run(
+                                  widget.client.cancelGoogleAuthorization,
+                                ),
+                          label: 'Cancel sign-in',
+                        ),
+                      if (status?.configured == true &&
+                          !pending &&
+                          email == null)
+                        SettingsButton(
+                          variant: .filled,
+                          onPressed: _busy
+                              ? null
+                              : () => _run(widget.client.connectGoogleAccount),
+                          label: 'Connect',
+                        ),
+                      if (email != null && !pending)
+                        SettingsButton(
+                          variant: .destructive,
+                          onPressed: _busy ? null : _disconnect,
+                          label: 'Disconnect',
+                        ),
+                    ],
+                  ),
+                ),
+              ]),
             ),
           ],
         ),
-        const SettingsSectionTitle('Profile picture'),
-        SettingsSurface(
-          child: settingSwitch(
-            'Sync with Google account',
-            email == null
-                ? 'Connect a Google account to sync your picture'
-                : null,
-            status?.avatarSync ?? false,
-            _busy || pending || email == null
-                ? null
-                : (enabled) =>
-                      _run(() => widget.client.setGoogleAvatarSync(enabled)),
-          ),
+        SettingsGroup(
+          title: 'Profile picture',
+          children: [
+            settingSwitch(
+              'Sync with Google account',
+              email == null
+                  ? 'Connect a Google account to sync your picture'
+                  : null,
+              status?.avatarSync ?? false,
+              _busy || pending || email == null
+                  ? null
+                  : (enabled) =>
+                        _run(() => widget.client.setGoogleAvatarSync(enabled)),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         RemyaAvatarEditor(client: widget.client, pickImage: widget.pickAvatar),

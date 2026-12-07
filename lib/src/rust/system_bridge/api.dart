@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `background_gpu_interval`, `batteries`, `percentage`, `read_number`, `remaining_seconds`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<MediaPlayerSnapshot>> mediaPlayers() =>
     SystemRustLib.instance.api.crateApiMediaPlayers();
@@ -66,6 +66,9 @@ Future<void> trayMenuAction({
   entry: entry,
 );
 
+Future<List<MountedVolume>> mountedVolumes() =>
+    SystemRustLib.instance.api.crateApiMountedVolumes();
+
 Future<void> configureHardwareSampling({
   required bool includeGpu,
   required bool includeFullSensors,
@@ -82,9 +85,11 @@ Future<void> configureHardwareSampling({
 Future<SystemSnapshot> hardwareSnapshot({
   required int refreshIntervalMs,
   required int timeRangeSeconds,
+  required List<String> diskPaths,
 }) => SystemRustLib.instance.api.crateApiHardwareSnapshot(
   refreshIntervalMs: refreshIntervalMs,
   timeRangeSeconds: timeRangeSeconds,
+  diskPaths: diskPaths,
 );
 
 Future<void> sidebarSessionAction({required String action}) =>
@@ -342,6 +347,38 @@ class CountdownItem {
           totalMs == other.totalMs;
 }
 
+/// A watched mount point; sizes are None while it is not mounted or unreadable.
+class DiskSnapshot {
+  final String path;
+  final double? usedBytes;
+  final double? availableBytes;
+  final double? totalBytes;
+
+  const DiskSnapshot({
+    required this.path,
+    this.usedBytes,
+    this.availableBytes,
+    this.totalBytes,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^
+      usedBytes.hashCode ^
+      availableBytes.hashCode ^
+      totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DiskSnapshot &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          usedBytes == other.usedBytes &&
+          availableBytes == other.availableBytes &&
+          totalBytes == other.totalBytes;
+}
+
 class GpuSnapshot {
   final String id;
   final String name;
@@ -458,6 +495,34 @@ class MediaPlayerSnapshot {
           seekToken == other.seekToken &&
           positionSeconds == other.positionSeconds &&
           lengthSeconds == other.lengthSeconds;
+}
+
+class MountedVolume {
+  final String path;
+  final String device;
+  final String fsType;
+  final double? totalBytes;
+
+  const MountedVolume({
+    required this.path,
+    required this.device,
+    required this.fsType,
+    this.totalBytes,
+  });
+
+  @override
+  int get hashCode =>
+      path.hashCode ^ device.hashCode ^ fsType.hashCode ^ totalBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MountedVolume &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          device == other.device &&
+          fsType == other.fsType &&
+          totalBytes == other.totalBytes;
 }
 
 class NetworkOverview {
@@ -1020,6 +1085,7 @@ class SystemSnapshot {
   final List<GpuSnapshot> gpus;
   final NetworkOverview? networkOverview;
   final ResourceDetails? resources;
+  final List<DiskSnapshot> disks;
 
   const SystemSnapshot({
     required this.batteries,
@@ -1031,6 +1097,7 @@ class SystemSnapshot {
     required this.gpus,
     this.networkOverview,
     this.resources,
+    required this.disks,
   });
 
   @override
@@ -1043,7 +1110,8 @@ class SystemSnapshot {
       swapTotalBytes.hashCode ^
       gpus.hashCode ^
       networkOverview.hashCode ^
-      resources.hashCode;
+      resources.hashCode ^
+      disks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1058,7 +1126,8 @@ class SystemSnapshot {
           swapTotalBytes == other.swapTotalBytes &&
           gpus == other.gpus &&
           networkOverview == other.networkOverview &&
-          resources == other.resources;
+          resources == other.resources &&
+          disks == other.disks;
 }
 
 class TimePreview {

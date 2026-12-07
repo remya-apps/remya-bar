@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../popups/bar_card_surface.dart';
+import '../system/system_backend.dart' show DiskSnapshot;
 
 import '../../widgets/percent_text.dart';
 import 'resource_style.dart';
@@ -103,6 +104,8 @@ class ResourceCard extends StatelessWidget {
           ),
         _MemoryTile(data: data),
         _NetworkTile(data: data),
+        if (data['disks'] case final List disks when disks.isNotEmpty)
+          _StorageTile(disks: [...disks.whereType<Map>()]),
       ],
     );
   }
@@ -445,6 +448,94 @@ class _NetworkTile extends StatelessWidget {
           '${partial ? 'Today (observed)' : 'Today'}  ↓ $todayDown  ·  ↑ $todayUp',
         ),
       ],
+    );
+  }
+}
+
+class _StorageTile extends StatelessWidget {
+  const _StorageTile({required this.disks});
+
+  final List<Map> disks;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _Tile(
+      children: [
+        _TileHeader(.disk, ResourceMetric.disk.colors(scheme), 'Storage'),
+        for (final disk in disks) _VolumeRow(disk),
+      ],
+    );
+  }
+}
+
+class _VolumeRow extends StatelessWidget {
+  const _VolumeRow(this.disk);
+
+  final Map disk;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final path = '${disk['path']}';
+    final used = resourceNumber(disk['used']);
+    final available = resourceNumber(disk['available']);
+    final total = resourceNumber(disk['total']);
+    final usage = resourceDiskUsage(
+      DiskSnapshot(path: path, usedBytes: used, availableBytes: available),
+    );
+    final colors = ResourceMetric.disk.colors(
+      scheme,
+      critical: resourceCritical(usage),
+    );
+    final summary = total == null || usage == null
+        ? 'Not mounted'
+        : '${_usageLabel(used, total)}  (${usage.round()}%)';
+    return Semantics(
+      label: '$path $summary',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: .stretch,
+        spacing: 6,
+        children: [
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Text(
+                  path,
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                  style: _textStyle(
+                    context,
+                    13,
+                  ).copyWith(fontWeight: .w500, color: scheme.onSurface),
+                ),
+              ),
+              Text(
+                summary,
+                // Critical volumes carry the error color in text too, so the
+                // red bar reads as a warning, not as the disk palette.
+                style: _textStyle(context, 12).copyWith(
+                  color: resourceCritical(usage) ? scheme.error : null,
+                  fontWeight: resourceCritical(usage) ? .w600 : null,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: 8,
+            child: ClipRRect(
+              borderRadius: .circular(4),
+              child: LinearProgressIndicator(
+                value: (usage ?? 0) / 100,
+                color: colors.color,
+                backgroundColor: scheme.surfaceContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

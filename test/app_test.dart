@@ -312,6 +312,7 @@ void main() {
     final system = SystemBackend()
       ..isPowerSaver = true
       ..resourceSnapshot = const SystemSnapshot(
+        disks: [],
         cpuPercent: 100,
         memoryUsedBytes: 32 * 1024 * 1024 * 1024,
         memoryTotalBytes: 32 * 1024 * 1024 * 1024,
@@ -460,6 +461,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final system = SystemBackend()
       ..resourceSnapshot = const SystemSnapshot(
+        disks: [],
         cpuPercent: 50,
         memoryUsedBytes: 1024,
         memoryTotalBytes: 2048,

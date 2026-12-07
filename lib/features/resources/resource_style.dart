@@ -4,11 +4,14 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../system/system_backend.dart';
+
 enum ResourceMetric {
   cpu('CPU', 0xff2196f3),
   memory('RAM', 0xff5cb82e),
   gpu('GPU', 0xfff2a900),
-  network('NET', 0xff00a99d);
+  network('NET', 0xff00a99d),
+  disk('DISK', 0xff8f6ad8);
 
   const ResourceMetric(this.caption, this._seed);
 
@@ -141,6 +144,18 @@ double? resourceUsage(double? used, double? total) =>
     used != null && total != null && total > 0
     ? resourcePercent(used / total * 100)
     : null;
+
+/// Used share of a filesystem as `df` reports it: reserved blocks count as full.
+double? resourceDiskUsage(DiskSnapshot disk) =>
+    switch ((disk.usedBytes, disk.availableBytes)) {
+      (final used?, final available?) => resourceUsage(used, used + available),
+      _ => null,
+    };
+
+/// A mount point short enough for the pill: short paths whole, long ones by
+/// their last folder.
+String resourceDiskLabel(String path) =>
+    path.length <= 12 ? path : path.substring(path.lastIndexOf('/') + 1);
 
 bool resourceCritical(double? percent) => percent != null && percent > 90;
 

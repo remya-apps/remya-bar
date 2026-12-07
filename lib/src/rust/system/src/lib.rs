@@ -8,6 +8,7 @@ mod media_artwork;
 mod notifications;
 mod tray;
 
+mod disks;
 mod metrics;
 mod nvml;
 mod resources;

@@ -108,6 +108,20 @@ List<double> _wave(double base, double swing, double phase) => [
 ];
 
 final systemSnapshot = SystemSnapshot(
+  disks: [
+    DiskSnapshot(
+      path: '/',
+      usedBytes: 312 * _gib,
+      availableBytes: 610 * _gib,
+      totalBytes: 931 * _gib,
+    ),
+    DiskSnapshot(
+      path: '/mnt/share',
+      usedBytes: 1.62 * 1024 * _gib,
+      availableBytes: 0.18 * 1024 * _gib,
+      totalBytes: 1.8 * 1024 * _gib,
+    ),
+  ],
   cpuPercent: 23,
   memoryUsedBytes: 13.4 * _gib,
   memoryTotalBytes: 32 * _gib,

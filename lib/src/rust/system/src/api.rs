@@ -226,6 +226,28 @@ pub struct SystemSnapshot {
     pub gpus: Vec<GpuSnapshot>,
     pub network_overview: Option<NetworkOverview>,
     pub resources: Option<ResourceDetails>,
+    pub disks: Vec<DiskSnapshot>,
+}
+
+/// A watched mount point; sizes are None while it is not mounted or unreadable.
+#[derive(Clone, Debug)]
+pub struct DiskSnapshot {
+    pub path: String,
+    pub used_bytes: Option<f64>,
+    pub available_bytes: Option<f64>,
+    pub total_bytes: Option<f64>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MountedVolume {
+    pub path: String,
+    pub device: String,
+    pub fs_type: String,
+    pub total_bytes: Option<f64>,
+}
+
+pub fn mounted_volumes() -> Vec<MountedVolume> {
+    crate::disks::mounted_volumes()
 }
 
 #[derive(Clone, Debug)]
@@ -287,6 +309,7 @@ fn background_gpu_interval(interval_ms: u64, window_secs: u64) -> Duration {
 pub async fn hardware_snapshot(
     refresh_interval_ms: u32,
     time_range_seconds: u32,
+    disk_paths: Vec<String>,
 ) -> Result<SystemSnapshot, String> {
     #[derive(Default)]
     struct Cache {
@@ -294,6 +317,7 @@ pub async fn hardware_snapshot(
         snapshot: Option<SystemSnapshot>,
         resources: crate::resources::History,
         sensors: crate::metrics::SensorWorker,
+        disks: crate::disks::DiskCache,
     }
     static CACHE: OnceLock<tokio::sync::Mutex<Cache>> = OnceLock::new();
     static SAMPLER: OnceLock<std::sync::Mutex<crate::metrics::Sampler>> = OnceLock::new();
@@ -321,7 +345,9 @@ pub async fn hardware_snapshot(
                 && time.elapsed() < ttl
         },
     ) {
-        return Ok(cache.snapshot.as_ref().unwrap().clone());
+        let mut snapshot = cache.snapshot.clone().unwrap();
+        snapshot.disks = cache.disks.sample(&disk_paths).await;
+        return Ok(snapshot);
     }
     if sample_sensors {
         cache.sensors.poll().await;
@@ -356,6 +382,7 @@ pub async fn hardware_snapshot(
         &mut snapshot,
         gpu_measured,
     );
+    snapshot.disks = cache.disks.sample(&disk_paths).await;
     cache.updated = Some((
         sampled_at,
         interval_ms,

@@ -114,6 +114,7 @@ impl Sampler {
                 gpus: vec![],
                 network_overview: Some(overview),
                 resources: Some(resources),
+                disks: vec![],
             },
         ))
     }

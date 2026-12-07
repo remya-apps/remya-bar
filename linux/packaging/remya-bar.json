@@ -127,13 +127,11 @@
     "tasks-clock": {
       "title": "Google Tasks preferences",
       "page": "tasks",
-      "keywords": ["Google Tasks", "visible lists", "upcoming", "Working on"],
+      "keywords": ["Google Tasks", "visible lists", "upcoming"],
       "default": {
         "visible-lists": [],
         "visible-lists-account": "",
         "upcoming-days": 7,
-        "working-on-enabled": true,
-        "working-on-limit": 3,
         "show-assigned": true,
         "stale-after": 60
       },
@@ -149,15 +147,12 @@
           },
           "visible-lists-account": {"type": "string", "maxLength": 256},
           "upcoming-days": {"type": "integer", "enum": [3, 7, 14]},
-          "working-on-enabled": {"type": "boolean"},
-          "working-on-limit": {"type": "integer", "minimum": 1, "maximum": 3},
           "show-assigned": {"type": "boolean"},
           "stale-after": {"type": "integer", "enum": [30, 60, 120, 360]}
         },
         "required": [
           "visible-lists", "visible-lists-account", "upcoming-days",
-          "working-on-enabled", "working-on-limit", "show-assigned",
-          "stale-after"
+          "show-assigned", "stale-after"
         ],
         "if": {"properties": {"visible-lists": {"minItems": 1}}},
         "then": {"properties": {"visible-lists-account": {"minLength": 1}}},
@@ -250,12 +245,13 @@
                 "cpu",
                 "memory",
                 "gpu",
-                "network"
+                "network",
+                "disk"
               ]
             },
             "uniqueItems": true,
             "minItems": 1,
-            "maxItems": 4
+            "maxItems": 5
           },
           "window-app-name": {
             "type": "boolean"
@@ -913,11 +909,16 @@
         "refresh",
         "interval",
         "time range",
-        "history"
+        "history",
+        "disk",
+        "storage",
+        "volume",
+        "mount"
       ],
       "default": {
         "refresh-interval-ms": 1000,
-        "time-range-seconds": 60
+        "time-range-seconds": 60,
+        "disks": ["/"]
       },
       "schema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -942,6 +943,17 @@
               300,
               600
             ]
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^/",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "uniqueItems": true,
+            "maxItems": 8
           }
         },
         "required": [

@@ -528,14 +528,24 @@ refresh interval (`500` ms minimum, `1000` ms default) while `resources` is in
 the layout or a System/Battery card is open, or every 30 seconds while only
 `battery` is in the layout (plus immediate refreshes on Core `power` changes),
 and binned over the configured history time range (`30`–`600` seconds, `60`
-seconds default) via `hardware_snapshot(refresh_interval_ms, time_range_seconds)`.
+seconds default) via
+`hardware_snapshot(refresh_interval_ms, time_range_seconds, disk_paths)`.
 Each sample also requests CPU frequency, temperature and GPU readings from a
 separate blocking worker. All views share the readings and retained history (up
 to 600 seconds), including while the resource card is closed. The resource pill
 updates every three seconds.
 GPU history only records measured utilization and shows gaps for unsampled
 intervals. CPU topology, GPU identity and sensor paths are cached with periodic
-rediscovery. NVIDIA uses one shared NVML library. Missing sensors remain unknown
+rediscovery. NVIDIA uses one shared NVML library.
+Watched volumes (`resources.disks`, up to 8 absolute mount points, `/` by
+default) are measured with `statvfs` at most every 10 seconds, whatever the CPU
+refresh rate, in a blocking task bounded by a 2-second timeout so a stale network
+mount reports the volume as unavailable instead of stalling the sample. A path
+that is not a mount point in `/proc/self/mounts` is reported as not mounted,
+never as its parent filesystem. Usage follows `df`: used / (used + available),
+so reserved blocks count as full. `mounted_volumes()` lists block-device and
+network mounts (squashfs and optical images excluded) for the settings picker;
+network shares are listed without a size. Missing sensors remain unknown
 and network totals mark partial daily coverage. Core-backed quick status follows
 Changed signals. Account has a 15-minute fallback for edits made outside Core.
 

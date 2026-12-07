@@ -11,6 +11,7 @@ const barResourceNames = {
   'memory': 'Memory',
   'gpu': 'GPU',
   'network': 'Network',
+  'disk': 'Storage',
 };
 
 /// Position of the bar, then each group as a card with one row per pill, a

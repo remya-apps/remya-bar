@@ -44,7 +44,7 @@ class RegistrationTest(unittest.TestCase):
             'ai-ring': [{**settings['ai-ring']['default'], 'pinned': ['a', 'a']}],
             'tasks-clock': [
                 {**settings['tasks-clock']['default'], 'upcoming-days': 5},
-                {**settings['tasks-clock']['default'], 'working-on-limit': 4},
+                {**settings['tasks-clock']['default'], 'working-on-limit': 3},
                 {**settings['tasks-clock']['default'], 'visible-lists': ['same', 'same'],
                  'visible-lists-account': 'account'},
                 {**settings['tasks-clock']['default'], 'visible-lists': ['visible']},
@@ -89,12 +89,10 @@ class RegistrationTest(unittest.TestCase):
         setting = settings['tasks-clock']
         defaults = setting['default']
         self.assertEqual(defaults['upcoming-days'], 7)
-        self.assertEqual(defaults['working-on-limit'], 3)
+        self.assertNotIn('working-on-limit', defaults)
         validator = Draft202012Validator(setting['schema'])
-        for days, limit in zip((3, 7, 14), (1, 2, 3)):
-            validator.validate({
-                **defaults, 'upcoming-days': days, 'working-on-limit': limit,
-            })
+        for days in (3, 7, 14):
+            validator.validate({**defaults, 'upcoming-days': days})
 
     def test_weather_location_boundaries(self):
         schema = self.registration['settings']['weather-location']['schema']

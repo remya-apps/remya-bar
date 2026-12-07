@@ -6,6 +6,7 @@ import '../ai_usage/ai_quota_ring.dart';
 import '../../widgets/data_freshness.dart';
 import '../weather/weather_settings.dart';
 import 'bar_calendar_settings.dart';
+import 'bar_disk_volumes.dart';
 import 'bar_pill_layout.dart';
 import 'bar_preferences.dart';
 import 'bar_priority_apps.dart';
@@ -254,6 +255,15 @@ class BarSettingsPage extends StatelessWidget {
                     resources.copyWith(timeRangeSeconds: value).toJson(),
                   ),
           ),
+        ),
+        BarDiskVolumes(
+          disks: resources.disks,
+          onChanged: controller.busy('resources')
+              ? null
+              : (disks) => controller.write(
+                  'resources',
+                  resources.copyWith(disks: disks).toJson(),
+                ),
         ),
       ],
     ],

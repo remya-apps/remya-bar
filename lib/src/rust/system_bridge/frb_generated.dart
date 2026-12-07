@@ -73,7 +73,7 @@ class SystemRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2015075229;
+  int get rustContentHash => -984537181;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -108,6 +108,7 @@ abstract class SystemRustLibApi extends BaseApi {
   Future<SystemSnapshot> crateApiHardwareSnapshot({
     required int refreshIntervalMs,
     required int timeRangeSeconds,
+    required List<String> diskPaths,
   });
 
   Future<void> crateApiMediaAction({
@@ -124,6 +125,8 @@ abstract class SystemRustLibApi extends BaseApi {
     required String track,
     required double seconds,
   });
+
+  Future<List<MountedVolume>> crateApiMountedVolumes();
 
   Future<void> crateApiNotificationDismiss({int? id});
 
@@ -412,6 +415,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   Future<SystemSnapshot> crateApiHardwareSnapshot({
     required int refreshIntervalMs,
     required int timeRangeSeconds,
+    required List<String> diskPaths,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -419,6 +423,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(refreshIntervalMs, serializer);
           sse_encode_u_32(timeRangeSeconds, serializer);
+          sse_encode_list_String(diskPaths, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -431,7 +436,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiHardwareSnapshotConstMeta,
-        argValues: [refreshIntervalMs, timeRangeSeconds],
+        argValues: [refreshIntervalMs, timeRangeSeconds, diskPaths],
         apiImpl: this,
       ),
     );
@@ -439,7 +444,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
 
   TaskConstMeta get kCrateApiHardwareSnapshotConstMeta => const TaskConstMeta(
     debugName: "hardware_snapshot",
-    argNames: ["refreshIntervalMs", "timeRangeSeconds"],
+    argNames: ["refreshIntervalMs", "timeRangeSeconds", "diskPaths"],
   );
 
   @override
@@ -568,6 +573,33 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   );
 
   @override
+  Future<List<MountedVolume>> crateApiMountedVolumes() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_mounted_volume,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMountedVolumesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMountedVolumesConstMeta =>
+      const TaskConstMeta(debugName: "mounted_volumes", argNames: []);
+
+  @override
   Future<void> crateApiNotificationDismiss({int? id}) {
     return handler.executeNormal(
       NormalTask(
@@ -577,7 +609,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -609,7 +641,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -639,7 +671,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -671,7 +703,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -706,7 +738,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -741,7 +773,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -772,7 +804,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -801,7 +833,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -828,7 +860,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -856,7 +888,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -884,7 +916,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -912,7 +944,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -939,7 +971,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -967,7 +999,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -996,7 +1028,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1024,7 +1056,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1051,7 +1083,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1079,7 +1111,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1106,7 +1138,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1133,7 +1165,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1161,7 +1193,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1189,7 +1221,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1217,7 +1249,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1244,7 +1276,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1272,7 +1304,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1300,7 +1332,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1330,7 +1362,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1358,7 +1390,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1385,7 +1417,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1418,7 +1450,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 39,
+              funcId: 40,
               port: port_,
             );
           },
@@ -1450,7 +1482,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 40,
+              funcId: 41,
               port: port_,
             );
           },
@@ -1485,7 +1517,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 41,
+              funcId: 42,
               port: port_,
             );
           },
@@ -1517,7 +1549,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 42,
+              funcId: 43,
               port: port_,
             );
           },
@@ -1549,7 +1581,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 43,
+              funcId: 44,
               port: port_,
             );
           },
@@ -1580,7 +1612,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1609,7 +1641,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1637,7 +1669,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1665,7 +1697,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1692,7 +1724,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1719,7 +1751,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1753,7 +1785,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1782,7 +1814,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 52,
             port: port_,
           );
         },
@@ -1814,7 +1846,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 53,
             port: port_,
           );
         },
@@ -1848,7 +1880,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1882,7 +1914,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1918,7 +1950,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 56,
             port: port_,
           );
         },
@@ -1954,7 +1986,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 57,
             port: port_,
           );
         },
@@ -2140,6 +2172,20 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  DiskSnapshot dco_decode_disk_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DiskSnapshot(
+      path: dco_decode_String(arr[0]),
+      usedBytes: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      availableBytes: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      totalBytes: dco_decode_opt_box_autoadd_f_64(arr[3]),
+    );
+  }
+
+  @protected
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -2192,6 +2238,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<DiskSnapshot> dco_decode_list_disk_snapshot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_disk_snapshot).toList();
+  }
+
+  @protected
   List<GpuSnapshot> dco_decode_list_gpu_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_gpu_snapshot).toList();
@@ -2203,6 +2255,12 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     return (raw as List<dynamic>)
         .map(dco_decode_media_player_snapshot)
         .toList();
+  }
+
+  @protected
+  List<MountedVolume> dco_decode_list_mounted_volume(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_mounted_volume).toList();
   }
 
   @protected
@@ -2326,6 +2384,20 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       seekToken: dco_decode_opt_String(arr[13]),
       positionSeconds: dco_decode_opt_box_autoadd_f_64(arr[14]),
       lengthSeconds: dco_decode_opt_box_autoadd_f_64(arr[15]),
+    );
+  }
+
+  @protected
+  MountedVolume dco_decode_mounted_volume(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MountedVolume(
+      path: dco_decode_String(arr[0]),
+      device: dco_decode_String(arr[1]),
+      fsType: dco_decode_String(arr[2]),
+      totalBytes: dco_decode_opt_box_autoadd_f_64(arr[3]),
     );
   }
 
@@ -2617,8 +2689,8 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   SystemSnapshot dco_decode_system_snapshot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return SystemSnapshot(
       batteries: dco_decode_list_battery_snapshot(arr[0]),
       cpuPercent: dco_decode_opt_box_autoadd_f_64(arr[1]),
@@ -2629,6 +2701,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       gpus: dco_decode_list_gpu_snapshot(arr[6]),
       networkOverview: dco_decode_opt_box_autoadd_network_overview(arr[7]),
       resources: dco_decode_opt_box_autoadd_resource_details(arr[8]),
+      disks: dco_decode_list_disk_snapshot(arr[9]),
     );
   }
 
@@ -3019,6 +3092,21 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  DiskSnapshot sse_decode_disk_snapshot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_usedBytes = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_availableBytes = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_totalBytes = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return DiskSnapshot(
+      path: var_path,
+      usedBytes: var_usedBytes,
+      availableBytes: var_availableBytes,
+      totalBytes: var_totalBytes,
+    );
+  }
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
@@ -3096,6 +3184,20 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  List<DiskSnapshot> sse_decode_list_disk_snapshot(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DiskSnapshot>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_disk_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<GpuSnapshot> sse_decode_list_gpu_snapshot(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3117,6 +3219,20 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     var ans_ = <MediaPlayerSnapshot>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_media_player_snapshot(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MountedVolume> sse_decode_list_mounted_volume(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MountedVolume>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_mounted_volume(deserializer));
     }
     return ans_;
   }
@@ -3333,6 +3449,21 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       seekToken: var_seekToken,
       positionSeconds: var_positionSeconds,
       lengthSeconds: var_lengthSeconds,
+    );
+  }
+
+  @protected
+  MountedVolume sse_decode_mounted_volume(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_device = sse_decode_String(deserializer);
+    var var_fsType = sse_decode_String(deserializer);
+    var var_totalBytes = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return MountedVolume(
+      path: var_path,
+      device: var_device,
+      fsType: var_fsType,
+      totalBytes: var_totalBytes,
     );
   }
 
@@ -3775,6 +3906,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     var var_resources = sse_decode_opt_box_autoadd_resource_details(
       deserializer,
     );
+    var var_disks = sse_decode_list_disk_snapshot(deserializer);
     return SystemSnapshot(
       batteries: var_batteries,
       cpuPercent: var_cpuPercent,
@@ -3785,6 +3917,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       gpus: var_gpus,
       networkOverview: var_networkOverview,
       resources: var_resources,
+      disks: var_disks,
     );
   }
 
@@ -4263,6 +4396,15 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_disk_snapshot(DiskSnapshot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.usedBytes, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.availableBytes, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.totalBytes, serializer);
+  }
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
@@ -4325,6 +4467,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_disk_snapshot(
+    List<DiskSnapshot> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_disk_snapshot(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_gpu_snapshot(
     List<GpuSnapshot> self,
     SseSerializer serializer,
@@ -4345,6 +4499,18 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_media_player_snapshot(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_mounted_volume(
+    List<MountedVolume> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_mounted_volume(item, serializer);
     }
   }
 
@@ -4544,6 +4710,15 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
     sse_encode_opt_String(self.seekToken, serializer);
     sse_encode_opt_box_autoadd_f_64(self.positionSeconds, serializer);
     sse_encode_opt_box_autoadd_f_64(self.lengthSeconds, serializer);
+  }
+
+  @protected
+  void sse_encode_mounted_volume(MountedVolume self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_String(self.device, serializer);
+    sse_encode_String(self.fsType, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.totalBytes, serializer);
   }
 
   @protected
@@ -4891,6 +5066,7 @@ class SystemRustLibApiImpl extends SystemRustLibApiImplPlatform
       serializer,
     );
     sse_encode_opt_box_autoadd_resource_details(self.resources, serializer);
+    sse_encode_list_disk_snapshot(self.disks, serializer);
   }
 
   @protected

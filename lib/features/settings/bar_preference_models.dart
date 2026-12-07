@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 const barLayoutSettingId = 'remya-bar.layout';
 
 /// Pill IDs in their default order. The service rejects any other ID.
@@ -33,14 +35,17 @@ const barCardPillIds = [
 ];
 
 /// System resources metrics in display order.
-const barResourceIds = ['cpu', 'memory', 'gpu', 'network'];
+const barResourceIds = ['cpu', 'memory', 'gpu', 'network', 'disk'];
+
+/// The pill's metrics unless the user picked others.
+const barDefaultResourceIds = ['cpu', 'memory', 'gpu', 'network'];
 
 /// Bar-owned pill groups and per-pill options.
 class BarLayout {
   const BarLayout({
     required this.groups,
     this.workspaceCount = 8,
-    this.resources = barResourceIds,
+    this.resources = barDefaultResourceIds,
     this.windowAppName = false,
     this.mediaMarquee = false,
     this.clickCards = const [],
@@ -201,18 +206,23 @@ class BarLayout {
 
 const barResourceRefreshChoices = [500, 1000, 2000, 5000, 10000];
 const barResourceTimeRangeChoices = [30, 60, 120, 300, 600];
+const barDiskLimit = 8;
 
 /// Refresh interval and history window for the System card, owned by Bar.
 class BarResourcePreferences {
   const BarResourcePreferences({
     this.refreshIntervalMs = 1000,
     this.timeRangeSeconds = 60,
+    this.disks = const ['/'],
   });
 
   static const defaults = BarResourcePreferences();
 
   final int refreshIntervalMs;
   final int timeRangeSeconds;
+
+  /// Watched mount points, in the order the card lists them.
+  final List<String> disks;
 
   factory BarResourcePreferences.fromJson(Object? json) {
     if (json
@@ -222,10 +232,17 @@ class BarResourcePreferences {
         }
         when barResourceRefreshChoices.contains(refreshIntervalMs) &&
             barResourceTimeRangeChoices.contains(timeRangeSeconds)) {
-      return .new(
-        refreshIntervalMs: refreshIntervalMs,
-        timeRangeSeconds: timeRangeSeconds,
-      );
+      final disks = json['disks'] ?? defaults.disks;
+      if (disks is List &&
+          disks.length <= barDiskLimit &&
+          disks.every((path) => path is String && path.startsWith('/')) &&
+          disks.toSet().length == disks.length) {
+        return .new(
+          refreshIntervalMs: refreshIntervalMs,
+          timeRangeSeconds: timeRangeSeconds,
+          disks: List.unmodifiable(disks.cast<String>()),
+        );
+      }
     }
     throw const FormatException("Invalid Remy'a Bar system card preferences");
   }
@@ -233,24 +250,29 @@ class BarResourcePreferences {
   Map<String, Object> toJson() => {
     'refresh-interval-ms': refreshIntervalMs,
     'time-range-seconds': timeRangeSeconds,
+    'disks': disks,
   };
 
   BarResourcePreferences copyWith({
     int? refreshIntervalMs,
     int? timeRangeSeconds,
+    List<String>? disks,
   }) => .new(
     refreshIntervalMs: refreshIntervalMs ?? this.refreshIntervalMs,
     timeRangeSeconds: timeRangeSeconds ?? this.timeRangeSeconds,
+    disks: disks ?? this.disks,
   );
 
   @override
   bool operator ==(Object other) =>
       other is BarResourcePreferences &&
       other.refreshIntervalMs == refreshIntervalMs &&
-      other.timeRangeSeconds == timeRangeSeconds;
+      other.timeRangeSeconds == timeRangeSeconds &&
+      listEquals(other.disks, disks);
 
   @override
-  int get hashCode => Object.hash(refreshIntervalMs, timeRangeSeconds);
+  int get hashCode =>
+      Object.hash(refreshIntervalMs, timeRangeSeconds, Object.hashAll(disks));
 }
 
 const barOsdSettingId = 'remya-bar.osd';

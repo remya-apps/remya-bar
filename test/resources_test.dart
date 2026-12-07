@@ -7,8 +7,13 @@ import 'package:remya_bar/app.dart';
 import 'package:remya_bar/bar_content.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/resources/bar_resources.dart';
+import 'package:remya_bar/features/resources/resource_card.dart';
+import 'package:remya_bar/features/resources/resource_data.dart';
+import 'package:remya_bar/features/settings/bar_preference_models.dart';
 import 'package:remya_bar/features/resources/resource_style.dart';
 import 'package:remya_bar/features/system/system_backend.dart';
+import 'package:remya_bar/widgets/bar_pill.dart';
+import 'package:remya_bar/widgets/percent_text.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'helpers/popup_test_helper.dart';
@@ -17,6 +22,7 @@ late BarPopup _popup;
 
 const _snapshot = SystemSnapshot(
   batteries: [],
+  disks: [],
   cpuPercent: 91,
   memoryUsedBytes: 8200000000,
   memoryTotalBytes: 32000000000,
@@ -35,6 +41,126 @@ void main() {
     expect(resourceRate(null), '—');
     expect(resourceCritical(90), isFalse);
     expect(resourceCritical(90.1), isTrue);
+  });
+
+  test('storage reports the fullest mounted volume like df', () {
+    const disks = [
+      DiskSnapshot(
+        path: '/',
+        usedBytes: 40,
+        availableBytes: 50,
+        totalBytes: 100,
+      ),
+      DiskSnapshot(path: '/mnt/usb'),
+      DiskSnapshot(path: '/home', usedBytes: 30, availableBytes: 70),
+    ];
+    // Reserved blocks count as used: 40 / (40 + 50).
+    expect(resourceDiskUsage(disks.first), closeTo(44.4, .1));
+    expect(resourceDiskUsage(disks[1]), isNull);
+    expect(resourceDiskLabel('/'), '/');
+    expect(resourceDiskLabel('/mnt/share'), '/mnt/share');
+    expect(resourceDiskLabel('/run/media/me/Backup'), 'Backup');
+  });
+
+  test('storage preferences keep the last valid list', () {
+    final prefs = BarResourcePreferences.fromJson({
+      'refresh-interval-ms': 1000,
+      'time-range-seconds': 60,
+    });
+    expect(prefs.disks, ['/']);
+    for (final disks in [
+      ['relative'],
+      ['/', '/'],
+      List.generate(9, (i) => '/m$i'),
+    ]) {
+      expect(
+        () => BarResourcePreferences.fromJson({
+          ...prefs.toJson(),
+          'disks': disks,
+        }),
+        throwsFormatException,
+      );
+    }
+  });
+
+  testWidgets('the pill shows watched volumes in order, paths on hover', (
+    tester,
+  ) async {
+    const snapshot = SystemSnapshot(
+      batteries: [],
+      gpus: [],
+      disks: [
+        DiskSnapshot(path: '/', usedBytes: 96, availableBytes: 4),
+        DiskSnapshot(path: '/mnt/share', usedBytes: 50, availableBytes: 50),
+        DiskSnapshot(path: '/mnt/usb'),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BarPopupScope(
+          popup: createTestPopup(),
+          theme: RemyaTheme(),
+          child: const Center(
+            child: BarResources(snapshot: snapshot, metrics: ['disk']),
+          ),
+        ),
+      ),
+    );
+    // At rest the pill shows only the percentages.
+    expect(find.text('/'), findsNothing);
+    expect(find.text('/mnt/share'), findsNothing);
+    final percents = [
+      for (final widget in tester.widgetList<PercentText>(
+        find.byType(PercentText),
+      ))
+        widget.number,
+    ];
+    expect(percents, ['96', '50']);
+
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(location: tester.getCenter(find.byType(BarPill)));
+    await tester.pumpAndSettle();
+    expect(find.text('/'), findsOneWidget);
+    expect(find.text('/mnt/share'), findsOneWidget);
+    // Unmounted volumes leave the pill rather than showing a dash.
+    expect(find.text('/mnt/usb'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await mouse.removePointer();
+  });
+
+  testWidgets('the System card lists watched volumes', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 420,
+            height: resourceCardHeight(2),
+            child: ResourceCard(
+              data: resourcePopupData(
+                const SystemSnapshot(
+                  batteries: [],
+                  gpus: [],
+                  disks: [
+                    DiskSnapshot(
+                      path: '/',
+                      usedBytes: 95e9,
+                      availableBytes: 5e9,
+                      totalBytes: 100e9,
+                    ),
+                    DiskSnapshot(path: '/mnt/usb'),
+                  ],
+                ),
+              ),
+              onOpenMonitor: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Storage'), findsOneWidget);
+    expect(find.text('95 / 100 GB  (95%)'), findsOneWidget);
+    expect(find.text('Not mounted'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('pill shows memory percentage and opens the live card on hover', (
@@ -80,6 +206,7 @@ void main() {
     _popup.openCard.value = 'resources';
     await tester.pump();
     samples.value = const SystemSnapshot(
+      disks: [],
       cpuPercent: 42,
       gpus: [],
       batteries: [],
@@ -116,6 +243,7 @@ void main() {
       final content = tester.widget(find.byType(BarContent));
       final initialPill = pill();
       system.resourceSnapshot = const SystemSnapshot(
+        disks: [],
         cpuPercent: 42,
         gpus: [],
         batteries: [],

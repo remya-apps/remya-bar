@@ -264,6 +264,7 @@ class SystemBackend extends ChangeNotifier {
       final next = await api.hardwareSnapshot(
         refreshIntervalMs: resources.refreshIntervalMs,
         timeRangeSeconds: resources.timeRangeSeconds,
+        diskPaths: resources.disks,
       );
       if (_disposed) return;
       resourceSnapshot = next;

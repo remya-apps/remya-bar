@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
@@ -20,7 +22,8 @@ class BarResources extends StatelessWidget {
   final ValueListenable<SystemSnapshot?>? cardSnapshot;
   final bool compact;
 
-  /// Shown metric names (`cpu`, `memory`, `gpu`, `network`); null shows all.
+  /// Shown metric names (`cpu`, `memory`, `gpu`, `network`, `disk`); null
+  /// shows all.
   final List<String>? metrics;
 
   static bool hasData(SystemSnapshot? snapshot, {List<String>? metrics}) =>
@@ -34,7 +37,7 @@ class BarResources extends StatelessWidget {
   }) {
     final segments = _segments(snapshot, metrics);
     if (segments.isEmpty) return 0;
-    final gap = compact ? 6 : 14;
+    final gap = compact ? 6 : 10;
     return (compact ? 14 : 28) +
         gap * (segments.length - 1) +
         segments.fold(0.0, (width, segment) => width + segment.width(context));
@@ -57,7 +60,7 @@ class BarResources extends StatelessWidget {
             : const .fromLTRB(12, 0, 16, 0),
         card: BarPillCard(
           kind: 'resources',
-          size: const Size(420, 632),
+          size: Size(420, resourceCardHeight(snapshot?.disks.length ?? 0)),
           loadData: () => resourcePopupData(cardSnapshot?.value ?? snapshot),
           dataChanges: cardSnapshot,
           openOnTap: true,
@@ -67,8 +70,8 @@ class BarResources extends StatelessWidget {
           spacing: compact
               ? 6
               : state.expanded
-              ? 14
-              : 12,
+              ? 10
+              : 8,
           children: [
             for (final segment in segments)
               _PillSegment(
@@ -86,11 +89,21 @@ class BarResources extends StatelessWidget {
 }
 
 class _Segment {
-  const _Segment(this.metric, this.value, {this.upload});
+  const _Segment(
+    this.metric,
+    this.value, {
+    this.upload,
+    this.volumes = const [],
+  });
 
   final ResourceMetric metric;
   final double? value;
   final double? upload;
+
+  /// Watched volumes after one shared badge, in the order set in Settings.
+  final List<({String path, double usage})> volumes;
+
+  String get caption => metric.caption;
 
   bool get network => metric == .network;
 
@@ -102,7 +115,21 @@ class _Segment {
       _measure(context, network: network);
 
   double width(BuildContext context) =>
-      26 + (network ? 32 + 2 * valueWidth(context) : valueWidth(context));
+      26 +
+      (network
+          ? 32 + 2 * valueWidth(context)
+          : volumes.isEmpty
+          ? valueWidth(context)
+          : _volumeGap * (volumes.length - 1) +
+                volumes.fold(
+                  0.0,
+                  (sum, volume) =>
+                      sum +
+                      math.max(
+                        valueWidth(context),
+                        _captionWidth(context, resourceDiskLabel(volume.path)),
+                      ),
+                ));
 }
 
 List<_Segment> _segments(SystemSnapshot? snapshot, [List<String>? metrics]) => [
@@ -123,6 +150,18 @@ List<_Segment> _allSegments(SystemSnapshot? snapshot) {
     if (resourcePercent(resourceGpu(snapshot)?.utilizationPercent)
         case final gpu?)
       _Segment(.gpu, gpu),
+    if ([
+          for (final disk in snapshot?.disks ?? const <DiskSnapshot>[])
+            if (resourceDiskUsage(disk) case final usage?)
+              (path: disk.path, usage: usage),
+        ]
+        case final volumes when volumes.isNotEmpty)
+      // The badge turns critical when any volume is.
+      _Segment(
+        .disk,
+        volumes.map((v) => v.usage).reduce(math.max),
+        volumes: volumes,
+      ),
     if (resourceNumber(network?.downloadBytesPerSecond) case final download?)
       _Segment(
         .network,
@@ -143,6 +182,70 @@ TextStyle _valueStyle(BuildContext context) => Theme.of(context)
       fontWeight: .w500,
       letterSpacing: 0,
     );
+
+TextStyle _captionStyle(BuildContext context) => Theme.of(context)
+    .textTheme
+    .labelSmall!
+    .copyWith(fontSize: 10, height: 1.2, letterSpacing: .4, fontWeight: .w600);
+
+double _captionWidth(BuildContext context, String text) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: _captionStyle(context)),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width.ceilToDouble();
+  painter.dispose();
+  return width;
+}
+
+const _volumeGap = 8.0;
+
+/// One watched volume in the pill: its used share, with its path above it
+/// while the pill is expanded.
+class _Volume extends StatelessWidget {
+  const _Volume({
+    required this.volume,
+    required this.width,
+    required this.style,
+    required this.caption,
+  });
+
+  final ({String path, double usage}) volume;
+  final double width;
+  final TextStyle style;
+
+  /// The path caption style, or null while the pill rests.
+  final TextStyle? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final critical = resourceCritical(volume.usage);
+    return ConstrainedBox(
+      constraints: BoxConstraints(minWidth: width),
+      child: FittedBox(
+        fit: .scaleDown,
+        alignment: .centerLeft,
+        child: Column(
+          mainAxisSize: .min,
+          crossAxisAlignment: .start,
+          children: [
+            if (caption case final caption?)
+              Text(resourceDiskLabel(volume.path), maxLines: 1, style: caption),
+            PercentText(
+              '${volume.usage.round()}',
+              maxLines: 1,
+              style: critical
+                  ? style.copyWith(color: Theme.of(context).colorScheme.error)
+                  : style,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 final _measureCache = <Object, double>{};
 
@@ -205,11 +308,15 @@ class _PillSegment extends StatelessWidget {
             )
           : Text(text, maxLines: 1, overflow: .ellipsis, style: style),
     );
-    final caption = segment.metric.caption;
+    final caption = segment.caption;
     final semantics = switch (segment.metric) {
       .network =>
         'Download ${resourceRate(segment.value)}, upload ${resourceRate(segment.upload)}',
       .memory => 'Memory ${segment.label}',
+      .disk => [
+        for (final volume in segment.volumes)
+          '${volume.path} ${resourcePercentLabel(volume.usage)} used',
+      ].join(', '),
       _ => '$caption ${segment.label}',
     };
     return Semantics(
@@ -219,51 +326,64 @@ class _PillSegment extends StatelessWidget {
         spacing: 6,
         children: [
           ResourceBadge(metric: segment.metric, colors: colors),
-          FittedBox(
-            fit: .scaleDown,
-            alignment: .centerLeft,
-            child: Column(
-              mainAxisSize: .min,
-              mainAxisAlignment: .center,
-              crossAxisAlignment: .start,
+          if (segment.volumes.isNotEmpty)
+            Row(
+              spacing: _volumeGap,
               children: [
-                if (captions)
-                  Text(
-                    caption,
-                    style: theme.textTheme.labelSmall!.copyWith(
-                      fontSize: 10,
-                      height: 1.2,
-                      letterSpacing: .4,
-                      fontWeight: .w600,
-                      color: _pressedCaptionColor(scheme),
-                    ),
+                for (final volume in segment.volumes)
+                  _Volume(
+                    volume: volume,
+                    width: width,
+                    style: _valueStyle(context).copyWith(color: foreground),
+                    caption: captions
+                        ? _captionStyle(context)
+                              .copyWith(color: _pressedCaptionColor(scheme))
+                        : null,
                   ),
-                if (segment.network)
-                  Row(
-                    spacing: 6,
-                    children: [
-                      for (final (icon, color, label) in [
-                        ('down', scheme.primary, segment.label),
-                        (
-                          'up',
-                          scheme.tertiary,
-                          resourceRate(segment.upload, compact: true),
-                        ),
-                      ])
-                        Row(
-                          spacing: 1,
-                          children: [
-                            ResourceGlyph(icon, color: color),
-                            value(label),
-                          ],
-                        ),
-                    ],
-                  )
-                else
-                  value(segment.label, percent: true),
               ],
+            )
+          else
+            FittedBox(
+              fit: .scaleDown,
+              alignment: .centerLeft,
+              child: Column(
+                mainAxisSize: .min,
+                mainAxisAlignment: .center,
+                crossAxisAlignment: .start,
+                children: [
+                  if (captions)
+                    Text(
+                      caption,
+                      maxLines: 1,
+                      style: _captionStyle(context)
+                          .copyWith(color: _pressedCaptionColor(scheme)),
+                    ),
+                  if (segment.network)
+                    Row(
+                      spacing: 6,
+                      children: [
+                        for (final (icon, color, label) in [
+                          ('down', scheme.primary, segment.label),
+                          (
+                            'up',
+                            scheme.tertiary,
+                            resourceRate(segment.upload, compact: true),
+                          ),
+                        ])
+                          Row(
+                            spacing: 1,
+                            children: [
+                              ResourceGlyph(icon, color: color),
+                              value(label),
+                            ],
+                          ),
+                      ],
+                    )
+                  else
+                    value(segment.label, percent: true),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

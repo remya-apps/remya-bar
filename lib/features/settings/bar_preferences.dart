@@ -354,11 +354,12 @@ class BarPreferences {
         }
       case 'resources':
         valid =
-            _object(value, {'refresh-interval-ms', 'time-range-seconds'}) &&
-            barResourceRefreshChoices.contains(
-              (value as Map)['refresh-interval-ms'],
+            _object(
+              value,
+              {'refresh-interval-ms', 'time-range-seconds'},
+              optional: {'disks'},
             ) &&
-            barResourceTimeRangeChoices.contains(value['time-range-seconds']);
+            _parses(() => BarResourcePreferences.fromJson(value));
       case 'osd':
         valid =
             _object(value, {
@@ -427,8 +428,6 @@ class BarPreferences {
               (lists.isEmpty || _text(account)) &&
               map['upcoming-days'] is int &&
               const {3, 7, 14}.contains(map['upcoming-days']) &&
-              map['working-on-enabled'] is bool &&
-              _range(map['working-on-limit'], 1, 3) &&
               map['show-assigned'] is bool &&
               syncStaleChoices.contains(map['stale-after']);
         }
@@ -543,6 +542,15 @@ bool _object(
     value is Map &&
     required.every(value.containsKey) &&
     value.keys.every((key) => required.contains(key) || optional.contains(key));
+bool _parses(void Function() parse) {
+  try {
+    parse();
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
 bool _range(Object? value, int min, int max) =>
     value is int && value >= min && value <= max;
 bool _coordinate(Object? value, int limit) =>

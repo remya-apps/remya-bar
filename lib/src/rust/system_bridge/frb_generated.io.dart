@@ -99,6 +99,9 @@ abstract class SystemRustLibApiImplPlatform
   CountdownItem dco_decode_countdown_item(dynamic raw);
 
   @protected
+  DiskSnapshot dco_decode_disk_snapshot(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
@@ -120,10 +123,16 @@ abstract class SystemRustLibApiImplPlatform
   List<CountdownItem> dco_decode_list_countdown_item(dynamic raw);
 
   @protected
+  List<DiskSnapshot> dco_decode_list_disk_snapshot(dynamic raw);
+
+  @protected
   List<GpuSnapshot> dco_decode_list_gpu_snapshot(dynamic raw);
 
   @protected
   List<MediaPlayerSnapshot> dco_decode_list_media_player_snapshot(dynamic raw);
+
+  @protected
+  List<MountedVolume> dco_decode_list_mounted_volume(dynamic raw);
 
   @protected
   List<NotificationAction> dco_decode_list_notification_action(dynamic raw);
@@ -174,6 +183,9 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   MediaPlayerSnapshot dco_decode_media_player_snapshot(dynamic raw);
+
+  @protected
+  MountedVolume dco_decode_mounted_volume(dynamic raw);
 
   @protected
   NetworkOverview dco_decode_network_overview(dynamic raw);
@@ -387,6 +399,9 @@ abstract class SystemRustLibApiImplPlatform
   CountdownItem sse_decode_countdown_item(SseDeserializer deserializer);
 
   @protected
+  DiskSnapshot sse_decode_disk_snapshot(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
@@ -412,10 +427,20 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  List<DiskSnapshot> sse_decode_list_disk_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<GpuSnapshot> sse_decode_list_gpu_snapshot(SseDeserializer deserializer);
 
   @protected
   List<MediaPlayerSnapshot> sse_decode_list_media_player_snapshot(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MountedVolume> sse_decode_list_mounted_volume(
     SseDeserializer deserializer,
   );
 
@@ -482,6 +507,9 @@ abstract class SystemRustLibApiImplPlatform
   MediaPlayerSnapshot sse_decode_media_player_snapshot(
     SseDeserializer deserializer,
   );
+
+  @protected
+  MountedVolume sse_decode_mounted_volume(SseDeserializer deserializer);
 
   @protected
   NetworkOverview sse_decode_network_overview(SseDeserializer deserializer);
@@ -735,6 +763,9 @@ abstract class SystemRustLibApiImplPlatform
   void sse_encode_countdown_item(CountdownItem self, SseSerializer serializer);
 
   @protected
+  void sse_encode_disk_snapshot(DiskSnapshot self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -762,6 +793,12 @@ abstract class SystemRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_disk_snapshot(
+    List<DiskSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_gpu_snapshot(
     List<GpuSnapshot> self,
     SseSerializer serializer,
@@ -770,6 +807,12 @@ abstract class SystemRustLibApiImplPlatform
   @protected
   void sse_encode_list_media_player_snapshot(
     List<MediaPlayerSnapshot> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_mounted_volume(
+    List<MountedVolume> self,
     SseSerializer serializer,
   );
 
@@ -865,6 +908,9 @@ abstract class SystemRustLibApiImplPlatform
     MediaPlayerSnapshot self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_mounted_volume(MountedVolume self, SseSerializer serializer);
 
   @protected
   void sse_encode_network_overview(

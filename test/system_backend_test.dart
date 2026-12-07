@@ -146,12 +146,13 @@ class _MediaApi implements SystemRustLibApi {
   Future<SystemSnapshot> crateApiHardwareSnapshot({
     required int refreshIntervalMs,
     required int timeRangeSeconds,
+    required List<String> diskPaths,
   }) async {
     hardwareCalls.add((
       refreshIntervalMs: refreshIntervalMs,
       timeRangeSeconds: timeRangeSeconds,
     ));
-    return const SystemSnapshot(batteries: [], gpus: []);
+    return const SystemSnapshot(batteries: [], gpus: [], disks: []);
   }
 
   @override

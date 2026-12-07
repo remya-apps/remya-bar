@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import '../system/system_backend.dart';
 
@@ -40,8 +41,21 @@ Map<String, Object?> resourcePopupData(SystemSnapshot? snapshot) {
     'downloadToday': details?.networkTodayDownloadBytes,
     'uploadToday': details?.networkTodayUploadBytes,
     'todayPartial': details?.networkTodayPartial,
+    'disks': [
+      for (final disk in snapshot?.disks ?? const <DiskSnapshot>[])
+        {
+          'path': disk.path,
+          'used': disk.usedBytes,
+          'available': disk.availableBytes,
+          'total': disk.totalBytes,
+        },
+    ],
   };
 }
+
+/// Grows the System card by its Storage tile, which then scrolls past a cap.
+double resourceCardHeight(int disks) =>
+    disks == 0 ? 632 : math.min(632 + 72 + 42.0 * disks, 872);
 
 Future<void> openSystemMonitor() async {
   for (final id in const [

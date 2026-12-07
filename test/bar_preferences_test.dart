@@ -107,13 +107,10 @@ void main() {
     expect(preferences.visibleListsFor('account'), ['selected-list']);
     expect(preferences.visibleListsFor('other'), isEmpty);
     expect(preferences.upcomingDays, 7);
-    expect(preferences.workingOnLimit, 3);
-    expect(preferences.workingOnEnabled, true);
     for (final invalid in [
       {'visible-lists-account': ''},
       {'upcoming-days': 5},
-      {'working-on-limit': 0},
-      {'working-on-limit': 4},
+      {'working-on-limit': 3},
       {'automatic': true},
     ]) {
       expect(

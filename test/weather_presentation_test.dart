@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,6 +178,35 @@ void main() {
       expect(weather.demand, 0);
     },
   );
+
+  testWidgets('a long place name leaves the card title whole', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: Center(
+            // The test font is 1 em per glyph, wider than Inter, so the card
+            // is wider than the real 420 px one.
+            child: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: WeatherCard(
+                  controller: _CardWeather(),
+                  onSettings: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // The title keeps its natural single-line width: no wrap, no ellipsis.
+    final title = tester.renderObject<RenderParagraph>(find.text('Weather'));
+    expect(
+      title.size.width,
+      greaterThanOrEqualTo(title.getMaxIntrinsicWidth(.infinity)),
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _CardWeather extends ChangeNotifier implements WeatherController {

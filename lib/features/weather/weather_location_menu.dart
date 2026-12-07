@@ -49,7 +49,7 @@ class WeatherLocationMenu extends StatelessWidget {
       ],
       builder: (context, menu, _) {
         final open = menu.isOpen;
-        return FilledButton.tonalIcon(
+        return FilledButton.tonal(
           onPressed: () => open ? menu.close() : menu.open(),
           style: FilledButton.styleFrom(
             minimumSize: const Size(0, 40),
@@ -60,17 +60,19 @@ class WeatherLocationMenu extends StatelessWidget {
               borderRadius: .circular(open ? 12 : 20),
             ),
           ),
-          icon: const Icon(Icons.location_on_outlined, size: 20),
-          label: Row(
+          // No pin: the narrow card header needs the room for the name.
+          child: Row(
             mainAxisSize: .min,
-            spacing: 4,
+            spacing: 2,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  selected?.name ?? 'Location',
-                  maxLines: 1,
-                  overflow: .ellipsis,
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    selected?.name ?? 'Location',
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                  ),
                 ),
               ),
               AnimatedRotation(

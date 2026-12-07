@@ -206,38 +206,55 @@ class _WeatherHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      spacing: 8,
-      children: [
-        Expanded(
-          child: Text(
-            'Weather',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: .bold,
-              color: theme.colorScheme.primary,
+    // Room the title must leave: the 40 px actions, the 6 px gaps and the
+    // location button's arrow and padding (42 px with an empty name).
+    final reserved = location == null ? 52.0 : 140.0;
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        spacing: 6,
+        children: [
+          // The title keeps its whole line unless even an empty place name
+          // would not fit; a long place name ellipsizes first.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: math.max(0, constraints.maxWidth - reserved),
+            ),
+            child: Text(
+              'Weather',
+              maxLines: 1,
+              overflow: .ellipsis,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: .bold,
+                color: theme.colorScheme.primary,
+              ),
             ),
           ),
-        ),
-        ?location,
-        if (location != null)
-          IconButton.filledTonal(
-            tooltip: busy ? 'Refreshing' : 'Refresh',
-            style: _actionStyle,
-            onPressed: busy ? null : refresh,
-            icon: busy
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded, size: 20),
+          Expanded(
+            child: Align(
+              alignment: .centerRight,
+              child: location ?? const SizedBox.shrink(),
+            ),
           ),
-        IconButton.filledTonal(
-          tooltip: 'Settings',
-          style: _actionStyle,
-          onPressed: settings,
-          icon: const Icon(Icons.settings_outlined, size: 20),
-        ),
-      ],
+          if (location != null)
+            IconButton.filledTonal(
+              tooltip: busy ? 'Refreshing' : 'Refresh',
+              style: _actionStyle,
+              onPressed: busy ? null : refresh,
+              icon: busy
+                  ? const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded, size: 20),
+            ),
+          IconButton.filledTonal(
+            tooltip: 'Settings',
+            style: _actionStyle,
+            onPressed: settings,
+            icon: const Icon(Icons.settings_outlined, size: 20),
+          ),
+        ],
+      ),
     );
   }
 

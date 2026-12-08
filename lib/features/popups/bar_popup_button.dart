@@ -17,8 +17,9 @@ class BarPopupButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return IconButton(
+    return IconButton.filled(
       tooltip: label,
+      isSelected: selected,
       onPressed: onPressed,
       icon: icon,
       style: ButtonStyle(
@@ -26,34 +27,17 @@ class BarPopupButton extends StatelessWidget {
         fixedSize: const WidgetStatePropertyAll(Size.square(40)),
         minimumSize: const WidgetStatePropertyAll(Size.square(40)),
         tapTargetSize: .shrinkWrap,
-        backgroundColor: selected ? .all(colors.primary) : null,
-        foregroundColor: .resolveWith(
-          (states) => states.contains(WidgetState.disabled)
-              ? null
-              : selected
-              ? colors.onPrimary
-              : colors.onSurfaceVariant,
+        // Unselected popup buttons sit flat on the card surface.
+        backgroundColor: .resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? null : Colors.transparent,
         ),
-        overlayColor: .resolveWith((states) {
-          final color = selected ? colors.onPrimary : colors.onSurfaceVariant;
-          if (states.contains(WidgetState.pressed)) {
-            return color.withValues(alpha: .16);
-          }
-          if (states.contains(WidgetState.hovered)) {
-            return color.withValues(alpha: .08);
-          }
-          return null;
-        }),
-        shape: .resolveWith(
-          (states) => RoundedRectangleBorder(
-            borderRadius: .circular(
-              states.contains(WidgetState.pressed)
-                  ? 10
-                  : selected
-                  ? 14
-                  : 20,
-            ),
-          ),
+        foregroundColor: .resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ||
+                  states.contains(WidgetState.disabled)
+              ? null
+              : colors.onSurfaceVariant,
         ),
       ),
     );

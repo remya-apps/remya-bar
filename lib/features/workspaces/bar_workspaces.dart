@@ -18,13 +18,11 @@ const _resizeDuration = Duration(milliseconds: 280);
 const _indicatorDuration = Duration(milliseconds: 250);
 final _resizeCurve = _SpatialSpring(
   _resizeDuration,
-  stiffness: 380,
-  damping: .8,
+  Springs.expressiveDefaultSpatial,
 );
 final _indicatorCurve = _SpatialSpring(
   _indicatorDuration,
-  stiffness: 800,
-  damping: .6,
+  Springs.expressiveFastSpatial,
 );
 
 class BarWorkspaces extends StatefulWidget {
@@ -336,20 +334,8 @@ class _WorkspaceSlotsState extends State<_WorkspaceSlots> {
 }
 
 class _SpatialSpring extends Curve {
-  _SpatialSpring(
-    this.duration, {
-    required double stiffness,
-    required double damping,
-  }) : _spring = SpringSimulation(
-         SpringDescription.withDampingRatio(
-           mass: 1,
-           stiffness: stiffness,
-           ratio: damping,
-         ),
-         0,
-         1,
-         0,
-       );
+  _SpatialSpring(this.duration, SpringDescription spring)
+    : _spring = SpringSimulation(spring, 0, 1, 0);
 
   final Duration duration;
   final SpringSimulation _spring;

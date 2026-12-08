@@ -83,11 +83,7 @@ class _BarPopupAppState extends State<BarPopupApp>
     _emergence
         .animateWith(
           SpringSimulation(
-            SpringDescription.withDampingRatio(
-              mass: 1,
-              stiffness: 380,
-              ratio: .8,
-            ),
+            Springs.expressiveDefaultSpatial,
             _emergence.value,
             1,
             0,

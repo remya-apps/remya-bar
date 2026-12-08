@@ -5,12 +5,7 @@ const notificationSpatialDuration = Duration(milliseconds: 350);
 final notificationSpatialCurve = _NotificationSpring();
 
 class _NotificationSpring extends Curve {
-  final _spring = SpringSimulation(
-    SpringDescription.withDampingRatio(mass: 1, stiffness: 700, ratio: .9),
-    0,
-    1,
-    0,
-  );
+  final _spring = SpringSimulation(Springs.standardDefaultSpatial, 0, 1, 0);
 
   @override
   double transformInternal(double t) => _spring

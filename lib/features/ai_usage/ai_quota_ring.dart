@@ -150,7 +150,7 @@ class _RingSpring extends Curve {
   const _RingSpring();
 
   static final _spring = SpringSimulation(
-    SpringDescription.withDampingRatio(mass: 1, stiffness: 380, ratio: .8),
+    Springs.expressiveDefaultSpatial,
     0,
     1,
     0,

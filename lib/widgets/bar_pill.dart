@@ -77,6 +77,7 @@ class BarPill extends StatefulWidget {
     this.semanticsHint,
     this.card,
     this.pillKey,
+    this.group = false,
   });
 
   final Widget Function(BuildContext context, BarPillState state) builder;
@@ -96,6 +97,10 @@ class BarPill extends StatefulWidget {
   final String? semanticsHint;
   final BarPillCard? card;
   final GlobalKey? pillKey;
+
+  /// Several controls share the capsule. It sizes, attaches and colours like
+  /// any pill, but its controls draw their own hover, press and focus states.
+  final bool group;
 
   @override
   State<BarPill> createState() => _BarPillState();
@@ -141,7 +146,8 @@ class _BarPillState extends State<BarPill> {
     final attached =
         widget.card != null &&
         BarPopup.maybeOf(context)?.openCard.value == widget.card!.kind;
-    final cardScheme = widget.card == null
+    // Only an attached pill takes the card's colours; it needs a popup scope.
+    final cardScheme = !attached
         ? scheme
         : BarCardSurface.colors(
             Theme.of(context),
@@ -157,7 +163,8 @@ class _BarPillState extends State<BarPill> {
         : widget.toggled == true
         ? scheme.primary
         : widget.color ?? scheme.surfaceContainerHigh;
-    final surface = !attached && !_pressed && (_hovered || _focused)
+    final surface =
+        !widget.group && !attached && !_pressed && (_hovered || _focused)
         ? Color.alphaBlend(scheme.onSurface.withValues(alpha: .08), base)
         : base;
     final foreground = _pressed
@@ -208,8 +215,8 @@ class _BarPillState extends State<BarPill> {
           decoration: ShapeDecoration(color: surface, shape: shape),
           foregroundDecoration: ShapeDecoration(
             shape: shape.copyWith(
-              side: _focused
-                  ? BorderSide(color: scheme.primary, width: 2)
+              side: _focused && !widget.group
+                  ? BorderSide(color: scheme.secondary, width: 3)
                   : .none,
             ),
           ),
@@ -218,63 +225,76 @@ class _BarPillState extends State<BarPill> {
             children: [
               if (widget.background case final background? when !attached)
                 Positioned.fill(child: background),
-              Material(
-                type: .transparency,
-                child: InkWell(
-                  onTap: onTap,
-                  onSecondaryTap: widget.onSecondaryTap,
+              if (widget.group)
+                Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
                   onFocusChange: (value) => setState(() => _focused = value),
-                  onHighlightChanged: (value) =>
-                      setState(() => _pressed = value),
-                  overlayColor: const WidgetStatePropertyAll(
-                    Colors.transparent,
-                  ),
-                  splashFactory: NoSplash.splashFactory,
-                  // Fill the pill height so content is centred and the whole
-                  // pill is the tap target.
-                  child: SizedBox(
-                    height: double.infinity,
-                    child: Align(
-                      widthFactor: 1,
-                      child: AnimatedPadding(
-                        duration: duration,
-                        curve: Easing.emphasizedDecelerate,
-                        padding: expanded
-                            ? widget.expandedPadding ?? widget.padding
-                            : widget.padding,
-                        child: widget.builder(
-                          context,
-                          BarPillState(
-                            expanded: expanded,
-                            pressed: _pressed,
-                            foreground: foreground,
-                          ),
-                        ),
-                      ),
+                  child: _content(context, duration, expanded, foreground),
+                )
+              else
+                Material(
+                  type: .transparency,
+                  child: InkWell(
+                    onTap: onTap,
+                    onSecondaryTap: widget.onSecondaryTap,
+                    onFocusChange: (value) => setState(() => _focused = value),
+                    onHighlightChanged: (value) =>
+                        setState(() => _pressed = value),
+                    overlayColor: const WidgetStatePropertyAll(
+                      Colors.transparent,
                     ),
+                    splashFactory: NoSplash.splashFactory,
+                    child: _content(context, duration, expanded, foreground),
                   ),
                 ),
-              ),
             ],
           ),
         ),
       ),
     );
   }
+
+  // Fill the pill height so content is centred and the whole pill is the tap
+  // target.
+  Widget _content(
+    BuildContext context,
+    Duration duration,
+    bool expanded,
+    Color foreground,
+  ) => SizedBox(
+    height: double.infinity,
+    child: Align(
+      widthFactor: 1,
+      child: AnimatedPadding(
+        duration: duration,
+        curve: Easing.emphasizedDecelerate,
+        padding: expanded
+            ? widget.expandedPadding ?? widget.padding
+            : widget.padding,
+        child: widget.builder(
+          context,
+          BarPillState(
+            expanded: expanded,
+            pressed: _pressed,
+            foreground: foreground,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// The capsule behind a pill made of several controls, such as workspaces.
 class BarPillGroup extends StatelessWidget {
-  const BarPillGroup({super.key, required this.child});
+  const BarPillGroup({super.key, required this.child, this.card});
 
   final Widget child;
+  final BarPillCard? card;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-    shape: const StadiumBorder(),
-    child: SizedBox(height: 32, child: child),
-  );
+  Widget build(BuildContext context) =>
+      BarPill(group: true, card: card, builder: (_, _) => child);
 }
 
 /// A pill outline whose corners on an attached card's side round where the

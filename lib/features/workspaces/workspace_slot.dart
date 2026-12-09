@@ -276,7 +276,7 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
                   child: DecoratedBox(
                     decoration: ShapeDecoration(
                       shape: StadiumBorder(
-                        side: BorderSide(color: colors.secondary, width: 2),
+                        side: BorderSide(color: colors.secondary, width: 3),
                       ),
                     ),
                   ),

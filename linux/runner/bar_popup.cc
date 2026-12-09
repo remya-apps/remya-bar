@@ -51,7 +51,8 @@ bool is_card(const char* kind) {
   return g_strcmp0(kind, "media") == 0 || g_strcmp0(kind, "battery") == 0 ||
       g_strcmp0(kind, "datetime") == 0 || g_strcmp0(kind, "resources") == 0 ||
       g_strcmp0(kind, "ai-usage") == 0 || g_strcmp0(kind, "time") == 0 ||
-      g_strcmp0(kind, "shelf") == 0 || is_weather_card(kind);
+      g_strcmp0(kind, "shelf") == 0 || g_strcmp0(kind, "workspace-preview") == 0 ||
+      is_weather_card(kind);
 }
 
 FlValue* copy_map(FlValue* source) {
@@ -430,14 +431,14 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   const bool sidebar = g_strcmp0(kind, "sidebar") == 0;
   const bool notifications = g_strcmp0(kind, "notifications") == 0;
   const bool panel = sidebar || notifications;
-  const bool overview = g_strcmp0(kind, "workspace-overview") == 0;
-  const bool tray = overview || g_strcmp0(kind, "tray-menu") == 0;
+  const bool tray = g_strcmp0(kind, "tray-menu") == 0;
   const bool card = is_card(kind);
   const bool weather = is_weather_card(kind);
   const bool calendar = g_strcmp0(kind, "datetime") == 0;
   const bool time = g_strcmp0(kind, "time") == 0;
   const bool shelf = g_strcmp0(kind, "shelf") == 0;
-  FlValue* details = calendar || time || sidebar || shelf
+  const bool workspaces = g_strcmp0(kind, "workspace-preview") == 0;
+  FlValue* details = calendar || time || sidebar || shelf || workspaces
       ? fl_value_lookup_string(args, "data") : nullptr;
   auto flag = [details](const char* name) {
     FlValue* value = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP
@@ -726,8 +727,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   if (tray) {
     // The pill ends 4px above the bar's exclusive edge.
     gtk_layer_set_margin(GTK_WINDOW(state->window), GTK_LAYER_SHELL_EDGE_LEFT,
-        CLAMP(rect.x + (overview ? (rect.width - width) / 2 : 0),
-              0, MAX(0, monitor.width - width)));
+        CLAMP(rect.x, 0, MAX(0, monitor.width - width)));
   }
   if (card) state->card_width = width;
   state->width = width;

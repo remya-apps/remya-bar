@@ -7,6 +7,7 @@ import 'package:remya_bar/features/hyprland/hyprland_backend.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/window/bar_active_window.dart';
 import 'package:remya_bar/features/workspaces/bar_workspaces.dart';
+import 'package:remya_bar/features/workspaces/workspace_preview_data.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
@@ -49,7 +50,7 @@ void main() {
         ),
       );
       expect(find.byIcon(Icons.apps_rounded), findsNWidgets(2));
-      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(242, 32));
+      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(247, 32));
       expect(
         tester.getSize(find.byKey(const ValueKey('workspace-1'))),
         const Size(26, 26),
@@ -90,76 +91,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'hover shows the workspace tooltip and right click opens the overview',
-    (tester) async {
-      final calls = <MethodCall>[];
-      final popup = createTestPopup(calls: calls);
-      final backend = HyprlandBackend(
-        outputName: 'DP-1',
-        readSnapshot: ({required slotCount}) async => testHyprlandSnapshot,
-      );
-      addTearDown(backend.dispose);
-      await backend.refresh();
-      await tester.pumpWidget(
-        BarPopupScope(
-          popup: popup,
-          theme: RemyaTheme.fromConfig(const ThemeConfig()),
-          child: MaterialApp(
-            theme: barTheme(ThemeData()),
-            home: Scaffold(
-              body: Align(
-                alignment: .topLeft,
-                child: SizedBox(
-                  height: 32,
-                  child: BarWorkspaces(backend: backend),
-                ),
+  testWidgets('hover previews workspaces and right click focuses the preview', (
+    tester,
+  ) async {
+    final calls = <MethodCall>[];
+    final popup = createTestPopup(calls: calls);
+    final backend = HyprlandBackend(
+      outputName: 'DP-1',
+      readSnapshot: ({required slotCount}) async => testHyprlandSnapshot,
+    );
+    addTearDown(backend.dispose);
+    await backend.refresh();
+    await tester.pumpWidget(
+      BarPopupScope(
+        popup: popup,
+        theme: RemyaTheme.fromConfig(const ThemeConfig()),
+        child: MaterialApp(
+          theme: barTheme(ThemeData()),
+          home: Scaffold(
+            body: Align(
+              alignment: .topLeft,
+              child: SizedBox(
+                height: 32,
+                child: BarWorkspaces(backend: backend),
               ),
             ),
           ),
         ),
-      );
-      final mouse = await tester.createGesture(
-        kind: .mouse,
-        buttons: kSecondaryMouseButton,
-      );
-      await mouse.addPointer(location: Offset.zero);
-      await mouse.moveTo(
-        tester.getCenter(find.byKey(const ValueKey('workspace-3'))),
-      );
-      await tester.pump(const Duration(milliseconds: 700));
-      await mouse.down(
-        tester.getCenter(find.byKey(const ValueKey('workspace-3'))),
-      );
-      await mouse.up();
-      await tester.pump(const Duration(milliseconds: 700));
-      await mouse.moveTo(const Offset(400, 100));
-      await tester.pump();
-      await tester.pumpWidget(const SizedBox.shrink());
-      expect(
-        calls
-            .where((call) => call.method == 'show')
-            .map((call) => call.arguments['kind']),
-        ['tooltip', workspaceOverviewKind],
-      );
-      final overview = calls.firstWhere(
-        (call) => call.arguments['kind'] == workspaceOverviewKind,
-      );
-      final rows = overview.arguments['data']['workspaces'] as List;
-      expect(rows.singleWhere((row) => row['address'] == 'Notes'), {
-        'address': 'Notes',
-        'name': 'Notes',
-        'owner': 'DP-2',
-        'count': 0,
-        'active': false,
-      });
-      expect(
-        calls.first.arguments['data']['message'],
-        'Workspace Writing · Display 1 (DP-1)\neditor',
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    final mouse = await tester.createGesture(
+      kind: .mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('workspace-3'))),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await mouse.down(
+      tester.getCenter(find.byKey(const ValueKey('workspace-3'))),
+    );
+    await mouse.up();
+    await tester.pump(const Duration(milliseconds: 700));
+    await mouse.moveTo(const Offset(400, 100));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox.shrink());
+    final shows = calls.where((call) => call.method == 'show').toList();
+    expect(shows.map((call) => call.arguments['kind']), [
+      workspacePreviewKind,
+      workspacePreviewKind,
+    ]);
+    expect(shows.first.arguments['data']['activated'], isNull);
+    expect(shows.last.arguments['data']['activated'], isTrue);
+    final tiles = shows.last.arguments['data']['workspaces'] as List;
+    expect(tiles, hasLength(8));
+    expect(tiles[2], containsPair('active', true));
+    expect((tiles[2]['windows'] as List).single['address'], '0xa');
+    // Workspace 2 is shown on the other output, numbered 2.
+    expect(tiles[1], containsPair('owner', 2));
+    expect(tiles[1], containsPair('visible', true));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('wheel and back button use the owner output actions', (
     tester,
@@ -247,6 +240,9 @@ void main() {
       snapshot = HyprlandSnapshot(
         monitors: [
           HyprlandMonitor(
+            width: 1920,
+            height: 1080,
+            scale: 1,
             fullscreen: false,
             name: 'DP-1',
             outputNumber: 1,
@@ -295,6 +291,9 @@ void main() {
         readSnapshot: ({required slotCount}) async => HyprlandSnapshot(
           monitors: [
             HyprlandMonitor(
+              width: 1920,
+              height: 1080,
+              scale: 1,
               fullscreen: false,
               name: 'DP-1',
               outputNumber: 1,
@@ -331,7 +330,7 @@ void main() {
         ),
       );
       expect(find.text('scratchpad'), findsOneWidget);
-      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(282, 32));
+      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(287, 32));
       expect(find.text('+2'), findsOneWidget);
       // Empty workspaces show their number instead of a dot.
       expect(find.text('8'), findsOneWidget);
@@ -342,7 +341,7 @@ void main() {
       expect(find.text('scratchpad'), findsNothing);
       expect(find.text('+2'), findsNothing);
       expect(find.text('8'), findsOneWidget);
-      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(242, 32));
+      expect(tester.getSize(find.byType(BarWorkspaces)), const Size(247, 32));
     },
   );
 

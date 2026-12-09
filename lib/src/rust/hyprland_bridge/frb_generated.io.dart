@@ -40,6 +40,9 @@ abstract class HyprlandRustLibApiImplPlatform
   HyprlandWindow dco_decode_box_autoadd_hyprland_window(dynamic raw);
 
   @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
   HyprlandMonitor dco_decode_hyprland_monitor(dynamic raw);
 
   @protected
@@ -113,6 +116,9 @@ abstract class HyprlandRustLibApiImplPlatform
   HyprlandWindow sse_decode_box_autoadd_hyprland_window(
     SseDeserializer deserializer,
   );
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
   HyprlandMonitor sse_decode_hyprland_monitor(SseDeserializer deserializer);
@@ -203,6 +209,9 @@ abstract class HyprlandRustLibApiImplPlatform
     HyprlandWindow self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_hyprland_monitor(

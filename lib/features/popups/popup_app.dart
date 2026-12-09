@@ -18,8 +18,8 @@ import '../time/bar_time.dart';
 import '../time/time_backend.dart';
 import '../time/time_pinned.dart';
 import '../tray/tray_menu_popup.dart';
-import '../workspaces/bar_workspaces.dart';
-import '../workspaces/workspace_overview.dart';
+import '../workspaces/workspace_preview_card.dart';
+import '../workspaces/workspace_preview_data.dart';
 import 'bar_card_surface.dart';
 import 'bar_detail_card.dart';
 import 'bar_popup.dart';
@@ -60,6 +60,7 @@ class _BarPopupAppState extends State<BarPopupApp>
     timeKind,
     shelfKind,
     aiUsageKind,
+    workspacePreviewKind,
   }.contains(_kind);
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) == true ||
@@ -176,7 +177,7 @@ class _BarPopupAppState extends State<BarPopupApp>
             aiUsageKind,
             notificationToastsKind,
             osdKind,
-            workspaceOverviewKind,
+            workspacePreviewKind,
           }.contains(arguments['kind'])) {
         throw PlatformException(
           code: 'invalid-content',
@@ -417,9 +418,12 @@ class _BarPopupAppState extends State<BarPopupApp>
             scale: textScale,
             tray: _data['tray'] == true,
           ),
-          workspaceOverviewKind => WorkspaceOverview(
-            workspaces: details['workspaces'] as List? ?? const [],
+          workspacePreviewKind => WorkspacePreviewCard(
+            key: ValueKey(_opening),
+            data: details,
             onAction: _action,
+            styleVariant: _theme!.styleVariant,
+            emergence: _emergence,
           ),
           notificationToastsKind => NotificationToasts(
             data: details,

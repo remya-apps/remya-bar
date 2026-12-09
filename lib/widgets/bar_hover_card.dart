@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/popups/bar_card_surface.dart';
 import '../features/popups/bar_popup.dart';
+import '../features/workspaces/workspace_preview_data.dart';
 
 /// A live Flutter card hosted outside the fixed-height bar surface.
 class BarHoverCard extends StatefulWidget {
@@ -20,6 +21,7 @@ class BarHoverCard extends StatefulWidget {
     this.builder,
     this.onTap,
     this.openOnTap = false,
+    this.openOnSecondaryTap = false,
     this.hoverOpens = true,
     this.seedColor,
   }) : assert((child == null) != (builder == null));
@@ -33,6 +35,9 @@ class BarHoverCard extends StatefulWidget {
   final Widget Function(BuildContext context, VoidCallback? onTap)? builder;
   final VoidCallback? onTap;
   final bool openOnTap;
+
+  /// A secondary click opens the card with keyboard focus.
+  final bool openOnSecondaryTap;
   final bool hoverOpens;
   final Color? seedColor;
 
@@ -79,7 +84,12 @@ class _BarHoverCardState extends State<BarHoverCard> {
       if (widget.seedColor case final seed?)
         'cardSeed': seed.toARGB32() & 0xFFFFFF,
       if (activated &&
-          const {'datetime', 'time', 'shelf'}.contains(widget.kind))
+          const {
+            'datetime',
+            'time',
+            'shelf',
+            workspacePreviewKind,
+          }.contains(widget.kind))
         'activated': true,
       'scale': MediaQuery.textScalerOf(context).scale(1),
     };
@@ -207,13 +217,21 @@ class _BarHoverCardState extends State<BarHoverCard> {
         _send(popup.leave(kind: widget.kind));
       }
     },
-    child: widget.builder != null
-        ? widget.builder!(context, widget.openOnTap ? _activate : widget.onTap)
-        : widget.onTap == null && !widget.openOnTap
-        ? widget.child!
-        : InkWell(
-            onTap: widget.openOnTap ? _activate : widget.onTap,
-            child: widget.child,
-          ),
+    child: widget.openOnSecondaryTap
+        ? GestureDetector(
+            behavior: .opaque,
+            onSecondaryTap: _activate,
+            child: _content,
+          )
+        : _content,
   );
+
+  Widget get _content => widget.builder != null
+      ? widget.builder!(context, widget.openOnTap ? _activate : widget.onTap)
+      : widget.onTap == null && !widget.openOnTap
+      ? widget.child!
+      : InkWell(
+          onTap: widget.openOnTap ? _activate : widget.onTap,
+          child: widget.child,
+        );
 }

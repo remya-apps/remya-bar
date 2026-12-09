@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1426645919;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 138740584;
 
 // Section: executor
 
@@ -244,6 +244,44 @@ fn wire__crate__api__hyprland_toggle_special_impl(
         },
     )
 }
+fn wire__crate__api__hyprland_window_preview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hyprland_window_preview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_stable_id = <String>::sse_decode(&mut deserializer);
+            let api_scale = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::hyprland_window_preview(api_stable_id, api_scale).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__subscribe_hyprland_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -321,6 +359,13 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::api::HyprlandMonitor {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -328,6 +373,9 @@ impl SseDecode for crate::api::HyprlandMonitor {
         let mut var_outputNumber = <u32>::sse_decode(deserializer);
         let mut var_x = <i32>::sse_decode(deserializer);
         let mut var_y = <i32>::sse_decode(deserializer);
+        let mut var_width = <i32>::sse_decode(deserializer);
+        let mut var_height = <i32>::sse_decode(deserializer);
+        let mut var_scale = <f64>::sse_decode(deserializer);
         let mut var_activeWorkspaceAddress = <String>::sse_decode(deserializer);
         let mut var_specialWorkspaceAddress = <Option<String>>::sse_decode(deserializer);
         let mut var_specialWorkspaceName = <Option<String>>::sse_decode(deserializer);
@@ -340,6 +388,9 @@ impl SseDecode for crate::api::HyprlandMonitor {
             output_number: var_outputNumber,
             x: var_x,
             y: var_y,
+            width: var_width,
+            height: var_height,
+            scale: var_scale,
             active_workspace_address: var_activeWorkspaceAddress,
             special_workspace_address: var_specialWorkspaceAddress,
             special_workspace_name: var_specialWorkspaceName,
@@ -386,12 +437,24 @@ impl SseDecode for crate::api::HyprlandWindow {
         let mut var_appId = <String>::sse_decode(deserializer);
         let mut var_workspaceAddress = <Option<String>>::sse_decode(deserializer);
         let mut var_monitorName = <String>::sse_decode(deserializer);
+        let mut var_x = <i32>::sse_decode(deserializer);
+        let mut var_y = <i32>::sse_decode(deserializer);
+        let mut var_width = <i32>::sse_decode(deserializer);
+        let mut var_height = <i32>::sse_decode(deserializer);
+        let mut var_floating = <bool>::sse_decode(deserializer);
+        let mut var_stableId = <String>::sse_decode(deserializer);
         return crate::api::HyprlandWindow {
             address: var_address,
             title: var_title,
             app_id: var_appId,
             workspace_address: var_workspaceAddress,
             monitor_name: var_monitorName,
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            height: var_height,
+            floating: var_floating,
+            stable_id: var_stableId,
         };
     }
 }
@@ -574,7 +637,8 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__hyprland_snapshot_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__hyprland_switch_workspace_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__hyprland_toggle_special_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__subscribe_hyprland_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__hyprland_window_preview_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__subscribe_hyprland_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -601,6 +665,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::HyprlandMonitor {
             self.output_number.into_into_dart().into_dart(),
             self.x.into_into_dart().into_dart(),
             self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.scale.into_into_dart().into_dart(),
             self.active_workspace_address.into_into_dart().into_dart(),
             self.special_workspace_address.into_into_dart().into_dart(),
             self.special_workspace_name.into_into_dart().into_dart(),
@@ -664,6 +731,12 @@ impl flutter_rust_bridge::IntoDart for crate::api::HyprlandWindow {
             self.app_id.into_into_dart().into_dart(),
             self.workspace_address.into_into_dart().into_dart(),
             self.monitor_name.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.floating.into_into_dart().into_dart(),
+            self.stable_id.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -753,6 +826,13 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for f64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::HyprlandMonitor {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -760,6 +840,9 @@ impl SseEncode for crate::api::HyprlandMonitor {
         <u32>::sse_encode(self.output_number, serializer);
         <i32>::sse_encode(self.x, serializer);
         <i32>::sse_encode(self.y, serializer);
+        <i32>::sse_encode(self.width, serializer);
+        <i32>::sse_encode(self.height, serializer);
+        <f64>::sse_encode(self.scale, serializer);
         <String>::sse_encode(self.active_workspace_address, serializer);
         <Option<String>>::sse_encode(self.special_workspace_address, serializer);
         <Option<String>>::sse_encode(self.special_workspace_name, serializer);
@@ -795,6 +878,12 @@ impl SseEncode for crate::api::HyprlandWindow {
         <String>::sse_encode(self.app_id, serializer);
         <Option<String>>::sse_encode(self.workspace_address, serializer);
         <String>::sse_encode(self.monitor_name, serializer);
+        <i32>::sse_encode(self.x, serializer);
+        <i32>::sse_encode(self.y, serializer);
+        <i32>::sse_encode(self.width, serializer);
+        <i32>::sse_encode(self.height, serializer);
+        <bool>::sse_encode(self.floating, serializer);
+        <String>::sse_encode(self.stable_id, serializer);
     }
 }
 

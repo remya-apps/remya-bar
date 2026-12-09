@@ -30,6 +30,7 @@ extension _PopupActions on _RemyaBarAppState {
             timeKind,
             shelfKind,
             aiUsageKind,
+            workspacePreviewKind,
           }.contains(kind) ||
           open is! bool) {
         throw const FormatException('Invalid card state');
@@ -146,7 +147,25 @@ extension _PopupActions on _RemyaBarAppState {
           !await backend.switchWorkspace(args['address'] as String)) {
         throw StateError('Workspace unavailable');
       }
-      await _popup.hide(kind: workspaceOverviewKind);
+      await _popup.hide(kind: workspacePreviewKind);
+    } else if (action == 'window.focus' && args['address'] is String) {
+      final backend = widget.hyprland;
+      if (backend == null ||
+          !await backend.focusWindow(args['address'] as String)) {
+        throw StateError('Window unavailable');
+      }
+      await _popup.hide(kind: workspacePreviewKind);
+    } else if (action == 'window.move' &&
+        args['address'] is String &&
+        args['workspace'] is String) {
+      final backend = widget.hyprland;
+      if (backend == null ||
+          !await backend.moveWindow(
+            args['address'] as String,
+            args['workspace'] as String,
+          )) {
+        throw StateError('Window unavailable');
+      }
     } else if (action == 'media.volume' &&
         args['output'] is String &&
         args['percent'] is num) {

@@ -40,7 +40,6 @@ flutter:
     - assets/icons/ai_usage/
     - assets/icons/resources/
     - assets/icons/datetime/
-    - assets/icons/workspaces/
     - assets/icons/keyboard/
     - assets/icons/osd/
     - assets/icons/weather/

@@ -36,7 +36,7 @@
 - Apply setting changes immediately when the setting supports immediate application and doing so is appropriate; do not add an unnecessary Apply button.
 - For settings that require a system restart, show a global "Reboot to apply" status bar with Restart now and Later actions, and a local explanation beside the setting. State application restart or sign-in requirements accurately when a full reboot is unnecessary.
 - Build settings controls from `remya_ui` as specified in Core's `docs/settings-controls.md` (choices, `SettingsButton` variants, sliders, number fields, metrics). Do not use Material `SegmentedButton`, dropdowns or `OutlinedButton` in settings rows.
-- Offer Undo only through `BarUndoWindow`/`BarUndoBar` as specified in `docs/ui/undo.md`, and build unconfigured or first-load-failed cards with `BarSetupPrompt` as specified in `docs/ui/setup-prompts.md`. Build pills from `BarPill`/`BarPillGroup` as specified in `docs/ui/pills.md`. Update those documents with any change to the patterns.
+- Offer Undo only through `BarUndoWindow`/`BarUndoBar` as specified in `docs/ui/undo.md`, and build unconfigured or first-load-failed cards with `BarSetupPrompt` as specified in `docs/ui/setup-prompts.md`. Build pills from `BarPill`/`BarPillGroup` and mark displays with `outputShape` as specified in `docs/ui/pills.md`. Update those documents with any change to the patterns.
 - Keep tooltips and other user-facing hints concise. Prefer a short name or status over an action sentence; use `Settings`, not `Open Remya Settings`. Put detailed diagnostics in logs or an appropriate detail view.
 - Let the native runner own initial window setup and respect Wayland compositor policy.
 

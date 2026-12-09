@@ -88,6 +88,9 @@ void main() {
           focusedOutput: 'DP-1',
           monitors: [
             HyprlandMonitor(
+              width: 1920,
+              height: 1080,
+              scale: 1,
               fullscreen: true,
               name: 'DP-1',
               outputNumber: 0,
@@ -344,6 +347,9 @@ void main() {
       readSnapshot: ({required slotCount}) async => const HyprlandSnapshot(
         monitors: [
           HyprlandMonitor(
+            width: 1920,
+            height: 1080,
+            scale: 1,
             fullscreen: false,
             name: 'DP-1',
             outputNumber: 1,
@@ -512,6 +518,9 @@ void main() {
       readSnapshot: ({required slotCount}) async => HyprlandSnapshot(
         monitors: [
           HyprlandMonitor(
+            width: 1920,
+            height: 1080,
+            scale: 1,
             fullscreen: false,
             name: 'DP-1',
             outputNumber: 1,
@@ -520,6 +529,12 @@ void main() {
             activeWorkspaceAddress: '1',
             currentWindow: hasWindow
                 ? const HyprlandWindow(
+                    x: 0,
+                    y: 0,
+                    width: 800,
+                    height: 600,
+                    floating: false,
+                    stableId: '',
                     address: '0x1',
                     title:
                         'A very long window title that must not widen the slot',

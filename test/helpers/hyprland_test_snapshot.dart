@@ -3,6 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:remya_bar/features/hyprland/hyprland_backend.dart';
 
 const testHyprlandWindow = HyprlandWindow(
+  x: 0,
+  y: 0,
+  width: 800,
+  height: 600,
+  floating: false,
+  stableId: '',
   address: '0xa',
   title: 'Report',
   appId: 'editor',
@@ -90,6 +96,9 @@ const testHyprlandSlots = [
 const testHyprlandSnapshot = HyprlandSnapshot(
   monitors: [
     HyprlandMonitor(
+      width: 1920,
+      height: 1080,
+      scale: 1,
       fullscreen: false,
       name: 'DP-1',
       outputNumber: 1,
@@ -100,6 +109,9 @@ const testHyprlandSnapshot = HyprlandSnapshot(
       workspaceSlots: testHyprlandSlots,
     ),
     HyprlandMonitor(
+      width: 1920,
+      height: 1080,
+      scale: 1,
       fullscreen: false,
       name: 'DP-2',
       outputNumber: 2,

@@ -41,6 +41,14 @@ struct Monitor {
     x: i32,
     y: i32,
     #[serde(default)]
+    width: i32,
+    #[serde(default)]
+    height: i32,
+    #[serde(default = "unit_scale")]
+    scale: f64,
+    #[serde(default)]
+    transform: i32,
+    #[serde(default)]
     focused: bool,
     active_workspace: WorkspaceRef,
     special_workspace: WorkspaceRef,
@@ -72,6 +80,34 @@ struct Client {
     focus_history: i32,
     #[serde(default)]
     size: [i32; 2],
+    #[serde(default)]
+    at: [i32; 2],
+    #[serde(default)]
+    floating: bool,
+    #[serde(default, rename = "stableId")]
+    stable_id: String,
+}
+
+fn unit_scale() -> f64 {
+    1.0
+}
+
+impl Monitor {
+    /// Logical size: physical pixels divided by scale, swapped when rotated.
+    fn logical_size(&self) -> (i32, i32) {
+        let scale = if self.scale.is_finite() && self.scale > 0.0 {
+            self.scale
+        } else {
+            1.0
+        };
+        let width = (f64::from(self.width) / scale).round() as i32;
+        let height = (f64::from(self.height) / scale).round() as i32;
+        if self.transform % 2 == 1 {
+            (height, width)
+        } else {
+            (width, height)
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -121,16 +157,24 @@ pub fn parse(
         return Err("Invalid Hyprland monitor snapshot".into());
     }
     monitors.sort_by(|a, b| (a.y, a.x, &a.name).cmp(&(b.y, b.x, &b.name)));
-    let window = |client: &Client| HyprlandWindow {
-        address: client.address.clone(),
-        title: client.title.clone(),
-        app_id: client.class.clone(),
-        workspace_address: client.workspace.address.clone(),
-        monitor_name: monitors
-            .iter()
-            .find(|monitor| monitor.id == client.monitor)
-            .map(|monitor| monitor.name.clone())
-            .unwrap_or_default(),
+    let window = |client: &Client| {
+        let monitor = monitors.iter().find(|monitor| monitor.id == client.monitor);
+        let origin = monitor.map_or((0, 0), |monitor| (monitor.x, monitor.y));
+        HyprlandWindow {
+            address: client.address.clone(),
+            title: client.title.clone(),
+            app_id: client.class.clone(),
+            workspace_address: client.workspace.address.clone(),
+            monitor_name: monitor
+                .map(|monitor| monitor.name.clone())
+                .unwrap_or_default(),
+            x: client.at[0] - origin.0,
+            y: client.at[1] - origin.1,
+            width: client.size[0].max(0),
+            height: client.size[1].max(0),
+            floating: client.floating,
+            stable_id: client.stable_id.clone(),
+        }
     };
     let mut focused = monitors.iter().filter(|monitor| monitor.focused);
     let focused_output = focused.next().filter(|_| focused.next().is_none());
@@ -166,11 +210,19 @@ pub fn parse(
                         client.focus_history,
                     )
                 });
+                let (width, height) = monitor.logical_size();
                 HyprlandMonitor {
                     name: monitor.name.clone(),
                     output_number: index as u32 + 1,
                     x: monitor.x,
                     y: monitor.y,
+                    width,
+                    height,
+                    scale: if monitor.scale.is_finite() && monitor.scale > 0.0 {
+                        monitor.scale
+                    } else {
+                        1.0
+                    },
                     active_workspace_address: active_address.into(),
                     special_workspace_address: special_address.map(str::to_owned),
                     special_workspace_name: monitor
@@ -527,6 +579,38 @@ mod tests {
             ["1", "2", "3"]
         );
         assert_eq!(state.workspaces[1].windows[0].monitor_name, "DP-2");
+    }
+
+    #[test]
+    fn window_geometry_is_logical_and_relative_to_its_monitor() {
+        let state = parse(
+            r#"[{"id":0,"name":"DP-1","x":0,"y":0,"activeWorkspace":{"id":1},"specialWorkspace":{}},
+                {"id":1,"name":"DP-2","x":1536,"y":0,"width":2560,"height":1600,"scale":1.6,"transform":1,"activeWorkspace":{"id":2},"specialWorkspace":{}}]"#,
+            r#"[{"id":2,"name":"2","monitor":"DP-2","windows":1,"lastwindow":"0xb"}]"#,
+            r#"[{"address":"0xb","title":"T","class":"c","workspace":{"id":2},"monitor":1,"mapped":true,"hidden":false,"focusHistoryID":0,
+                 "at":[1546,50],"size":[980,700],"floating":true,"stableId":"18000007"}]"#,
+            "{}",
+            &HashSet::new(),
+            8,
+        )
+        .unwrap();
+        let monitor = &state.monitors[1];
+        assert_eq!(
+            (monitor.width, monitor.height, monitor.scale),
+            (1000, 1600, 1.6)
+        );
+        let window = &state.workspaces[0].windows[0];
+        assert_eq!(
+            (
+                window.x,
+                window.y,
+                window.width,
+                window.height,
+                window.floating
+            ),
+            (10, 50, 980, 700, true)
+        );
+        assert_eq!(window.stable_id, "18000007");
     }
 
     #[test]

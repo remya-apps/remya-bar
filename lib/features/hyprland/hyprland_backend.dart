@@ -16,7 +16,8 @@ export '../../src/rust/hyprland_bridge/api.dart'
         HyprlandMonitor,
         HyprlandWorkspace,
         HyprlandWorkspaceSlot,
-        HyprlandWindow;
+        HyprlandWindow,
+        hyprlandWindowPreview;
 
 const _eventWindow = Duration(milliseconds: 80);
 
@@ -436,6 +437,33 @@ class HyprlandBackend extends ChangeNotifier {
         slotCount: count,
       ),
     );
+  }
+
+  /// Focuses window [address], switching to its workspace.
+  Future<bool> focusWindow(String address) =>
+      _windowDispatch(address, 'hl.dsp.focus({ window = "address:$address" })');
+
+  /// Moves window [address] to slot [workspace] without following it.
+  Future<bool> moveWindow(String address, String workspace) async =>
+      workspaceSlots.any(
+        (slot) => slot.id > 0 && slot.id.toString() == workspace,
+      ) &&
+      await _windowDispatch(
+        address,
+        'hl.dsp.window.move({ workspace = "$workspace", follow = false, '
+        'window = "address:$address" })',
+      );
+
+  // Only addresses of the current snapshot reach the Lua expression.
+  Future<bool> _windowDispatch(String address, String dispatcher) async {
+    if (_disposed ||
+        !allWorkspaces.any(
+          (workspace) =>
+              workspace.windows.any((window) => window.address == address),
+        )) {
+      return false;
+    }
+    return (await request('dispatch $dispatcher')).trim() == 'ok';
   }
 
   Future<void> scroll(int direction) async {

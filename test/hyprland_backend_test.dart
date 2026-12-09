@@ -61,6 +61,9 @@ void main() {
           monitors: [
             for (final output in testHyprlandSnapshot.monitors)
               HyprlandMonitor(
+                width: 1920,
+                height: 1080,
+                scale: 1,
                 fullscreen: output.name == 'DP-2',
                 name: output.name,
                 outputNumber: output.outputNumber,
@@ -207,6 +210,9 @@ void main() {
       readSnapshot: ({required slotCount}) async => const HyprlandSnapshot(
         monitors: [
           HyprlandMonitor(
+            width: 1920,
+            height: 1080,
+            scale: 1,
             fullscreen: false,
             name: 'DP-1',
             outputNumber: 1,
@@ -216,6 +222,9 @@ void main() {
             workspaceSlots: [],
           ),
           HyprlandMonitor(
+            width: 1920,
+            height: 1080,
+            scale: 1,
             fullscreen: false,
             name: 'DP-2',
             outputNumber: 2,

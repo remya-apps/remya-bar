@@ -1,22 +1,39 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../widgets/bar_tooltip.dart';
+import '../../widgets/bar_icon_trim.dart';
 import '../hyprland/hyprland_backend.dart';
 
-const _triangleOutline = 'assets/icons/workspaces/soft-triangle-outline.svg';
-const _triangleTag = 'assets/icons/workspaces/soft-triangle-tag.svg';
-
-bool _isTriangle(int number) => (number - 1) % 4 == 2;
+/// The Material shape for display [number]: its corners or lobes count the
+/// number, so shape and digit agree (circle 1, bun 2, triangle 3, ...).
+RoundedPolygon outputShape(int number) => switch (number) {
+  1 => MaterialShapes.circle,
+  2 => MaterialShapes.bun,
+  3 => MaterialShapes.triangle,
+  4 => MaterialShapes.cookie4Sided,
+  5 => MaterialShapes.pentagon,
+  6 => MaterialShapes.cookie6Sided,
+  7 => MaterialShapes.cookie7Sided,
+  8 => MaterialShapes.clover8Leaf,
+  9 => MaterialShapes.cookie9Sided,
+  _ => MaterialShapes.cookie12Sided,
+};
 
 class OutputMark extends StatelessWidget {
-  const OutputMark({super.key, required this.number, required this.size});
+  const OutputMark({
+    super.key,
+    required this.number,
+    required this.size,
+    this.strong = false,
+  });
 
   final int number;
   final double size;
+
+  /// Uses the stronger `tertiary` role: on a `tertiaryContainer` surface, or
+  /// for a workspace its display shows right now.
+  final bool strong;
 
   @override
   Widget build(BuildContext context) {
@@ -25,128 +42,61 @@ class OutputMark extends StatelessWidget {
     // Compact marks are the Super-held owner pips: shape only, outlined in
     // the pill colour so they stay legible over slot content.
     final compact = size <= 10;
-    final fill = compact ? colors.tertiary : colors.tertiaryContainer;
-    final outline = BorderSide(
-      color: colors.surfaceContainerHigh,
-      width: 1.5,
-      strokeAlign: BorderSide.strokeAlignOutside,
-    );
-    final label = compact
-        ? null
-        : Center(
-            child: Text(
-              '$number',
-              textScaler: .noScaling,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: colors.onTertiaryContainer,
-                fontSize: 11,
-                fontWeight: .w600,
-              ),
-            ),
-          );
     return SizedBox.square(
       dimension: size,
-      child: _isTriangle(number)
-          ? Stack(
-              alignment: .center,
-              children: [
-                OverflowBox(
-                  maxWidth: compact ? size : 23,
-                  maxHeight: compact ? size : 22,
-                  child: SvgPicture.asset(
-                    _triangleTag,
-                    colorMapper: _TriangleTagColors(
-                      fill,
-                      compact ? outline.color : null,
-                    ),
-                    excludeFromSemantics: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: compact || strong ? colors.tertiary : colors.tertiaryContainer,
+          shape: MaterialShapeBorder(
+            shape: outputShape(number),
+            side: compact
+                ? BorderSide(
+                    color: colors.surfaceContainerHigh,
+                    width: 1.5,
+                    strokeAlign: BorderSide.strokeAlignOutside,
+                  )
+                : .none,
+          ),
+        ),
+        child: compact
+            ? null
+            : Align(
+                // A triangle's visual centre sits below its box centre.
+                alignment: Alignment(0, number == 3 ? .35 : 0),
+                child: Text(
+                  '$number',
+                  textScaler: .noScaling,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: strong
+                        ? colors.onTertiary
+                        : colors.onTertiaryContainer,
+                    fontSize: 11,
+                    fontWeight: .w600,
                   ),
                 ),
-                ?label,
-              ],
-            )
-          : DecoratedBox(
-              decoration: ShapeDecoration(
-                color: fill,
-                shape: MaterialShapeBorder(
-                  shape: _outputShape(number),
-                  side: compact ? outline : .none,
-                ),
               ),
-              child: label,
-            ),
+      ),
     );
   }
 }
 
-class _TriangleTagColors extends ColorMapper {
-  const _TriangleTagColors(this.fill, this.stroke);
-
-  final Color fill;
-  final Color? stroke;
-
-  @override
-  Color substitute(
-    String? id,
-    String elementName,
-    String attributeName,
-    Color color,
-  ) => id != 'Shape'
-      ? color
-      : attributeName == 'fill'
-      ? fill
-      : stroke ?? color;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _TriangleTagColors &&
-      fill == other.fill &&
-      stroke == other.stroke;
-
-  @override
-  int get hashCode => Object.hash(fill, stroke);
-}
-
-RoundedPolygon _outputShape(int number) => switch ((number - 1) % 4) {
-  0 => MaterialShapes.circle,
-  1 => MaterialShapes.cookie4Sided,
-  2 => MaterialShapes.triangle,
-  _ => MaterialShapes.sunny,
-};
-
-class _VisibleRing extends StatelessWidget {
-  const _VisibleRing({required this.number});
+/// A workspace shown on another display sits on that display's shape: the
+/// shape is the container behind the slot content, never a stroke over it.
+class _VisibleShape extends StatelessWidget {
+  const _VisibleShape({required this.number});
 
   final int number;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    if (_isTriangle(number)) {
-      return SvgPicture.asset(
-        _triangleOutline,
-        width: 24,
-        height: 24,
-        colorFilter: ColorFilter.mode(colors.tertiary, .srcIn),
-        excludeFromSemantics: true,
-      );
-    }
-    return SizedBox.square(
-      dimension: 22,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: MaterialShapeBorder(
-            shape: _outputShape(number),
-            side: BorderSide(
-              color: colors.tertiary,
-              width: 1.5,
-              strokeAlign: BorderSide.strokeAlignCenter,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 24,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: Theme.of(context).colorScheme.tertiaryContainer,
+        shape: MaterialShapeBorder(shape: outputShape(number)),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class WorkspaceSlot extends StatefulWidget {
@@ -209,11 +159,14 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
         : 'Display ${owner.outputNumber} (${owner.name})';
     final apps = slot.apps.where((name) => name.isNotEmpty).join(', ');
     final label =
-        'Workspace ${slot.name} · $outputName${apps.isEmpty ? '' : '\n$apps'}';
+        'Workspace ${slot.name}, $outputName${apps.isEmpty ? '' : ', $apps'}';
     final colors = Theme.of(context).colorScheme;
     final numbers = backend.superHeld;
+    final onShape = visible && showOwner;
     final color = slot.active
         ? colors.onPrimary
+        : onShape
+        ? colors.onTertiaryContainer
         : slot.occupied && !other
         ? colors.onSecondaryContainer
         : colors.onSurfaceVariant;
@@ -222,7 +175,9 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
       slot: slot,
       backend: backend,
       color: color,
-      bandColor: other
+      bandColor: onShape
+          ? colors.tertiaryContainer
+          : other
           ? colors.surfaceContainerHigh
           : colors.secondaryContainer,
     );
@@ -260,17 +215,17 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
                   ),
                 ),
               ),
+              if (onShape)
+                ScaleTransition(
+                  scale: _ringScale,
+                  child: _VisibleShape(number: owner.outputNumber),
+                ),
               // Only app icons of other outputs are dimmed; Super-held IDs
               // and visible workspaces stay at full strength.
               Opacity(
                 opacity: other && !visible && !numbers ? .6 : 1,
                 child: content,
               ),
-              if (visible && showOwner)
-                ScaleTransition(
-                  scale: _ringScale,
-                  child: _VisibleRing(number: owner.outputNumber),
-                ),
               if (focused)
                 Positioned.fill(
                   child: DecoratedBox(
@@ -325,11 +280,7 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
         },
       ),
     );
-    return BarTooltip(
-      message: label,
-      trayStyle: true,
-      child: SizedBox(width: double.infinity, height: 26, child: button),
-    );
+    return SizedBox(width: double.infinity, height: 26, child: button);
   }
 }
 
@@ -417,7 +368,7 @@ class _SlotContent extends StatelessWidget {
     );
   }
 
-  Widget _icon(String? app, double size) => _WorkspaceIcon(
+  Widget _icon(String? app, double size) => WorkspaceAppIcon(
     path: app == null ? null : backend.iconPath(app),
     color: color,
     size: size,
@@ -460,31 +411,27 @@ class _Count extends StatelessWidget {
   }
 }
 
-class _WorkspaceIcon extends StatelessWidget {
-  const _WorkspaceIcon({
+class WorkspaceAppIcon extends StatelessWidget {
+  const WorkspaceAppIcon({
+    super.key,
     required this.path,
     required this.color,
     required this.size,
+    this.round = true,
   });
 
   final String? path;
   final Color color;
   final double size;
 
+  /// Pill slots crop icons to circles; containers show them as drawn.
+  final bool round;
+
   @override
   Widget build(BuildContext context) {
     final fallback = Icon(Icons.apps_rounded, size: size, color: color);
-    return path == null
-        ? fallback
-        : ClipOval(
-            child: Image.file(
-              File(path!),
-              width: size,
-              height: size,
-              fit: .contain,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => fallback,
-            ),
-          );
+    if (path == null) return fallback;
+    final image = BarTrimmedIcon(path: path!, size: size, fallback: fallback);
+    return round ? ClipOval(child: image) : image;
   }
 }

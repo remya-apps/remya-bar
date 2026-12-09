@@ -73,7 +73,7 @@ class HyprlandRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1426645919;
+  int get rustContentHash => 138740584;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -104,6 +104,11 @@ abstract class HyprlandRustLibApi extends BaseApi {
   Future<void> crateApiHyprlandToggleSpecial({
     required String outputName,
     required int slotCount,
+  });
+
+  Future<Uint8List> crateApiHyprlandWindowPreview({
+    required String stableId,
+    required double scale,
   });
 
   Stream<HyprlandUpdate> crateApiSubscribeHyprland();
@@ -286,6 +291,41 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
       );
 
   @override
+  Future<Uint8List> crateApiHyprlandWindowPreview({
+    required String stableId,
+    required double scale,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(stableId, serializer);
+          sse_encode_f_64(scale, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiHyprlandWindowPreviewConstMeta,
+        argValues: [stableId, scale],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHyprlandWindowPreviewConstMeta =>
+      const TaskConstMeta(
+        debugName: "hyprland_window_preview",
+        argNames: ["stableId", "scale"],
+      );
+
+  @override
   Stream<HyprlandUpdate> crateApiSubscribeHyprland() {
     final sink = RustStreamSink<HyprlandUpdate>();
     unawaited(
@@ -297,7 +337,7 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 6,
+              funcId: 7,
               port: port_,
             );
           },
@@ -350,22 +390,31 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
   }
 
   @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   HyprlandMonitor dco_decode_hyprland_monitor(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return HyprlandMonitor(
       name: dco_decode_String(arr[0]),
       outputNumber: dco_decode_u_32(arr[1]),
       x: dco_decode_i_32(arr[2]),
       y: dco_decode_i_32(arr[3]),
-      activeWorkspaceAddress: dco_decode_String(arr[4]),
-      specialWorkspaceAddress: dco_decode_opt_String(arr[5]),
-      specialWorkspaceName: dco_decode_opt_String(arr[6]),
-      fullscreen: dco_decode_bool(arr[7]),
-      currentWindow: dco_decode_opt_box_autoadd_hyprland_window(arr[8]),
-      workspaceSlots: dco_decode_list_hyprland_workspace_slot(arr[9]),
+      width: dco_decode_i_32(arr[4]),
+      height: dco_decode_i_32(arr[5]),
+      scale: dco_decode_f_64(arr[6]),
+      activeWorkspaceAddress: dco_decode_String(arr[7]),
+      specialWorkspaceAddress: dco_decode_opt_String(arr[8]),
+      specialWorkspaceName: dco_decode_opt_String(arr[9]),
+      fullscreen: dco_decode_bool(arr[10]),
+      currentWindow: dco_decode_opt_box_autoadd_hyprland_window(arr[11]),
+      workspaceSlots: dco_decode_list_hyprland_workspace_slot(arr[12]),
     );
   }
 
@@ -399,14 +448,20 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
   HyprlandWindow dco_decode_hyprland_window(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return HyprlandWindow(
       address: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
       appId: dco_decode_String(arr[2]),
       workspaceAddress: dco_decode_opt_String(arr[3]),
       monitorName: dco_decode_String(arr[4]),
+      x: dco_decode_i_32(arr[5]),
+      y: dco_decode_i_32(arr[6]),
+      width: dco_decode_i_32(arr[7]),
+      height: dco_decode_i_32(arr[8]),
+      floating: dco_decode_bool(arr[9]),
+      stableId: dco_decode_String(arr[10]),
     );
   }
 
@@ -556,12 +611,21 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
   }
 
   @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
   HyprlandMonitor sse_decode_hyprland_monitor(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_name = sse_decode_String(deserializer);
     var var_outputNumber = sse_decode_u_32(deserializer);
     var var_x = sse_decode_i_32(deserializer);
     var var_y = sse_decode_i_32(deserializer);
+    var var_width = sse_decode_i_32(deserializer);
+    var var_height = sse_decode_i_32(deserializer);
+    var var_scale = sse_decode_f_64(deserializer);
     var var_activeWorkspaceAddress = sse_decode_String(deserializer);
     var var_specialWorkspaceAddress = sse_decode_opt_String(deserializer);
     var var_specialWorkspaceName = sse_decode_opt_String(deserializer);
@@ -577,6 +641,9 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
       outputNumber: var_outputNumber,
       x: var_x,
       y: var_y,
+      width: var_width,
+      height: var_height,
+      scale: var_scale,
       activeWorkspaceAddress: var_activeWorkspaceAddress,
       specialWorkspaceAddress: var_specialWorkspaceAddress,
       specialWorkspaceName: var_specialWorkspaceName,
@@ -616,12 +683,24 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
     var var_appId = sse_decode_String(deserializer);
     var var_workspaceAddress = sse_decode_opt_String(deserializer);
     var var_monitorName = sse_decode_String(deserializer);
+    var var_x = sse_decode_i_32(deserializer);
+    var var_y = sse_decode_i_32(deserializer);
+    var var_width = sse_decode_i_32(deserializer);
+    var var_height = sse_decode_i_32(deserializer);
+    var var_floating = sse_decode_bool(deserializer);
+    var var_stableId = sse_decode_String(deserializer);
     return HyprlandWindow(
       address: var_address,
       title: var_title,
       appId: var_appId,
       workspaceAddress: var_workspaceAddress,
       monitorName: var_monitorName,
+      x: var_x,
+      y: var_y,
+      width: var_width,
+      height: var_height,
+      floating: var_floating,
+      stableId: var_stableId,
     );
   }
 
@@ -839,6 +918,12 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
   void sse_encode_hyprland_monitor(
     HyprlandMonitor self,
     SseSerializer serializer,
@@ -848,6 +933,9 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
     sse_encode_u_32(self.outputNumber, serializer);
     sse_encode_i_32(self.x, serializer);
     sse_encode_i_32(self.y, serializer);
+    sse_encode_i_32(self.width, serializer);
+    sse_encode_i_32(self.height, serializer);
+    sse_encode_f_64(self.scale, serializer);
     sse_encode_String(self.activeWorkspaceAddress, serializer);
     sse_encode_opt_String(self.specialWorkspaceAddress, serializer);
     sse_encode_opt_String(self.specialWorkspaceName, serializer);
@@ -889,6 +977,12 @@ class HyprlandRustLibApiImpl extends HyprlandRustLibApiImplPlatform
     sse_encode_String(self.appId, serializer);
     sse_encode_opt_String(self.workspaceAddress, serializer);
     sse_encode_String(self.monitorName, serializer);
+    sse_encode_i_32(self.x, serializer);
+    sse_encode_i_32(self.y, serializer);
+    sse_encode_i_32(self.width, serializer);
+    sse_encode_i_32(self.height, serializer);
+    sse_encode_bool(self.floating, serializer);
+    sse_encode_String(self.stableId, serializer);
   }
 
   @protected

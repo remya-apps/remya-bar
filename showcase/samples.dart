@@ -214,6 +214,12 @@ HyprlandWorkspaceSlot _slot(
 );
 
 const _window = HyprlandWindow(
+  x: 0,
+  y: 0,
+  width: 800,
+  height: 600,
+  floating: false,
+  stableId: '',
   address: '0xa',
   title: 'README.md',
   appId: 'editor',
@@ -224,6 +230,9 @@ const _window = HyprlandWindow(
 final hyprlandSnapshot = HyprlandSnapshot(
   monitors: [
     HyprlandMonitor(
+      width: 1920,
+      height: 1080,
+      scale: 1,
       fullscreen: false,
       name: 'DP-1',
       outputNumber: 1,

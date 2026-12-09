@@ -49,6 +49,14 @@ pub struct HyprlandWindow {
     pub app_id: String,
     pub workspace_address: Option<String>,
     pub monitor_name: String,
+    /// Logical geometry relative to the window's monitor.
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub floating: bool,
+    /// Foreign-toplevel identifier for single-window capture; may be empty.
+    pub stable_id: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,12 +80,16 @@ pub struct HyprlandWorkspaceSlot {
     pub urgent: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct HyprlandMonitor {
     pub name: String,
     pub output_number: u32,
     pub x: i32,
     pub y: i32,
+    /// Logical size after scale and rotation.
+    pub width: i32,
+    pub height: i32,
+    pub scale: f64,
     pub active_workspace_address: String,
     pub special_workspace_address: Option<String>,
     pub special_workspace_name: Option<String>,
@@ -86,7 +98,7 @@ pub struct HyprlandMonitor {
     pub workspace_slots: Vec<HyprlandWorkspaceSlot>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct HyprlandSnapshot {
     pub monitors: Vec<HyprlandMonitor>,
     pub workspaces: Vec<HyprlandWorkspace>,
@@ -158,6 +170,11 @@ async fn dispatch_workspace_command(command: String) -> Result<(), String> {
         return Err(format!("Workspace switch failed: {reply}"));
     }
     Ok(())
+}
+
+/// Captures one window as a small PNG; `scale` applies to its buffer pixels.
+pub async fn hyprland_window_preview(stable_id: String, scale: f64) -> Result<Vec<u8>, String> {
+    crate::preview::capture(&stable_id, scale).await
 }
 
 pub async fn hyprland_request(command: String) -> Result<String, String> {

@@ -15,6 +15,7 @@ class BarPillCard {
     this.seedColor,
     this.openOnTap = false,
     this.hoverOpens = true,
+    this.openOnSecondaryTap = false,
   });
 
   final String kind;
@@ -25,6 +26,9 @@ class BarPillCard {
   final Color? seedColor;
   final bool openOnTap;
   final bool hoverOpens;
+
+  /// A secondary click opens the card with keyboard focus.
+  final bool openOnSecondaryTap;
 }
 
 /// Card kinds whose pills open their card on click rather than on hover.
@@ -134,6 +138,7 @@ class _BarPillState extends State<BarPill> {
                 seedColor: card.seedColor,
                 openOnTap: card.openOnTap || click == true,
                 hoverOpens: click == null ? card.hoverOpens : !click,
+                openOnSecondaryTap: card.openOnSecondaryTap,
                 onTap: widget.onTap,
                 builder: _buildPill,
               ),

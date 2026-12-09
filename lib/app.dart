@@ -37,7 +37,7 @@ import 'features/time/time_backend.dart';
 import 'features/time/time_pinned.dart';
 import 'features/tray/bar_tray.dart';
 import 'features/tray/tray_backend.dart';
-import 'features/workspaces/bar_workspaces.dart';
+import 'features/workspaces/workspace_preview_data.dart';
 
 part 'app_popup_actions.dart';
 part 'app_time.dart';

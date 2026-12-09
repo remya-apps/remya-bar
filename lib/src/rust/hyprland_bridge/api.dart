@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `dispatch_workspace_command`, `new`, `publish_super`, `read_super`, `subscribe`, `super_update`, `watch_super`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Hub`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Captures a snapshot with the caller's workspace slots per numbered group.
 Future<HyprlandSnapshot> hyprlandSnapshot({required int slotCount}) =>
@@ -43,6 +43,15 @@ Future<void> hyprlandToggleSpecial({
   slotCount: slotCount,
 );
 
+/// Captures one window as a small PNG; `scale` applies to its buffer pixels.
+Future<Uint8List> hyprlandWindowPreview({
+  required String stableId,
+  required double scale,
+}) => HyprlandRustLib.instance.api.crateApiHyprlandWindowPreview(
+  stableId: stableId,
+  scale: scale,
+);
+
 Future<String> hyprlandRequest({required String command}) =>
     HyprlandRustLib.instance.api.crateApiHyprlandRequest(command: command);
 
@@ -54,6 +63,11 @@ class HyprlandMonitor {
   final int outputNumber;
   final int x;
   final int y;
+
+  /// Logical size after scale and rotation.
+  final int width;
+  final int height;
+  final double scale;
   final String activeWorkspaceAddress;
   final String? specialWorkspaceAddress;
   final String? specialWorkspaceName;
@@ -66,6 +80,9 @@ class HyprlandMonitor {
     required this.outputNumber,
     required this.x,
     required this.y,
+    required this.width,
+    required this.height,
+    required this.scale,
     required this.activeWorkspaceAddress,
     this.specialWorkspaceAddress,
     this.specialWorkspaceName,
@@ -80,6 +97,9 @@ class HyprlandMonitor {
       outputNumber.hashCode ^
       x.hashCode ^
       y.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      scale.hashCode ^
       activeWorkspaceAddress.hashCode ^
       specialWorkspaceAddress.hashCode ^
       specialWorkspaceName.hashCode ^
@@ -96,6 +116,9 @@ class HyprlandMonitor {
           outputNumber == other.outputNumber &&
           x == other.x &&
           y == other.y &&
+          width == other.width &&
+          height == other.height &&
+          scale == other.scale &&
           activeWorkspaceAddress == other.activeWorkspaceAddress &&
           specialWorkspaceAddress == other.specialWorkspaceAddress &&
           specialWorkspaceName == other.specialWorkspaceName &&
@@ -163,12 +186,28 @@ class HyprlandWindow {
   final String? workspaceAddress;
   final String monitorName;
 
+  /// Logical geometry relative to the window's monitor.
+  final int x;
+  final int y;
+  final int width;
+  final int height;
+  final bool floating;
+
+  /// Foreign-toplevel identifier for single-window capture; may be empty.
+  final String stableId;
+
   const HyprlandWindow({
     required this.address,
     required this.title,
     required this.appId,
     this.workspaceAddress,
     required this.monitorName,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.floating,
+    required this.stableId,
   });
 
   @override
@@ -177,7 +216,13 @@ class HyprlandWindow {
       title.hashCode ^
       appId.hashCode ^
       workspaceAddress.hashCode ^
-      monitorName.hashCode;
+      monitorName.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      floating.hashCode ^
+      stableId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -188,7 +233,13 @@ class HyprlandWindow {
           title == other.title &&
           appId == other.appId &&
           workspaceAddress == other.workspaceAddress &&
-          monitorName == other.monitorName;
+          monitorName == other.monitorName &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height &&
+          floating == other.floating &&
+          stableId == other.stableId;
 }
 
 class HyprlandWorkspace {

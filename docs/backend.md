@@ -93,8 +93,26 @@ the active workspace or current special workspace with the fullscreen mode
 bit set. Failed reads keep the last valid snapshot but hide the workspace pill
 until recovery. Bar's shared workspace count drives the snapshot and actions.
 Workspace actions target the owning
-output; wheel uses monitor-relative `r±1`, Back toggles the special workspace,
-and right click opens the overview. When at least one output subscribes, one
+output; wheel uses monitor-relative `r±1` and Back toggles the special workspace.
+
+Hovering the workspace pill opens the `workspace-preview` card; right click
+opens it with keyboard focus (arrows, Enter, Esc). Each tile letterboxes the
+owning output at its logical size and places windows by their logical
+geometry relative to that output. Thumbnails come from
+`hyprland_window_preview`, which runs `grim -t png -l 1 -s <scale> -T <stableId>`
+with a validated hex identifier, a 0.01 to 1 buffer scale and a 5-second
+timeout. Captures run only while the card is open, two at a time, sized to the
+tile's device pixels, and are reused for 15 seconds unless the window's size or
+title changes; closing the card drops queued captures and the thumbnails of
+windows that no longer exist. Failed captures keep the app-icon placeholder.
+Tile clicks switch workspace, window clicks focus the window, and dropping a
+window on another tile runs `hl.dsp.window.move` with `follow = false`; only
+addresses from the current snapshot reach these Lua dispatchers. Displays are
+marked with Material shapes whose corners or lobes count the display number:
+circle, bun, triangle, 4-sided cookie, pentagon, 6-, 7-sided cookie, 8-leaf
+clover, 9-sided cookie, then 12-sided cookie.
+
+When at least one output subscribes, one
 shared worker checks Super every 100 ms while connected. There are no Super
 queries without a subscriber or a compositor connection.
 

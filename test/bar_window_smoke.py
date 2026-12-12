@@ -94,25 +94,27 @@ def check_settings(binary, process, before, environment):
             assert time.monotonic() < deadline, (page, clients, reserved, expected)
             time.sleep(0.1)
         assert clients[0]['class'] == 'top.remya.bar', clients
-    address = clients[0]['address']
-    subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.close({{window = "address:{address}"}})'],
-                   check=True, capture_output=True)
-    deadline = time.monotonic() + 10
-    while any(c['pid'] == process.pid for c in hyprctl('clients')):
-        assert time.monotonic() < deadline, 'Settings window did not close'
-        time.sleep(0.1)
-    assert process.poll() is None, 'Closing settings stopped Bar'
-    # Reopen via the optional-page form; the resident process must still own it.
-    result = subprocess.run([str(binary), '--settings'], timeout=10, env=environment)
-    assert result.returncode == 0
-    deadline = time.monotonic() + 10
-    while not any(c['pid'] == process.pid for c in hyprctl('clients')):
-        assert time.monotonic() < deadline, 'Settings did not reopen'
-        time.sleep(0.1)
+    # Rapidly closing and reopening the secondary Flutter view exposed EGL crashes.
+    for cycle in range(10):
+        address = clients[0]['address']
+        subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.close({{window = "address:{address}"}})'],
+                       check=True, capture_output=True)
+        deadline = time.monotonic() + 10
+        while any(c['pid'] == process.pid for c in hyprctl('clients')):
+            assert time.monotonic() < deadline, ('Settings window did not close', cycle)
+            time.sleep(0.025)
+        assert process.poll() is None, ('Closing settings stopped Bar', cycle, process.returncode)
+        result = subprocess.run([str(binary), '--settings'], timeout=10, env=environment)
+        assert result.returncode == 0, ('Reopening settings failed', cycle, process.poll())
+        deadline = time.monotonic() + 10
+        while not (clients := [c for c in hyprctl('clients') if c['pid'] == process.pid]):
+            assert process.poll() is None, ('Bar exited while reopening', cycle, process.returncode)
+            assert time.monotonic() < deadline, ('Settings did not reopen', cycle)
+            time.sleep(0.025)
     invalid = subprocess.run([str(binary), '--settings', '../invalid'],
                              capture_output=True, timeout=10, env=environment)
     assert invalid.returncode == 1
-    print('PASS: forwarded settings command lines, one normal toplevel, close/reopen and invalid page')
+    print('PASS: forwarded settings command lines, one normal toplevel, 10 close/reopen cycles and invalid page')
 
 
 def main():
@@ -120,7 +122,9 @@ def main():
     binary = root / 'build/linux/x64/debug/bundle/remya_bar'
     before = {m['name']: m['reserved'] for m in hyprctl('monitors')}
     assert before, 'No connected outputs'
-    with private_bus() as environment, tempfile.TemporaryFile(mode='w+') as log:
+    with (private_bus() as environment, tempfile.TemporaryDirectory() as state,
+          tempfile.TemporaryFile(mode='w+') as log):
+        environment.update(XDG_STATE_HOME=state, XDG_CACHE_HOME=state)
         process = subprocess.Popen([str(binary)], stdout=log, stderr=log, env=environment)
         try:
             deadline = time.monotonic() + 20

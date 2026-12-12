@@ -158,6 +158,26 @@ void main() {
     expect(childPadding, EdgeInsets.zero);
   });
 
+  testWidgets('reduced motion applies the next body height immediately', (
+    tester,
+  ) async {
+    Future<void> show(double height) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Center(
+            child: BarCardSections(children: [SizedBox(height: height)]),
+          ),
+        ),
+      ),
+    );
+    await show(80);
+    final card = find.byType(BarCardSections);
+    final initial = tester.getSize(card).height;
+    await show(200);
+    expect(tester.getSize(card).height, initial + 120);
+  });
+
   testWidgets('a clamped card scrolls its body under a fixed header', (
     tester,
   ) async {

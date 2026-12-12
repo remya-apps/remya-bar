@@ -492,7 +492,9 @@ class _DailyForecast extends StatelessWidget {
                       return Row(
                         spacing: 6,
                         children: [
-                          Expanded(flex: 2, child: Text(label)),
+                          // Leave room for 100% and signed temperatures.
+                          // The range track gives up space first.
+                          Expanded(flex: 5, child: Text(label)),
                           WeatherIcon(
                             day.condition,
                             code: day.weatherCode,
@@ -500,17 +502,26 @@ class _DailyForecast extends StatelessWidget {
                             color: colors.onSurface,
                           ),
                           Expanded(
+                            flex: 3,
                             child: Tooltip(
                               message: day.precipitationMm == null
                                   ? 'Precipitation amount not available'
                                   : 'Precipitation amount ${format.precipitation(day.precipitationMm)}',
-                              child: Text(precip, style: labelStyle),
+                              child: FittedBox(
+                                fit: .scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  precip,
+                                  style: labelStyle,
+                                  maxLines: 1,
+                                ),
+                              ),
                             ),
                           ),
-                          Expanded(child: Text(minTemp, textAlign: .end)),
+                          _DailyTemperature(minTemp),
                           if (track)
                             Expanded(
-                              flex: 5,
+                              flex: 10,
                               child: _RangeTrack(
                                 start: day.lowC == null || high == low
                                     ? null
@@ -531,7 +542,7 @@ class _DailyForecast extends StatelessWidget {
                                 foreground: colors.primary,
                               ),
                             ),
-                          Expanded(child: Text(maxTemp, textAlign: .end)),
+                          _DailyTemperature(maxTemp),
                         ],
                       );
                     },
@@ -543,6 +554,22 @@ class _DailyForecast extends StatelessWidget {
       ],
     );
   }
+}
+
+class _DailyTemperature extends StatelessWidget {
+  const _DailyTemperature(this.value);
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    flex: 3,
+    child: FittedBox(
+      fit: .scaleDown,
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(value, maxLines: 1),
+    ),
+  );
 }
 
 class _RangeTrack extends StatelessWidget {

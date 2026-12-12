@@ -61,6 +61,11 @@ class _BarPopupAppState extends State<BarPopupApp>
     shelfKind,
     aiUsageKind,
   }.contains(_kind);
+  bool get _fitsInput =>
+      (_card && _kind != shelfKind && _kind != 'datetime') ||
+      _kind == 'sidebar' ||
+      _kind == 'notifications';
+
   bool get _reduceMotion =>
       MediaQuery.maybeDisableAnimationsOf(context) == true ||
       WidgetsBinding
@@ -121,8 +126,6 @@ class _BarPopupAppState extends State<BarPopupApp>
   final _navigator = GlobalKey<NavigatorState>();
   late final _panelRoutes = _PanelRoutes(_panelRouteChanged);
   double _panelHeight = sidebarSize.height;
-  double? _panelWindowHeight;
-  Timer? _panelSettle;
   bool _hasPanelRoute = false;
   String? _kind;
   int _contentGeneration = 0;
@@ -149,8 +152,6 @@ class _BarPopupAppState extends State<BarPopupApp>
           _data = const {};
           _actionError = null;
           _hasPanelRoute = false;
-          _panelSettle?.cancel();
-          _panelWindowHeight = null;
         });
         return;
       }
@@ -223,7 +224,7 @@ class _BarPopupAppState extends State<BarPopupApp>
           final opening =
               arguments['opening'] == true || _kind != arguments['kind'];
           _contentGeneration++;
-          if (arguments['opening'] == true || _kind != arguments['kind']) {
+          if (opening) {
             _navigator.currentState?.popUntil((route) => route.isFirst);
             _opening++;
           }
@@ -247,7 +248,6 @@ class _BarPopupAppState extends State<BarPopupApp>
   @override
   void dispose() {
     widget.channel.setMethodCallHandler(null);
-    _panelSettle?.cancel();
     _emergence.dispose();
     _code?.dispose();
     unawaited(_settings?.close());
@@ -322,7 +322,7 @@ class _BarPopupAppState extends State<BarPopupApp>
             )
           : _kind == 'sidebar' || _kind == 'notifications'
           ? Align(
-              // The window outgrows the card while its content animates.
+              // The surface stays at the usable output height.
               alignment: switch ((_kind == 'notifications', _bottom)) {
                 (true, false) => .topLeft,
                 (true, true) => .bottomLeft,
@@ -358,13 +358,10 @@ class _BarPopupAppState extends State<BarPopupApp>
           ? _content(details, textScale)
           : _ScrollUnlessCard(
               card: _card,
+              bottom: _bottom,
               child: PopupMeasure(
-                generation: _contentGeneration,
-                onHeight: (height) => _send(
-                  widget.channel.invokeMethod<void>('resize', {
-                    'height': height.ceil(),
-                  }),
-                ),
+                generation: _fitsInput ? _opening : _contentGeneration,
+                onHeight: _fitsInput ? _resizePanel : _resize,
                 child:
                     _kind == 'tooltip' ||
                         _card ||
@@ -474,36 +471,21 @@ class _BarPopupAppState extends State<BarPopupApp>
     ],
   );
 
-  // Animated content reports a new height every frame. After each resize GTK
-  // blocks until Flutter renders that exact size, which per-frame resizes
-  // never reach, so it stalls up to 100 ms. Grow to the output limit once and
-  // fit the card after its height settles.
+  // For variable-height cards and panels GTK follows only the input region.
+  // A modal route can extend beyond the card and needs its entire barrier.
   void _resizePanel(double height) {
     _panelHeight = height;
-    if (_hasPanelRoute) return;
-    _panelSettle?.cancel();
-    final shown = _panelWindowHeight;
-    if (shown == null) return _resizeWindow(height);
-    if (height > shown) _resizeWindow(double.infinity);
-    // Shrinks wait for the panel's 350 ms height animation.
-    _panelSettle = Timer(const Duration(milliseconds: 400), () {
-      if (!_hasPanelRoute) _resizeWindow(_panelHeight);
-    });
-  }
-
-  void _resizeWindow(double height) {
-    _panelWindowHeight = height;
-    // The runner clamps the request to the output's usable height.
-    _resize(height.isFinite ? height : 16777216);
+    if (!_hasPanelRoute) _resize(height);
   }
 
   void _panelRouteChanged(bool overlay) {
     if (_hasPanelRoute == overlay) return;
     _hasPanelRoute = overlay;
-    if (_kind == 'sidebar' || _kind == 'notifications') {
-      _panelSettle?.cancel();
-      _resizeWindow(overlay ? sidebarSize.height : _panelHeight);
-    }
+    if (!_fitsInput) return;
+    final view = View.of(context);
+    _resize(
+      overlay ? view.physicalSize.height / view.devicePixelRatio : _panelHeight,
+    );
   }
 
   void _resize(double height) => _send(
@@ -594,13 +576,19 @@ class _TooltipContent extends StatelessWidget {
 /// Scrolls overlong popups as a whole. Cards instead keep their shape and
 /// header fixed and scroll only their body.
 class _ScrollUnlessCard extends StatelessWidget {
-  const _ScrollUnlessCard({required this.card, required this.child});
+  const _ScrollUnlessCard({
+    required this.card,
+    required this.bottom,
+    required this.child,
+  });
+  final bool bottom;
   final bool card;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      card ? child : SingleChildScrollView(child: child);
+  Widget build(BuildContext context) => card
+      ? Align(alignment: bottom ? .bottomCenter : .topCenter, child: child)
+      : SingleChildScrollView(child: child);
 }
 
 class _PanelRoutes extends NavigatorObserver {

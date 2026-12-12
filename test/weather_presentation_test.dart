@@ -121,6 +121,60 @@ void main() {
     },
   );
 
+  void expectSingleLine(WidgetTester tester, String value) {
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(value));
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: value.length),
+    );
+    expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+    expect(paragraph.didExceedMaxLines, isFalse);
+  }
+
+  testWidgets(
+    'forecast switches keep the tabs anchored and interpolate height',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: 420,
+                  child: WeatherCard(controller: _CardWeather()),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      double height() => tester.getSize(find.byType(WeatherCard)).height;
+      final tab = find.text('7 days');
+      await tester.ensureVisible(tab);
+      await tester.pumpAndSettle();
+      final anchor = tester.getTopLeft(tab);
+      final hourly = height();
+      await tester.tap(tab);
+      await tester.pump();
+      expect(height(), hourly);
+      await tester.pump(const Duration(milliseconds: 90));
+      final growing = height();
+      expect(tester.getTopLeft(tab), anchor);
+      await tester.pumpAndSettle();
+      expectSingleLine(tester, '100%');
+      expectSingleLine(tester, '-12°');
+      final daily = height();
+      expect(growing, inExclusiveRange(hourly, daily));
+      await tester.tap(find.text('Hourly'));
+      await tester.pump();
+      expect(height(), daily);
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(height(), inExclusiveRange(hourly, daily));
+      await tester.pumpAndSettle();
+      expect(height(), hourly);
+      expect(tester.getTopLeft(tab), anchor);
+    },
+  );
+
   testWidgets(
     'hourly and daily forecasts fit large text and retain cache status',
     (tester) async {
@@ -173,6 +227,8 @@ void main() {
       await tester.tap(find.text('7 days'));
       await tester.pump();
       expect(find.text('Today'), findsOneWidget);
+      expectSingleLine(tester, '100%');
+      expectSingleLine(tester, '-12°');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       expect(weather.demand, 0);
@@ -278,17 +334,19 @@ class _CardWeather extends ChangeNotifier implements WeatherController {
           WeatherHour(validAt: timestamp + hour * 3600, temperatureC: 38),
       ],
       daily: [
-        WeatherDay(
-          date: now
-              .add(const Duration(hours: 8))
-              .toIso8601String()
-              .split('T')
-              .first,
-          lowC: 32,
-          highC: 41,
-          condition: .storm,
-          weatherCode: 97,
-        ),
+        for (var i = 0; i < 7; i++)
+          WeatherDay(
+            date: now
+                .add(Duration(days: i, hours: 8))
+                .toIso8601String()
+                .split('T')
+                .first,
+            lowC: i == 0 ? -12 : 32,
+            highC: 41,
+            precipitationProbability: i == 0 ? 100 : 8,
+            condition: .storm,
+            weatherCode: 97,
+          ),
       ],
     );
   }

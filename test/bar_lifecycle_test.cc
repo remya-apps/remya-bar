@@ -218,6 +218,11 @@ static gboolean check_monitor_lifecycle(gpointer data) {
 
 // These protocol/state checks do not initialize GTK or map a desktop surface.
 static void check_popup_content() {
+  for (const char* kind : {"weather", "time", "media", "battery", "resources", "ai-usage",
+                           "notifications", "sidebar"})
+    g_assert_true(fits_input_only(kind));
+  for (const char* kind : {"datetime", "shelf", "tooltip", "tray-menu", "osd"})
+    g_assert_false(fits_input_only(kind));
   for (const char* kind : {"media", "battery", "datetime", "resources", "weather"}) {
     g_assert_true(is_card(kind));
     BarPopup popup{nullptr};

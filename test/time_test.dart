@@ -170,6 +170,24 @@ void main() {
     expect(closed, 1);
   });
 
+  testWidgets('countdown and stopwatch share a smooth card height', (
+    tester,
+  ) async {
+    backend.show([_item(1, 'running', label: 'Tea')]);
+    await pump(tester, TimeCard(backend: backend, onClose: () {}));
+    await tester.pumpAndSettle();
+    double height() => tester.getSize(find.byType(TimeCard)).height;
+    final countdown = height();
+    await tester.tap(find.text('Stopwatch'));
+    await tester.pump();
+    expect(height(), countdown);
+    await tester.pump(const Duration(milliseconds: 100));
+    final middle = height();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(middle, inExclusiveRange(height(), countdown));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('controls rows from the keyboard', (tester) async {
     backend.show([
       _item(1, 'ringing', alarm: true, label: 'Standup'),

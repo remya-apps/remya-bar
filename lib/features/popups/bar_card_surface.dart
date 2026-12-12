@@ -150,27 +150,39 @@ class BarCardSections extends StatelessWidget {
   final double spacing;
 
   @override
-  Widget build(BuildContext context) => _PinnedHeader(
-    children: [
-      if (header case final header?)
-        Padding(padding: const .fromLTRB(24, 24, 24, 0), child: header)
-      else
-        const SizedBox.shrink(),
-      MediaQuery(
-        // Material scrollbars inset their track by the MediaQuery padding.
-        data: MediaQuery.of(context)
-            .copyWith(padding: const .only(right: 4, bottom: 24)),
-        child: SingleChildScrollView(
-          padding: .fromLTRB(24, header == null ? 24 : spacing, 24, 24),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            spacing: spacing,
-            children: children,
+  Widget build(BuildContext context) {
+    final content = Column(
+      crossAxisAlignment: .stretch,
+      spacing: spacing,
+      children: children,
+    );
+    return _PinnedHeader(
+      children: [
+        if (header case final header?)
+          Padding(padding: const .fromLTRB(24, 24, 24, 0), child: header)
+        else
+          const SizedBox.shrink(),
+        MediaQuery(
+          // Material scrollbars inset their track by the MediaQuery padding.
+          data: MediaQuery.of(context)
+              .copyWith(padding: const .only(right: 4, bottom: 24)),
+          child: SingleChildScrollView(
+            padding: .fromLTRB(24, header == null ? 24 : spacing, 24, 24),
+            // Animate the unbounded body, never the viewport. PopupMeasure
+            // can lay out the viewport twice (natural and clamped) per frame.
+            child: MediaQuery.disableAnimationsOf(context)
+                ? content
+                : AnimatedSize(
+                    alignment: .topCenter,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    child: content,
+                  ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// Lays out a fixed first child above a second child that gets the remaining

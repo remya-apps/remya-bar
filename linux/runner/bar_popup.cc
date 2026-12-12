@@ -54,6 +54,13 @@ bool is_card(const char* kind) {
       g_strcmp0(kind, "shelf") == 0 || is_weather_card(kind);
 }
 
+// Resizing a mapped layer can make the compositor stretch the whole frame,
+// including the header. Give animated content a stable canvas from the start.
+bool fits_input_only(const char* kind) {
+  return g_strcmp0(kind, "sidebar") == 0 || g_strcmp0(kind, "notifications") == 0 ||
+      (is_card(kind) && g_strcmp0(kind, "datetime") != 0 && g_strcmp0(kind, "shelf") != 0);
+}
+
 FlValue* copy_map(FlValue* source) {
   auto* copy = fl_value_new_map();
   if (source != nullptr && fl_value_get_type(source) == FL_VALUE_TYPE_MAP) {
@@ -69,6 +76,15 @@ bool owner_bottom(const BarPopup* state) {
   if (state->owner == nullptr) return false;
   auto* owner = gtk_widget_get_toplevel(GTK_WIDGET(state->owner));
   return g_object_get_data(G_OBJECT(owner), "bottom") != nullptr;
+}
+
+void fit_input(BarPopup* state, int height, int canvas) {
+  // Cover the full width even if a wider pill subsequently widens the window.
+  const cairo_rectangle_int_t bounds{
+      0, owner_bottom(state) ? canvas - height : 0, state->monitor_width, height};
+  auto* input = cairo_region_create_rectangle(&bounds);
+  gtk_widget_input_shape_combine_region(state->window, input);
+  cairo_region_destroy(input);
 }
 
 void place_vertical(BarPopup* state, int margin) {
@@ -194,10 +210,14 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       auto* owner = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(state->owner)));
       GdkRectangle monitor;
       gdk_monitor_get_geometry(gtk_layer_get_monitor(owner), &monitor);
-      const int height = MIN(fl_value_get_int(value), MAX(1, monitor.height - state->vertical_insets));
-      gtk_widget_set_size_request(GTK_WIDGET(state->view), state->width, height);
-      gtk_window_resize(GTK_WINDOW(state->window), state->width, height);
-
+      const int canvas = MAX(1, monitor.height - state->vertical_insets);
+      const int height = MIN(fl_value_get_int(value), canvas);
+      if (fits_input_only(kind_of(state->content))) {
+        fit_input(state, height, canvas);
+      } else {
+        gtk_widget_set_size_request(GTK_WIDGET(state->view), state->width, height);
+        gtk_window_resize(GTK_WINDOW(state->window), state->width, height);
+      }
     }
     fl_method_call_respond_success(call, nullptr, nullptr);
   } else if (g_strcmp0(method, "enter") == 0 || g_strcmp0(method, "leave") == 0) {
@@ -732,6 +752,11 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   if (card) state->card_width = width;
   state->width = width;
   state->monitor_width = monitor.width;
+  if (fits_input_only(kind)) {
+    const int canvas = MAX(1, monitor.height - state->vertical_insets);
+    fit_input(state, height, canvas);
+    height = canvas;
+  }
   gtk_widget_set_size_request(GTK_WIDGET(state->view), width, height);
   gtk_window_resize(GTK_WINDOW(state->window), width, height);
   replace_content(state, args, true);

@@ -333,8 +333,7 @@ class _RightSidebarState extends State<RightSidebar> {
       child: Focus(
         autofocus: true,
         onKeyEvent: (_, event) => _editorKey(event),
-        // Opening a detail page first grows the window to the output's
-        // height; the page keeps its own height while the window settles.
+        // Bound detail pages inside the output-height transparent surface.
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: _detail == null ? double.infinity : sidebarSize.height,
@@ -348,7 +347,7 @@ class _RightSidebarState extends State<RightSidebar> {
               ),
             ),
             clipBehavior: .antiAlias,
-            // Detail pages fill the window and the overview fits its content;
+            // Detail pages fill the panel and the overview fits its content;
             // the panel's height follows the page slide instead of jumping.
             child: AnimatedSize(
               duration: MediaQuery.disableAnimationsOf(context)

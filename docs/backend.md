@@ -134,8 +134,12 @@ pending popup actions. Native forwards actions to the owning bar view, which
 supplies its theme. App services stay alive when the last output is removed.
 
 Detail cards share one per-output slot. Native injects `data.pill: [x, width]`
-in popup coordinates. Flutter draws the neck and animated shape while resize
-measures full content, including neck and shadows. When the monitor clamps a
+in popup coordinates. Flutter draws the neck and animated shape. For
+variable-height detail cards, the sidebar and notification history, GTK
+allocates the usable output height on open. The `resize` message updates
+only the edge-aligned GTK input region so transparent space beyond the
+content passes pointer events through. The card measurement includes the
+neck and shadows. The calendar and shelf keep their own sizing. When the monitor clamps a
 card's height, the neck and header stay fixed and only the body below the
 header scrolls. A pill wider than its card tapers into the body with rounded
 curves. Weather opens on click by default. Other cards open on hover unless listed

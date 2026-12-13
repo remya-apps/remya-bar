@@ -38,7 +38,14 @@ void main() {
       await capture(
         card.name,
         card.size,
-        card.build(null, const AlwaysStoppedAnimation(1)),
+        // The weather glyph loops; its static pose is the reproducible one.
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: card.name == 'card-weather'),
+            child: card.build(null, const AlwaysStoppedAnimation(1)),
+          ),
+        ),
         // Palette extraction from album artwork needs real time.
         settleRounds: card.name == 'card-media' ? 20 : 6,
       );

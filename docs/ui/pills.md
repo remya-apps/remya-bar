@@ -38,6 +38,19 @@ Card pills follow the rules in [backend.md](../backend.md): hover opens after
 secondary click with `openOnSecondaryTap`) opens it with keyboard focus, and
 Escape closes a focused card.
 
+Build variable-height detail cards with `BarCardSections`. Keep the header
+and tab controls mounted as the selected content changes. The shared body
+animates its natural height from the top over 300 ms and skips the transition
+with reduced motion. Keep the animation inside the scroll view so a monitor
+height limit cannot become the next natural measurement.
+
+`BarPopupApp` anchors the card to the bar edge. Keep the GTK surface height
+stable while the card is open. Only the input region follows the visible
+height, since a compositor can stretch the entire surface during a resize.
+Test both directions with an intermediate frame, a stable
+tab position and the final height. Fixed-height panels such as the calendar
+manage their own interior layout.
+
 ## Display shapes
 
 Displays are numbered by position (rows, then left to right) and marked with

@@ -41,30 +41,72 @@ void main() {
     expect(find.text('29/11 Sun'), findsOneWidget);
   });
 
-  testWidgets('the time slot fits its text and keeps one width', (
+  testWidgets('only seconds use tabular digits in the standard clock', (
     tester,
   ) async {
-    final formats = await fixedFormats();
+    final formats = await fixedFormats(const FormatsConfig(timeFormat: '12h'));
     addTearDown(formats.dispose);
-    Future<double> slot(DateTime time) async {
+    Future<Rect> slot(DateTime time, {double width = 400}) async {
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) =>
               RemyaFormatsScope(controller: formats, child: child!),
-          home: Center(child: ClockCapsule(time: time, showSeconds: false)),
+          home: Center(
+            child: SizedBox(
+              width: width,
+              child: ClockCapsule(time: time, showSeconds: true),
+            ),
+          ),
         ),
       );
-      final box = tester.getSize(find.byType(FittedBox)).width;
-      final text = tester.getSize(find.byType(RichText).first).width;
-      // No blank lead-in before the digits.
-      expect(box, moreOrLessEquals(text, epsilon: 1));
-      return box;
+      final box = find.byType(FittedBox);
+      final bounds = tester.getRect(box);
+      final clock = find.descendant(of: box, matching: find.byType(Text));
+      final text = tester.widget<Text>(clock);
+      expect(text.style!.fontFeatures, isNull);
+      final seconds = (text.textSpan! as TextSpan).children!.first as TextSpan;
+      expect(seconds.text, ':${time.second}');
+      expect(seconds.style!.fontFeatures, const [FontFeature.tabularFigures()]);
+      expect(tester.widget<FittedBox>(box).alignment, Alignment.centerRight);
+      expect(tester.takeException(), isNull);
+      return bounds;
     }
 
-    expect(
-      await slot(DateTime(2026, 12, 4, 20, 53)),
-      await slot(DateTime(2026, 12, 4, 11, 11)),
+    final first = await slot(DateTime(2026, 1, 1, 9, 11, 11));
+    final second = await slot(DateTime(2026, 12, 23, 22, 58, 58));
+    expect(second.left, first.left);
+    expect(second.right, first.right);
+    final date = find.text('12/23 Wed');
+    expect(tester.widget<Text>(date).textAlign, TextAlign.left);
+    expect(first.width, 80);
+    expect(tester.getRect(date).left - first.right, 20);
+    await slot(DateTime(2026, 12, 23, 22, 58, 58), width: 48);
+    expect(date, findsNothing);
+  });
+
+  testWidgets('24-hour capsule wraps the date with 16 pixels on each side', (
+    tester,
+  ) async {
+    final formats = await fixedFormats();
+    addTearDown(formats.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) =>
+            RemyaFormatsScope(controller: formats, child: child!),
+        home: Center(
+          child: ClockCapsule(
+            time: DateTime(2026, 12, 13, 20, 10),
+            showSeconds: true,
+          ),
+        ),
+      ),
     );
+    final pill = tester.getRect(find.byType(ClockCapsule));
+    final time = tester.getRect(find.byType(FittedBox));
+    final date = tester.getRect(find.text('12/13 Sun'));
+    expect(time.width, 60);
+    expect(time.left - pill.left, 16);
+    expect(pill.right - date.right, 16);
   });
 
   testWidgets('a custom pattern is shown whole in the capsule', (tester) async {
@@ -98,6 +140,9 @@ void main() {
       ),
     );
     expect(clock.textSpan!.toPlainText(), '15h04');
+    expect(clock.textSpan!.style!.fontFeatures, const [
+      FontFeature.tabularFigures(),
+    ]);
     expect(find.text('2026.11.29 Sun'), findsOneWidget);
   });
 

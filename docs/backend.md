@@ -152,8 +152,12 @@ pending popup actions. Native forwards actions to the owning bar view, which
 supplies its theme. App services stay alive when the last output is removed.
 
 Detail cards share one per-output slot. Native injects `data.pill: [x, width]`
-in popup coordinates. Flutter draws the neck and animated shape while resize
-measures full content, including neck and shadows. When the monitor clamps a
+in popup coordinates. Flutter draws the neck and animated shape. For
+variable-height detail cards, the sidebar and notification history, GTK
+allocates the usable output height on open. The `resize` message updates
+only the edge-aligned GTK input region so transparent space beyond the
+content passes pointer events through. The card measurement includes the
+neck and shadows. The calendar and shelf keep their own sizing. When the monitor clamps a
 card's height, the neck and header stay fixed and only the body below the
 header scrolls. A pill wider than its card tapers into the body with rounded
 curves. Weather opens on click by default. Other cards open on hover unless listed
@@ -479,8 +483,13 @@ on a 24-unit grid. Each Open-Meteo weather code has its own glyph, with day and
 night variants for clear and partly cloudy skies. Structure takes the ambient
 icon colour (`currentColor`); sun, moon, water, ice and bolt accents use their
 dark-theme hue in the asset and a deeper tone in light themes. The hero glyph
-is static for now; an animated hero (per-condition motion that respects
-reduced motion) is planned but not yet designed. The location menu
+repeats a 4 s pass while the card is open, as designed in
+[Weather motion](https://www.figma.com/design/86FHxWxh0HF55G8pGU45cf/Remya-Bar?node-id=547-3367).
+`WeatherMotionIcon` draws it in layers, because the assets are merged per
+colour and already cut around the clouds; a pass starts and ends on the static
+glyph, so change both together (`test/weather_motion_test.dart` compares them).
+Reduced motion keeps the static pose, and the pill, forecast and tiles never
+move. The location menu
 approximates the MD3E menu (rounded container and items); `material_ui` has no
 MD3E grouped menu yet, so its groups share one container. The card header
 switches between up to five recent saved locations from a menu. Opening the

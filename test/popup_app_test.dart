@@ -85,7 +85,7 @@ void main() {
     }
   });
 
-  testWidgets('panel growth resizes the window once, then fits it', (
+  testWidgets('panel growth reports only the visible input height', (
     tester,
   ) async {
     final calls = await _popup(tester, const Size(420, 900));
@@ -102,11 +102,9 @@ void main() {
       'quietReason': 'manual',
     }, settle: false);
     await tester.pump();
-    expect(heights().skip(1), [16777216]);
-
     await tester.pumpAndSettle(const Duration(milliseconds: 50));
     final fitted = heights().skip(1).toList();
-    expect(fitted, hasLength(2));
+    expect(fitted, hasLength(1));
     expect(fitted.last, greaterThan(initial.single));
   });
 
@@ -175,6 +173,42 @@ void main() {
       );
       await _content(tester, 'battery', card);
       expect(progress(tester), 1);
+    },
+  );
+
+  testWidgets(
+    'card input follows the animated body without stretching the surface',
+    (tester) async {
+      final calls = await _popup(tester, const Size(500, 1200));
+      List<int> heights() => [
+        for (final call in calls)
+          if (call.method == 'resize') call.arguments['height'] as int,
+      ];
+      await _content(tester, 'battery', card, opening: true);
+      final initial = heights().single;
+      await _content(tester, 'battery', {
+        ...card,
+        'present': true,
+      }, settle: false);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final growth = heights();
+      expect(growth.length, greaterThan(2));
+      expect(growth, orderedEquals([...growth]..sort()));
+      expect(
+        growth.last,
+        tester.getSize(find.byType(BarCardSurface)).height.ceil(),
+      );
+      expect(tester.getTopLeft(find.byType(BarCardSurface)).dy, 0);
+      await _content(tester, 'battery', card);
+      final shrink = heights().skip(growth.length).toList();
+      expect(shrink.length, greaterThan(1));
+      expect(
+        shrink,
+        orderedEquals([...shrink]..sort((a, b) => b.compareTo(a))),
+      );
+      expect(shrink.last, initial);
     },
   );
 

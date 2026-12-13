@@ -18,6 +18,7 @@ depends=(
   'gcc-libs'
 )
 optdepends=(
+  'codexbar-cli: AI quota rings'
   'nvidia-utils: NVIDIA GPU metrics'
   'inter-font: default display font'
   'ttf-jetbrains-mono: default monospace font'

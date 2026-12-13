@@ -275,7 +275,7 @@ A dedicated settings window covers the layout, weather, notifications, and AI qu
 ### Tech Stack & Architecture
 
 - **Flutter**: Pinned to `3.47.9` via FVM, paired with Material Design 3 Expressive (`material_ui`).
-  Flutter 3.50.2 can crash during Wayland frame presentation with Mesa EGL.
+  Version 3.50.2 can crash during Wayland frame presentation with Mesa EGL.
   Before upgrading, run the [window smoke test](test/bar_window_smoke.py) on Hyprland.
 - **Rust**: `2024` edition, managed as a Cargo workspace using the root `rust-toolchain.toml`.
 - **FFI**: Bridges `remya_bar_hyprland` and `remya_bar_system` to Flutter via `flutter_rust_bridge`.

@@ -16,7 +16,7 @@ capsule or its states by hand.
 | Attached to its card | 40 | 20 on the bar side, card side open | card `surfaceContainer` | `onSurface` |
 
 Keyboard focus adds the Material focus indicator, a 3 px `secondary`
-outline; workspace slots, the preview cursor and notification rows use the
+outline; workspace slots, preview tiles and notification rows use the
 same one. Size, corner and colour changes
 take 200 ms with `Easing.emphasizedDecelerate`; reduced motion jumps. An
 attached pill joins its card through the card's neck (`BarCardSurface`) and
@@ -60,28 +60,38 @@ triangle 3, 4-sided cookie 4, pentagon 5, 6- and 7-sided cookies, 8-leaf clover
 the number in `onTertiaryContainer` on `tertiaryContainer`; the triangle's
 digit sits at its visual centre.
 
-A shape is a container behind content, never a stroke over it: a workspace
-shown on another display sits on that display's filled shape, and the preview
-card puts number and shape in each tile's label row, beside the windows rather
-than over them.
+A workspace visible on another display sits on that display's filled shape
+in the pill. Compact marks beside connector names and on Super-held slots
+show just the shape, without another number.
 
 ## Workspace preview
 
-The workspace pill's card shows one tile per slot, four columns (three on
-outputs under 864 px). Tiles take the output's aspect ratio and grow to fill
-90% of its width or 85% of its height, whichever is tighter, from 160 to 420 px
-wide. Each tile is the owning output's screen (`surfaceContainerLowest`, 16 px
-corners) with the windows at their logical geometry, and a label 8 px below
-it: the workspace number, followed by the owning display's shape when that
-is another display (filled `tertiary` while that display shows it). Nothing
-is drawn over the screen except the windows' own app icons. The active
-workspace fills its number with `primary` and rings its screen in 2 px
-`primary` 3 px outside the edge; a drop target takes the same ring at 104%
-scale. Windows round at 6 px and hover with the 8% state layer. Each carries
-its app icon, 36% of its shorter side from 16 to 36 px, in one
-`surfaceContainerHighest` rounded square, so round, square and padded icon
-art read alike; card icons keep their drawn shape, while pill slots crop to
-circles.
+The workspace card opens directly onto a grid in slot order. Six slots form
+a 3 × 2 grid, eight form 4 × 2, nine form 3 × 3 and ten form 5 × 2. Narrow
+outputs use fewer columns. Allow 24 px of padding and 12 px between tiles.
+Screens follow the output aspect ratio up to 248 px on the longer edge.
+At 16:9, six 248 × 140 px screens and their 36 px label rows make an
+816 × 412 px card.
+
+Occupied screens use `surfaceContainerLowest` with 16 px corners. Letterbox
+the owning output inside the screen and preserve the windows' logical
+geometry. Put the workspace number and any custom name below on the left.
+Empty screens use `surfaceContainerHigh`, with the number centred inside.
+All remote workspaces show the connector name and a compact display shape
+on the right of the label row. Use `tertiary` for a workspace currently
+visible on that display. Keep the urgent dot in the same row.
+
+The active screen has a 2 px `primary` ring with a 3 px gap. Hover adds an
+8% state layer to the target tile. Keyboard focus outlines the whole tile
+in `secondary` and a valid drop target uses a `tertiary` outline and tint.
+Only the card has an entrance animation. A dragged window lifts to 108%
+and its source stays at 30%.
+
+Round windows at 6 px. Centre the app icon while waiting for a capture or
+when it fails. Once decoded, the thumbnail carries a 20–24 px app icon
+in the lower left, inside a tonal rounded square. Omit this badge when
+the window's shorter edge is below 40 px. Keep the icon's drawn shape in
+the card and crop pill icons to circles.
 
 Workspace icons are trimmed to their art (`BarTrimmedIcon`): each icon file
 is measured once at 64 px, ignoring pixels under 10% alpha, and drawn so its
@@ -91,10 +101,3 @@ appears once measured, never at its untrimmed size.
 
 In the pill, a 1 x 14 px `outlineVariant` rule follows the display's own
 shape so the workspace numbers start clearly after it.
-
-A tonal cursor (`onSurface` 8%, plus the focus indicator with keyboard focus)
-follows the pointer or arrow keys with `Springs.standardFastSpatial`. Each move
-retargets the spring from the current position and velocity and the spring
-does not overshoot, so sweeps across tiles stay smooth. Tiles rise in one after
-another as the card emerges; thumbnails fade in over the app icon; a dragged
-window lifts to 108% and its source stays at 30%.

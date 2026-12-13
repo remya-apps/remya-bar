@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show Uint8List, ValueListenable;
-
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,103 +15,7 @@ const _move = Duration(milliseconds: 300);
 final _moveCurve = SpatialSpring(_move, Springs.expressiveFastSpatial);
 const _fade = Duration(milliseconds: 150);
 const _windowRadius = 6.0;
-
-/// The hover and keyboard cursor. Each move retargets a spring from the
-/// current position and velocity, so quick pointer sweeps neither restart
-/// the motion nor overshoot between tiles.
-class _Cursor extends StatefulWidget {
-  const _Cursor({
-    required this.target,
-    required this.size,
-    required this.visible,
-    required this.focused,
-  });
-
-  final Offset target;
-  final Size size;
-  final bool visible;
-  final bool focused;
-
-  @override
-  State<_Cursor> createState() => _CursorState();
-}
-
-class _CursorState extends State<_Cursor> with TickerProviderStateMixin {
-  late final _x = AnimationController.unbounded(
-    vsync: this,
-    value: widget.target.dx,
-  );
-  late final _y = AnimationController.unbounded(
-    vsync: this,
-    value: widget.target.dy,
-  );
-
-  @override
-  void didUpdateWidget(_Cursor oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.target == oldWidget.target) return;
-    // A cursor that was hidden appears in place instead of travelling.
-    final jump = !oldWidget.visible || MediaQuery.disableAnimationsOf(context);
-    for (final (controller, to) in [
-      (_x, widget.target.dx),
-      (_y, widget.target.dy),
-    ]) {
-      if (jump) {
-        controller.value = to;
-      } else {
-        controller.animateWith(
-          SpringSimulation(
-            Springs.standardFastSpatial,
-            controller.value,
-            to,
-            controller.velocity,
-          ),
-        );
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _x.dispose();
-    _y.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: Listenable.merge([_x, _y]),
-      builder: (context, child) => Positioned(
-        left: _x.value,
-        top: _y.value,
-        width: widget.size.width,
-        height: widget.size.height,
-        child: child!,
-      ),
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: widget.visible ? 1 : 0,
-          duration: _fade,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.onSurface.withValues(alpha: .08),
-              borderRadius: .circular(previewTileRadius + 4),
-              border: widget.focused
-                  ? Border.all(
-                      color: colors.secondary,
-                      width: 3,
-                      strokeAlign: BorderSide.strokeAlignOutside,
-                    )
-                  : null,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+const _screenRadius = 16.0;
 
 /// The workspace pill's card: one scaled snapshot per workspace slot.
 class WorkspacePreviewCard extends StatefulWidget {
@@ -138,11 +40,7 @@ class WorkspacePreviewCard extends StatefulWidget {
 
 class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
   final _focus = FocusNode(debugLabel: 'Workspace preview');
-  // The tile under the pointer or keyboard cursor; the cursor keeps its last
-  // place while it fades out.
   int? _selected;
-  int _cursor = 0;
-  int? _dropTarget;
   // The focus indicator shows only after keyboard navigation.
   bool _keyboard = false;
   List<PreviewWorkspace> _workspaces = const [];
@@ -160,12 +58,11 @@ class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
     super.dispose();
   }
 
-  void _select(int? index, {bool keyboard = false}) {
-    if (index == _selected && keyboard == _keyboard) return;
+  void _select(int? id, {bool keyboard = false}) {
+    if (id == _selected && keyboard == _keyboard) return;
     setState(() {
       _keyboard = keyboard;
-      _selected = index;
-      if (index != null) _cursor = index;
+      _selected = id;
     });
   }
 
@@ -181,8 +78,10 @@ class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
       widget.onAction(const {'action': 'close'});
       return .handled;
     }
-    final current =
-        _selected ?? _workspaces.indexWhere((workspace) => workspace.active);
+    final current = _workspaces.indexWhere(
+      (workspace) =>
+          _selected == null ? workspace.active : workspace.id == _selected,
+    );
     if (current >= 0 &&
         (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space)) {
       _switch(_workspaces[current]);
@@ -196,10 +95,8 @@ class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
       _ => null,
     };
     if (step == null) return .ignored;
-    _select(
-      (math.max(current, 0) + step).clamp(0, _workspaces.length - 1),
-      keyboard: true,
-    );
+    final next = (math.max(current, 0) + step).clamp(0, _workspaces.length - 1);
+    _select(_workspaces[next].id, keyboard: true);
     return .handled;
   }
 
@@ -221,70 +118,25 @@ class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
       final int columns when columns > 0 => columns,
       _ => 4,
     };
-    final rows = math.max(1, (_workspaces.length / columns).ceil());
-    Offset origin(int index) => Offset(
-      (index % columns) * (cell.width + previewGap),
-      (index ~/ columns) * (cell.height + previewGap),
-    );
-    final cursor = origin(_cursor);
-    final grid = SizedBox(
-      width: columns * cell.width + (columns - 1) * previewGap,
-      height: rows * cell.height + (rows - 1) * previewGap,
-      child: MouseRegion(
-        onExit: (_) => _select(null),
-        child: Stack(
-          clipBehavior: .none,
-          children: [
-            for (final (index, workspace) in _workspaces.indexed)
-              Positioned(
-                key: ValueKey(workspace.id),
-                left: origin(index).dx,
-                top: origin(index).dy,
-                width: cell.width,
-                height: cell.height,
-                child: _Entrance(
-                  emergence: widget.emergence,
-                  index: index,
-                  child: MouseRegion(
-                    onEnter: (_) => _select(index),
-                    child: _Tile(
-                      workspace: workspace,
-                      captures: _captures,
-                      dropTarget: _dropTarget == index,
-                      onTap: () => _switch(workspace),
-                      onWindowTap: (window) => widget.onAction({
-                        'action': 'window.focus',
-                        'address': window.address,
-                      }),
-                      onDropHover: (hovering) => setState(
-                        () => _dropTarget = hovering
-                            ? index
-                            : _dropTarget == index
-                            ? null
-                            : _dropTarget,
-                      ),
-                      onDrop: (window) {
-                        setState(() => _dropTarget = null);
-                        widget.onAction({
-                          'action': 'window.move',
-                          'address': window.address,
-                          'workspace': '${workspace.id}',
-                        });
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            // A tonal cursor glides between tiles, like the pill's indicator.
-            _Cursor(
-              target: cursor,
-              size: cell,
-              visible: _selected != null,
-              focused: _keyboard && _focus.hasFocus,
+    final gap = (columns - 1) * previewGap;
+    final grid = LayoutBuilder(
+      builder: (context, constraints) {
+        final available = (constraints.maxWidth - gap) / columns;
+        final width = available.floorToDouble().clamp(1.0, cell.width);
+        return Center(
+          child: SizedBox(
+            width: columns * width + gap,
+            child: Wrap(
+              spacing: previewGap,
+              runSpacing: previewGap,
+              children: [
+                for (final workspace in _workspaces)
+                  _tile(workspace, Size(width, cell.height)),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     return BarCardSurface(
       pill: cardPill(data['pill']),
@@ -296,194 +148,185 @@ class _WorkspacePreviewCardState extends State<WorkspacePreviewCard> {
         autofocus: true,
         onFocusChange: (_) => setState(() {}),
         onKeyEvent: (node, event) => _key(node, event, columns),
-        child: BarCardSections(
-          header: _Header(outputs: data['outputs'] as List? ?? const []),
-          children: [Center(child: grid)],
-        ),
+        child: BarCardSections(children: [grid]),
       ),
     );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({required this.outputs});
-
-  final List<Object?> outputs;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return SizedBox(
-      height: 48,
-      child: Row(
-        spacing: 4,
-        children: [
-          Expanded(
-            child: Text(
-              'Workspaces',
-              maxLines: 1,
-              overflow: .ellipsis,
-              style: theme.textTheme.titleLarge!.copyWith(
-                fontSize: 24,
-                fontWeight: .w700,
-                color: colors.brightness == .dark
-                    ? colors.primaryFixed
-                    : colors.onSurface,
-              ),
-            ),
-          ),
-          // The legend ties each display's shape to its number and name.
-          for (final output in outputs)
-            if (output case {
-              'name': final String name,
-              'number': final int number,
-              'current': final bool current,
-            })
-              Container(
-                padding: const .fromLTRB(4, 4, 10, 4),
-                decoration: ShapeDecoration(
-                  color: current ? colors.secondaryContainer : null,
-                  shape: const StadiumBorder(),
-                ),
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    OutputMark(number: number, size: 20),
-                    Text(
-                      name,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: current
-                            ? colors.onSecondaryContainer
-                            : colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-        ],
+  Widget _tile(PreviewWorkspace workspace, Size size) {
+    final selected = _selected == workspace.id;
+    final tile = _Tile(
+      workspace: workspace,
+      captures: _captures,
+      hovered: selected && !_keyboard,
+      focused: selected && _keyboard && _focus.hasFocus,
+      onTap: () => _switch(workspace),
+      onWindowTap: (window) => widget.onAction({
+        'action': 'window.focus',
+        'address': window.address,
+      }),
+      onDrop: (window) => widget.onAction({
+        'action': 'window.move',
+        'address': window.address,
+        'workspace': '${workspace.id}',
+      }),
+    );
+    return SizedBox.fromSize(
+      key: ValueKey(workspace.id),
+      size: size,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => _select(workspace.id),
+        onExit: (_) {
+          if (!_keyboard && _selected == workspace.id) _select(null);
+        },
+        child: tile,
       ),
     );
   }
-}
-
-/// Tiles rise in one after another as the card emerges.
-class _Entrance extends StatelessWidget {
-  const _Entrance({
-    required this.emergence,
-    required this.index,
-    required this.child,
-  });
-
-  final Animation<double> emergence;
-  final int index;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: emergence,
-    builder: (context, child) {
-      final start = math.min(index * .04, .4);
-      final t = ((emergence.value - start) / (1 - start)).clamp(0.0, 1.0);
-      if (t == 1) return child!;
-      return Opacity(
-        opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, 8 * (1 - t)),
-          child: child,
-        ),
-      );
-    },
-    child: child,
-  );
 }
 
 class _Tile extends StatelessWidget {
   const _Tile({
     required this.workspace,
     required this.captures,
-    required this.dropTarget,
+    required this.hovered,
+    required this.focused,
     required this.onTap,
     required this.onWindowTap,
-    required this.onDropHover,
     required this.onDrop,
   });
 
   final PreviewWorkspace workspace;
   final WorkspaceCaptures captures;
-  final bool dropTarget;
+  final bool hovered;
+  final bool focused;
   final VoidCallback onTap;
   final ValueChanged<PreviewWindow> onWindowTap;
-  final ValueChanged<bool> onDropHover;
   final ValueChanged<PreviewWindow> onDrop;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // Selection rings the screen with a gap, so windows are never covered.
-    final ring = dropTarget || workspace.active;
-    return DragTarget<PreviewWindow>(
-      onWillAcceptWithDetails: (details) {
-        final accept = !workspace.windows.any(
-          (window) => window.address == details.data.address,
-        );
-        if (accept) onDropHover(true);
-        return accept;
-      },
-      onLeave: (_) => onDropHover(false),
-      onAcceptWithDetails: (details) => onDrop(details.data),
-      builder: (context, _, _) => GestureDetector(
-        behavior: .opaque,
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Expanded(
-              child: AnimatedScale(
-                scale: dropTarget ? 1.04 : 1,
-                duration: _move,
-                curve: _moveCurve,
-                child: AnimatedContainer(
-                  duration: _fade,
-                  padding: const .all(3),
-                  decoration: ShapeDecoration(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: .circular(previewTileRadius + 3),
-                      side: BorderSide(
-                        color: ring ? colors.primary : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: .circular(previewTileRadius),
-                    child: ColoredBox(
-                      color: colors.surfaceContainerLowest,
-                      child: workspace.windows.isEmpty
-                          ? const SizedBox.expand()
-                          : _Screen(
-                              workspace: workspace,
-                              captures: captures,
-                              onWindowTap: onWindowTap,
-                            ),
-                    ),
-                  ),
-                ),
+    final empty = workspace.windows.isEmpty;
+    final content = Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        Expanded(
+          child: Container(
+            padding: const .all(3),
+            decoration: BoxDecoration(
+              borderRadius: .circular(_screenRadius + 3),
+              border: Border.all(
+                color: workspace.active ? colors.primary : Colors.transparent,
+                width: 2,
               ),
             ),
-            SizedBox(
-              height: previewTileLabel,
-              child: Center(child: _Label(workspace)),
+            child: ClipRRect(
+              borderRadius: .circular(_screenRadius),
+              child: ColoredBox(
+                color: empty
+                    ? colors.surfaceContainerHigh
+                    : colors.surfaceContainerLowest,
+                child: empty
+                    ? Center(child: ExcludeSemantics(child: _Number(workspace)))
+                    : _Screen(
+                        workspace: workspace,
+                        captures: captures,
+                        onWindowTap: onWindowTap,
+                      ),
+              ),
             ),
-          ],
+          ),
         ),
+        SizedBox(
+          height: previewTileLabel,
+          child: ExcludeSemantics(child: _Label(workspace)),
+        ),
+      ],
+    );
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      button: true,
+      selected: workspace.active,
+      focused: focused,
+      label: [
+        'Workspace ${workspace.label}',
+        if (empty) 'Empty',
+        if (workspace.owner != null)
+          workspace.visible
+              ? 'Visible on ${workspace.ownerName}'
+              : workspace.ownerName,
+        if (workspace.urgent) 'Urgent',
+      ].join(', '),
+      onTap: onTap,
+      child: DragTarget<PreviewWindow>(
+        onWillAcceptWithDetails: (details) => !workspace.windows.any(
+          (window) => window.address == details.data.address,
+        ),
+        onAcceptWithDetails: (details) => onDrop(details.data),
+        builder: (context, candidates, _) {
+          final drop = candidates.isNotEmpty;
+          return GestureDetector(
+            behavior: .opaque,
+            excludeFromSemantics: true,
+            onTap: onTap,
+            child: DecoratedBox(
+              position: .foreground,
+              decoration: BoxDecoration(
+                color: drop
+                    ? colors.tertiary.withValues(alpha: .12)
+                    : hovered
+                    ? colors.onSurface.withValues(alpha: .08)
+                    : null,
+                borderRadius: .circular(_screenRadius + 4),
+                border: focused || drop
+                    ? Border.all(
+                        color: drop ? colors.tertiary : colors.secondary,
+                        width: 3,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      )
+                    : null,
+              ),
+              child: content,
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-/// The workspace number, and the owning display's shape when that is
-/// another display.
+class _Number extends StatelessWidget {
+  const _Number(this.workspace);
+
+  final PreviewWorkspace workspace;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final empty = workspace.windows.isEmpty;
+    final text = empty
+        ? theme.textTheme.titleLarge
+        : theme.textTheme.titleMedium;
+    return Text(
+      workspace.label,
+      maxLines: 1,
+      overflow: .ellipsis,
+      style: text?.copyWith(
+        fontWeight: .w600,
+        color: workspace.active
+            ? colors.primary
+            : empty
+            ? colors.onSurfaceVariant
+            : colors.onSurface,
+      ),
+    );
+  }
+}
+
 class _Label extends StatelessWidget {
   const _Label(this.workspace);
 
@@ -493,40 +336,59 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final active = workspace.active;
-    return Row(
-      mainAxisSize: .min,
-      spacing: 6,
-      children: [
-        AnimatedContainer(
-          duration: _fade,
-          constraints: const BoxConstraints(minWidth: 28),
-          height: 24,
-          padding: const .symmetric(horizontal: 10),
-          alignment: .center,
-          decoration: ShapeDecoration(
-            color: active ? colors.primary : Colors.transparent,
-            shape: const StadiumBorder(),
-          ),
-          child: Text(
-            workspace.name,
-            maxLines: 1,
-            overflow: .ellipsis,
-            textScaler: .noScaling,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: .w600,
-              color: active ? colors.onPrimary : colors.onSurface,
+    return Padding(
+      padding: const .symmetric(horizontal: 8),
+      child: Row(
+        mainAxisAlignment: .spaceBetween,
+        spacing: 6,
+        children: [
+          Flexible(
+            child: Row(
+              mainAxisSize: .min,
+              spacing: 4,
+              children: [
+                if (workspace.windows.isNotEmpty)
+                  Flexible(child: _Number(workspace)),
+                if (workspace.urgent)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.error,
+                      shape: .circle,
+                    ),
+                    child: const SizedBox.square(dimension: 8),
+                  ),
+              ],
             ),
           ),
-        ),
-        if (workspace.owner case final owner?)
-          OutputMark(number: owner, size: 20, strong: workspace.visible),
-        if (workspace.urgent)
-          DecoratedBox(
-            decoration: BoxDecoration(color: colors.error, shape: .circle),
-            child: const SizedBox.square(dimension: 8),
-          ),
-      ],
+          if (workspace.owner case final owner?)
+            Flexible(
+              flex: 2,
+              child: Row(
+                mainAxisAlignment: .end,
+                spacing: 5,
+                children: [
+                  OutputMark(
+                    number: owner,
+                    size: 10,
+                    strong: workspace.visible,
+                  ),
+                  Flexible(
+                    child: Text(
+                      workspace.ownerName,
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: workspace.visible
+                            ? colors.tertiary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -567,7 +429,9 @@ class _Screen extends StatelessWidget {
               for (final window in workspace.windows)
                 AnimatedPositioned(
                   key: ValueKey(window.address),
-                  duration: _move,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _move,
                   curve: _moveCurve,
                   left: window.x * k,
                   top: window.y * k,
@@ -640,7 +504,9 @@ class _WindowState extends State<_Window> {
             child: GestureDetector(
               onTap: widget.onTap,
               child: AnimatedContainer(
-                duration: _fade,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : _fade,
                 foregroundDecoration: BoxDecoration(
                   color: colors.onSurface.withValues(alpha: _hovered ? .08 : 0),
                   borderRadius: .circular(_windowRadius),
@@ -655,8 +521,7 @@ class _WindowState extends State<_Window> {
   }
 }
 
-/// The capture once it arrives, faded in over a tonal placeholder, with the
-/// app icon on top: at tile scale the icon names the window, not its pixels.
+/// Keep the icon centred while the image loads or if decoding fails.
 class _Thumbnail extends StatelessWidget {
   const _Thumbnail({required this.window, required this.image});
 
@@ -666,59 +531,73 @@ class _Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final placeholder = ColoredBox(color: colors.surfaceContainerHighest);
+    final placeholder = ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: FittedBox(
+          fit: .scaleDown,
+          child: WorkspaceAppIcon(
+            path: window.icon,
+            color: colors.onSurfaceVariant,
+            size: 36,
+            round: false,
+          ),
+        ),
+      ),
+    );
     return ClipRRect(
       borderRadius: .circular(_windowRadius),
-      child: Stack(
-        fit: .expand,
-        children: [
-          ValueListenableBuilder(
-            valueListenable: image,
-            builder: (context, bytes, _) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: bytes == null
-                  ? placeholder
-                  : Image.memory(
-                      bytes,
-                      key: ValueKey(bytes),
-                      fit: .fill,
-                      gaplessPlayback: true,
-                      filterQuality: .medium,
-                      errorBuilder: (_, _, _) => placeholder,
-                    ),
+      child: ValueListenableBuilder(
+        valueListenable: image,
+        builder: (context, bytes, _) => bytes == null
+            ? placeholder
+            : Image.memory(
+                bytes,
+                fit: .fill,
+                gaplessPlayback: true,
+                filterQuality: .medium,
+                errorBuilder: (_, _, _) => placeholder,
+                frameBuilder: (context, child, frame, _) => frame == null
+                    ? placeholder
+                    : Stack(
+                        fit: .expand,
+                        children: [child, _AppBadge(window.icon)],
+                      ),
+              ),
+      ),
+    );
+  }
+}
+
+class _AppBadge extends StatelessWidget {
+  const _AppBadge(this.icon);
+  final String? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.biggest.shortestSide;
+        if (side < 40) return const SizedBox.shrink();
+        return Align(
+          alignment: .bottomLeft,
+          child: Container(
+            margin: const .all(6),
+            padding: const .all(3),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerHighest,
+              borderRadius: .circular(9),
+            ),
+            child: WorkspaceAppIcon(
+              path: icon,
+              color: colors.onSurfaceVariant,
+              size: side < 96 ? 20 : 24,
+              round: false,
             ),
           ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // One container shape for every app, whatever its icon's own
-              // shape or margin: 36% of the window's shorter side, 16-36 px.
-              final side = constraints.biggest.shortestSide;
-              if (side < 24) return const SizedBox.shrink();
-              final icon = (side * .36).clamp(16.0, 36.0).roundToDouble();
-              final pad = (icon * .25).roundToDouble();
-              return Center(
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: colors.surfaceContainerHighest,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: .circular((icon + 2 * pad) * .3),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: .all(pad),
-                    child: WorkspaceAppIcon(
-                      path: window.icon,
-                      color: colors.onSurfaceVariant,
-                      size: icon,
-                      round: false,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

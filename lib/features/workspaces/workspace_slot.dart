@@ -39,14 +39,13 @@ class OutputMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    // Compact marks are the Super-held owner pips: shape only, outlined in
-    // the pill colour so they stay legible over slot content.
+    // Compact marks sit on a slot or beside its connector name.
     final compact = size <= 10;
     return SizedBox.square(
       dimension: size,
       child: DecoratedBox(
         decoration: ShapeDecoration(
-          color: compact || strong ? colors.tertiary : colors.tertiaryContainer,
+          color: strong ? colors.tertiary : colors.tertiaryContainer,
           shape: MaterialShapeBorder(
             shape: outputShape(number),
             side: compact
@@ -240,7 +239,11 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
                 Positioned(
                   right: 0,
                   bottom: 1,
-                  child: OutputMark(number: owner.outputNumber, size: 9),
+                  child: OutputMark(
+                    number: owner.outputNumber,
+                    size: 9,
+                    strong: true,
+                  ),
                 ),
               if (slot.urgent)
                 Positioned(

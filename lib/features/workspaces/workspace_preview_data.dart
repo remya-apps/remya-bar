@@ -2,45 +2,54 @@ import 'dart:math' as math;
 import 'dart:ui' show Size;
 
 import '../hyprland/hyprland_backend.dart';
+import '../popups/bar_card_surface.dart';
 
 const workspacePreviewKind = 'workspace-preview';
 
 const previewGap = 12.0;
 const _padding = 24.0;
-const _header = 48.0;
-const _headerGap = 16.0;
-
-/// A tile is the output's screen with an 8 px gap and a 28 px label below.
+const _maxEdge = 248.0;
+const _minWidth = 96.0;
 const previewTileLabel = 36.0;
 
-/// Screens round at the large shape token.
-const previewTileRadius = 16.0;
+// Leave room for the GTK card margins, Flutter shadow and body padding.
+double _gridWidth(HyprlandMonitor output) =>
+    (output.width > 0 ? output.width : 1920) -
+    16 -
+    BarCardSurface.shadowInsets.horizontal -
+    2 * _padding;
 
-int previewColumns(int count, HyprlandMonitor output) =>
-    math.max(1, math.min(count, output.width < 864 ? 3 : 4));
+int previewColumns(int count, HyprlandMonitor output) {
+  final preferred = switch (count) {
+    <= 3 => math.max(1, count),
+    4 => 2,
+    5 || 6 || 9 => 3,
+    7 || 8 => 4,
+    _ => 5,
+  };
+  final fit = (_gridWidth(output) + previewGap) ~/ (_minWidth + previewGap);
+  return fit.clamp(1, preferred);
+}
 
-/// Tiles take most of [output]: 90% of its width or 85% of its height,
-/// whichever is tighter, at its aspect ratio.
 Size previewCell(int count, HyprlandMonitor output) {
   final columns = previewColumns(count, output);
   final rows = math.max(1, (count / columns).ceil());
-  final width = output.width > 0 ? output.width.toDouble() : 1920.0;
-  final height = output.height > 0 ? output.height.toDouble() : 1080.0;
-  final aspect = height / width;
-  final byWidth =
-      (width * .9 - 2 * _padding - (columns - 1) * previewGap) / columns;
-  final cellHeight =
-      (height * .85 -
-          2 * _padding -
-          _header -
-          _headerGap -
-          (rows - 1) * previewGap) /
-      rows;
-  final byHeight = (cellHeight - previewTileLabel) / aspect;
-  final cell = math.min(byWidth, byHeight).clamp(160.0, 420.0);
+  final height = output.height > 0 ? output.height : 1080;
+  final aspect = height / (output.width > 0 ? output.width : 1920);
+  final gridHeight =
+      height - 56 - BarCardSurface.shadowInsets.vertical - 2 * _padding;
+  final byWidth = (_gridWidth(output) - (columns - 1) * previewGap) / columns;
+  final byHeight =
+      (gridHeight - (rows - 1) * previewGap) / rows - previewTileLabel;
+  // A very short output can letterbox its screens and keep legible labels.
+  final maxHeight = byHeight.floorToDouble().clamp(32.0, _maxEdge);
+  final width = math
+      .min(byWidth, (maxHeight / aspect).clamp(_minWidth, _maxEdge))
+      .floorToDouble()
+      .clamp(1.0, _maxEdge);
   return Size(
-    cell.floorToDouble(),
-    (cell * aspect + previewTileLabel).floorToDouble(),
+    width,
+    math.min(width * aspect, maxHeight).ceilToDouble() + previewTileLabel,
   );
 }
 
@@ -51,11 +60,7 @@ Size workspacePreviewSize(int count, HyprlandMonitor output) {
   final rows = math.max(1, (count / columns).ceil());
   return Size(
     2 * _padding + columns * cell.width + (columns - 1) * previewGap,
-    2 * _padding +
-        _header +
-        _headerGap +
-        rows * cell.height +
-        (rows - 1) * previewGap,
+    2 * _padding + rows * cell.height + (rows - 1) * previewGap,
   );
 }
 
@@ -74,15 +79,6 @@ Map<String, Object?> workspacePreviewData(HyprlandBackend backend) {
   return {
     'cell': [cell.width, cell.height],
     'columns': previewColumns(count, output),
-    'outputs': [
-      if (monitors.length > 1)
-        for (final monitor in backend.monitors)
-          {
-            'name': monitor.name,
-            'number': monitor.outputNumber,
-            'current': monitor.name == output.name,
-          },
-    ],
     'workspaces': [
       for (final slot in output.workspaceSlots)
         _tile(
@@ -207,6 +203,9 @@ class PreviewWorkspace {
 
   final int id;
   final String name;
+
+  String get label => name == '$id' || id == 0 ? name : '$id $name';
+
   final bool active;
   final bool urgent;
 

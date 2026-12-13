@@ -131,7 +131,7 @@ class _HourlyForecastState extends State<_HourlyForecast> {
     final caption = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
-    final water = weatherWater(theme.brightness);
+    final water = WeatherAccent.water.resolve(theme.brightness);
     final firstDay = _day(
       format.localDateTime(slots.first.at, snapshot.timezone),
     );

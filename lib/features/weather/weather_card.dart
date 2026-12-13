@@ -14,6 +14,7 @@ import 'weather_backend.dart';
 import 'weather_controller.dart';
 import 'weather_location_menu.dart';
 import 'weather_location_picker.dart';
+import 'weather_motion.dart';
 import 'weather_presentation.dart';
 
 part 'weather_forecast.dart';
@@ -358,7 +359,7 @@ class _WeatherLoadingState extends State<_WeatherLoading>
   }
 }
 
-class _WeatherHero extends StatelessWidget {
+class _WeatherHero extends StatefulWidget {
   const _WeatherHero({
     required this.current,
     required this.day,
@@ -370,8 +371,40 @@ class _WeatherHero extends StatelessWidget {
   final WeatherFormat format;
   final bool lastConditions;
 
+  String get glyph =>
+      weatherIconAsset(current?.condition, current?.weatherCode);
+
+  @override
+  State<_WeatherHero> createState() => _WeatherHeroState();
+}
+
+class _WeatherHeroState extends State<_WeatherHero>
+    with SingleTickerProviderStateMixin {
+  late final _motion = AnimationController(
+    vsync: this,
+    duration: weatherMotionPass,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = 0;
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final _WeatherHero(:current, :day, :format, :lastConditions, :glyph) =
+        widget;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final condition = weatherCondition(
@@ -445,12 +478,19 @@ class _WeatherHero extends StatelessWidget {
             _Cookie(
               size: 96,
               color: colors.surfaceContainerLowest,
-              child: WeatherIcon(
-                current?.condition,
-                code: current?.weatherCode,
-                size: 56,
-                color: colors.onSurface,
-              ),
+              child: WeatherMotionIcon.glyphs.contains(glyph)
+                  ? WeatherMotionIcon(
+                      glyph: glyph,
+                      pass: _motion,
+                      size: 56,
+                      color: colors.onSurface,
+                    )
+                  : WeatherIcon(
+                      null,
+                      glyph: glyph,
+                      size: 56,
+                      color: colors.onSurface,
+                    ),
             ),
           ],
         ),

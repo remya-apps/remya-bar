@@ -465,8 +465,13 @@ on a 24-unit grid. Each Open-Meteo weather code has its own glyph, with day and
 night variants for clear and partly cloudy skies. Structure takes the ambient
 icon colour (`currentColor`); sun, moon, water, ice and bolt accents use their
 dark-theme hue in the asset and a deeper tone in light themes. The hero glyph
-is static for now; an animated hero (per-condition motion that respects
-reduced motion) is planned but not yet designed. The location menu
+repeats a 4 s pass while the card is open, as designed in
+[Weather motion](https://www.figma.com/design/86FHxWxh0HF55G8pGU45cf/Remya-Bar?node-id=547-3367).
+`WeatherMotionIcon` draws it in layers, because the assets are merged per
+colour and already cut around the clouds; a pass starts and ends on the static
+glyph, so change both together (`test/weather_motion_test.dart` compares them).
+Reduced motion keeps the static pose, and the pill, forecast and tiles never
+move. The location menu
 approximates the MD3E menu (rounded container and items); `material_ui` has no
 MD3E grouped menu yet, so its groups share one container. The card header
 switches between up to five recent saved locations from a menu. Opening the

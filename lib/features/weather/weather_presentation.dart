@@ -136,21 +136,24 @@ class WeatherIcon extends StatelessWidget {
   }
 }
 
-/// The water accent of the weather glyphs, for precipitation marks.
-Color weatherWater(Brightness brightness) =>
-    brightness == .light ? const Color(0xFF006CC1) : const Color(0xFF9AC3FF);
+/// The accent hues of the weather glyphs. The SVGs carry the dark-theme tones;
+/// light themes need deeper ones.
+enum WeatherAccent {
+  sun(Color(0xFFFFB230), Color(0xFF9C6700)),
+  moon(Color(0xFFC6C1F5), Color(0xFF6A6594)),
+  water(Color(0xFF9AC3FF), Color(0xFF006CC1)),
+  ice(Color(0xFF81D4DC), Color(0xFF11767E)),
+  bolt(Color(0xFFFCD000), Color(0xFF887000));
 
-/// The SVGs carry the dark-theme accents; light themes need deeper tones.
+  const WeatherAccent(this.dark, this.light);
+  final Color dark;
+  final Color light;
+
+  Color resolve(Brightness brightness) => brightness == .light ? light : dark;
+}
+
 class _LightAccents extends ColorMapper {
   const _LightAccents();
-
-  static const _map = {
-    0xFFFFB230: Color(0xFF9C6700), // sun
-    0xFFC6C1F5: Color(0xFF6A6594), // moon
-    0xFF9AC3FF: Color(0xFF006CC1), // water
-    0xFF81D4DC: Color(0xFF11767E), // ice
-    0xFFFCD000: Color(0xFF887000), // bolt
-  };
 
   @override
   Color substitute(
@@ -158,7 +161,12 @@ class _LightAccents extends ColorMapper {
     String elementName,
     String attributeName,
     Color color,
-  ) => _map[color.toARGB32()] ?? color;
+  ) =>
+      WeatherAccent.values
+          .where((accent) => accent.dark == color)
+          .firstOrNull
+          ?.light ??
+      color;
 }
 
 final _zoneReady = (() {

@@ -12,6 +12,7 @@ import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/weather/weather_backend.dart';
 import 'package:remya_bar/features/weather/weather_card.dart';
 import 'package:remya_bar/features/weather/weather_controller.dart';
+import 'package:remya_bar/features/weather/weather_motion.dart';
 import 'package:remya_bar/features/weather/weather_presentation.dart';
 
 void main() {
@@ -150,7 +151,8 @@ void main() {
       double height() => tester.getSize(find.byType(WeatherCard)).height;
       final tab = find.text('7 days');
       await tester.ensureVisible(tab);
-      await tester.pumpAndSettle();
+      // The hero glyph loops, so the card never settles.
+      await tester.pump(const Duration(seconds: 1));
       final anchor = tester.getTopLeft(tab);
       final hourly = height();
       await tester.tap(tab);
@@ -159,7 +161,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 90));
       final growing = height();
       expect(tester.getTopLeft(tab), anchor);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       expectSingleLine(tester, '100%');
       expectSingleLine(tester, '-12°');
       final daily = height();
@@ -169,7 +171,7 @@ void main() {
       expect(height(), daily);
       await tester.pump(const Duration(milliseconds: 90));
       expect(height(), inExclusiveRange(hourly, daily));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       expect(height(), hourly);
       expect(tester.getTopLeft(tab), anchor);
     },
@@ -234,6 +236,41 @@ void main() {
       expect(weather.demand, 0);
     },
   );
+
+  testWidgets('the hero loops unless motion is reduced', (tester) async {
+    Widget card({required bool still}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: still),
+        child: Material(
+          child: SingleChildScrollView(
+            child: WeatherCard(controller: _CardWeather(), onSettings: () {}),
+          ),
+        ),
+      ),
+    );
+    double pass() => tester
+        .widget<WeatherMotionIcon>(find.byType(WeatherMotionIcon))
+        .pass
+        .value;
+
+    await tester.pumpWidget(card(still: false));
+    await tester.pump(const Duration(seconds: 1));
+    expect(pass(), closeTo(.25, .01));
+    await tester.pump(const Duration(seconds: 4));
+    expect(pass(), closeTo(.25, .01));
+
+    await tester.pumpWidget(card(still: true));
+    await tester.pump();
+    expect(pass(), 0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    await tester.pumpWidget(card(still: false));
+    await tester.pump(const Duration(seconds: 1));
+    expect(pass(), closeTo(.25, .01));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
 
   testWidgets('a long place name leaves the card title whole', (tester) async {
     await tester.pumpWidget(

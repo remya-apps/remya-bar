@@ -257,9 +257,6 @@ abstract class SystemRustLibApiImplPlatform
   ShelfSnapshot dco_decode_shelf_snapshot(dynamic raw);
 
   @protected
-  ShelfThumbnail dco_decode_shelf_thumbnail(dynamic raw);
-
-  @protected
   StopwatchState dco_decode_stopwatch_state(dynamic raw);
 
   @protected
@@ -599,9 +596,6 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   ShelfSnapshot sse_decode_shelf_snapshot(SseDeserializer deserializer);
-
-  @protected
-  ShelfThumbnail sse_decode_shelf_thumbnail(SseDeserializer deserializer);
 
   @protected
   StopwatchState sse_decode_stopwatch_state(SseDeserializer deserializer);
@@ -1025,12 +1019,6 @@ abstract class SystemRustLibApiImplPlatform
 
   @protected
   void sse_encode_shelf_snapshot(ShelfSnapshot self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_shelf_thumbnail(
-    ShelfThumbnail self,
-    SseSerializer serializer,
-  );
 
   @protected
   void sse_encode_stopwatch_state(

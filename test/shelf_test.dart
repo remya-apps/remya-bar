@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,8 @@ import 'package:remya_bar/features/shelf/shelf_backend.dart';
 import 'package:remya_bar/features/shelf/shelf_panel.dart';
 import 'package:remya_bar/src/rust/system_bridge/api.dart' as api;
 import 'package:remya_bar/widgets/bar_pill.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
+import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'helpers/fake_bar_settings_client.dart';
@@ -39,7 +43,15 @@ class _Backend extends ShelfBackend {
   @override
   Future<void> closed() async => calls.add('closed');
   @override
-  Future<String> textPreview(int id) async => 'line one\nline two';
+  Future<Map<String, dynamic>> preview(int id) async {
+    previews.add(id);
+    if (pending[id] case final request?) return request.future;
+    return {'kind': 'text', 'text': 'line one\nline two'};
+  }
+
+  final previews = <int>[];
+  final pending = <int, Completer<Map<String, dynamic>>>{};
+
   @override
   Future<String> text(List<int> ids) async => 'text of $ids';
 }
@@ -53,7 +65,7 @@ ShelfItem _item(
   id: id,
   kind: kind,
   title: title,
-  path: kind == 'file' ? '/home/user/$title' : '',
+  path: kind == 'file' || kind == 'directory' ? '/home/user/$title' : '',
   size: 1200000,
   lines: 3,
   addedMs: DateTime.now().millisecondsSinceEpoch,
@@ -79,19 +91,20 @@ void main() {
   });
   tearDown(() => backend.dispose());
 
-  Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-    MaterialApp(
-      home: BarPopupScope(
-        theme: const RemyaTheme(),
-        child: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: SizedBox(width: 420, child: child),
+  Future<void> pump(WidgetTester tester, Widget child, {double width = 760}) =>
+      tester.pumpWidget(
+        MaterialApp(
+          home: BarPopupScope(
+            theme: const RemyaTheme(),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: width, child: child),
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget panel({bool dragging = false}) => ShelfPanel(
     backend: backend,
@@ -102,11 +115,83 @@ void main() {
     },
   );
 
-  test('formats sizes', () {
-    expect(formatBytes(0), '0 B');
-    expect(formatBytes(999), '999 B');
-    expect(formatBytes(1200000), '1.2 MB');
-    expect(formatBytes(250000000), '250 MB');
+  Finder row(int id) => find.byKey(ValueKey(id));
+
+  for (final width in [420.0, 760.0]) {
+    testWidgets('keeps a right pane at width $width, including when empty', (
+      tester,
+    ) async {
+      backend.show([]);
+      await pump(tester, panel(), width: width);
+      expect(find.text('No items to preview'), findsOneWidget);
+      final folder = _item(1, 'Downloads', kind: 'directory');
+      backend.show([folder, _item(2, 'image.webp')]);
+      await tester.pump();
+      final preview = find.byType(RemyaFilePreview);
+      expect(
+        tester.getTopLeft(preview).dx,
+        greaterThan(tester.getTopRight(row(1)).dx),
+      );
+      expect(tester.widget<RemyaFilePreview>(preview).path, folder.path);
+      expect(
+        tester
+            .widget<FileIconTile>(
+              find.descendant(of: row(1), matching: find.byType(FileIconTile)),
+            )
+            .isDirectory,
+        isTrue,
+      );
+      expect(find.text('Preview'), findsNothing);
+      final position = tester.getTopLeft(row(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(backend.previews, [2]);
+      expect(tester.getTopLeft(row(1)), position);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(preview, findsOneWidget);
+      backend.show([folder]);
+      await tester.pump();
+      expect(tester.widget<RemyaFilePreview>(preview).path, folder.path);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('hover keeps multiselection and rejects a late preview', (
+    tester,
+  ) async {
+    final pending = backend.pending[1] = Completer();
+    backend.show([
+      _item(1, 'first.txt'),
+      _item(2, 'next.txt'),
+      _item(3, 'last.txt'),
+    ]);
+    await pump(tester, panel());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(row(3)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    pending.complete({'kind': 'text', 'text': 'outdated'});
+    await tester.pump();
+    final preview = tester.widget<RemyaFilePreview>(
+      find.byType(RemyaFilePreview),
+    );
+    expect(preview.path, '/home/user/last.txt');
+    expect(preview.data?['text'], contains('line two'));
+    expect(backend.previews, [1, 3]);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(backend.calls, contains('copy [1, 2]'));
+    await mouse.removePointer();
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('controls items from the keyboard', (tester) async {
@@ -118,7 +203,6 @@ void main() {
     await pump(tester, panel());
     await tester.pump();
     Future<void> key(LogicalKeyboardKey key) => tester.sendKeyEvent(key);
-    await key(LogicalKeyboardKey.arrowDown);
     await key(LogicalKeyboardKey.enter);
     await key(LogicalKeyboardKey.keyB);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -148,13 +232,9 @@ void main() {
       'paste',
     ]);
 
-    // Escape closes the preview before the panel.
-    await key(LogicalKeyboardKey.space);
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
     expect(find.textContaining('line two', findRichText: true), findsOneWidget);
-    await key(LogicalKeyboardKey.escape);
-    await tester.pump();
-    expect(actions, isEmpty);
     await key(LogicalKeyboardKey.escape);
     // Closing waits for the key event's reply.
     expect(actions, isEmpty);
@@ -166,10 +246,10 @@ void main() {
 
   testWidgets('item actions appear on hover', (tester) async {
     backend.show([_item(1, 'a.txt')]);
-    await pump(tester, panel());
+    await pump(tester, panel(), width: 360);
     expect(find.byTooltip('Copy'), findsNothing);
     final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await gesture.addPointer(location: tester.getCenter(find.text('a.txt')));
+    await gesture.addPointer(location: tester.getCenter(row(1)));
     await tester.pump();
     expect(find.byTooltip('Copy'), findsOneWidget);
     expect(find.byTooltip('Keep'), findsOneWidget);
@@ -186,7 +266,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('a.txt')),
+      tester.getCenter(row(2)),
       kind: PointerDeviceKind.mouse,
     );
     await gesture.moveBy(const Offset(30, 0));

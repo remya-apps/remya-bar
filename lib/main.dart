@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import 'app.dart';
@@ -47,6 +48,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       "Remy'a Bar",
     ], await rootBundle.loadString('LICENSE'));
+    yield LicenseEntryWithLineBreaks([
+      'Material Icon Theme',
+    ], await rootBundle.loadString(FileIconAssets.licenseAsset));
     yield LicenseEntryWithLineBreaks([
       'Rust backend dependencies',
     ], await rootBundle.loadString('assets/licenses/rust-dependencies.txt'));

@@ -468,6 +468,13 @@ packages:
       relative: true
     source: path
     version: "0.4.0"
+  remya_file_icons:
+    dependency: "direct main"
+    description:
+      path: "../remya-core/packages/remya_file_icons"
+      relative: true
+    source: path
+    version: "0.4.0"
   remya_ui:
     dependency: "direct main"
     description:

@@ -7,7 +7,7 @@ mod worker;
 
 pub(crate) use cli::cli;
 pub(super) use clipboard::{copy, paste};
-pub(super) use worker::{text_preview, thumbnail};
+pub(super) use worker::preview;
 
 use crate::api::{ShelfItem, ShelfSnapshot};
 use crate::frb_generated::StreamSink;

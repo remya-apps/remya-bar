@@ -231,8 +231,8 @@ least three seconds after staging. Used downloads leave when the panel closes.
 
 The shelf pill is always shown (an icon alone when empty) and opens the shelf as
 a card under the same rules as the other card pills: hover previews it attached
-to the pill, a click gives it keyboard focus so Escape closes it (a preview
-first), and it closes once the pointer leaves the pill and card; Layout's
+to the pill, a click gives it keyboard focus so Escape closes the entire card,
+and it closes once the pointer leaves the pill and card. Layout's
 per-pill "Open card" choice makes it open and close on click only. Only drags
 hold it open: one out of it, or one resting on a bar for 300 ms, which opens the
 shelf there until the drag ends, without click-catching windows. Every bar and
@@ -244,10 +244,19 @@ layer namespace.
 
 The clipboard is read only by an explicit paste, through `wl-paste`; text its owner
 marks as a password is refused. Launcher keeps owning clipboard history.
-Image previews are decoded by `remya_bar --preview-image`, a child limited in CPU,
-memory, pixels and time by Core's `remya_preview` crate, at most two at once, and
-kept only while the panel is open. Preview widgets come from
-`package:remya_ui/preview_ui.dart`.
+The right preview pane stays open even on narrow outputs. The list and preview
+scroll independently. The first item is current on open. Hover, click and keyboard
+navigation change the preview, preserving explicit selections on hover. Removing
+the current item chooses the next item or the preceding one at the end.
+
+Shelf and Launcher use Core's `FileIconTile`, `RemyaSplitBody` and
+`RemyaFilePreview`. After 80 ms on one item, Bar requests `shelf_preview(id)`.
+Rust verifies the staged file identity and passes its version to Core's
+`remya_preview` reader. Files and directories use the same bounded preview
+data as Launcher. Pasted text and links stay local to Shelf (16 lines, 8 KiB).
+At most two reads run concurrently. The isolated `remya_bar --preview-image`
+child limits CPU, memory, pixels and time. Closing or switching items discards
+late results. Launcher preferences only affect Launcher.
 
 ## Notifications and tray
 

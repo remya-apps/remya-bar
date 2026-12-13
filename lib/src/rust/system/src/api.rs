@@ -762,13 +762,6 @@ pub struct ShelfSnapshot {
     pub error: String,
 }
 
-#[derive(Clone, Debug)]
-pub struct ShelfThumbnail {
-    pub width: u32,
-    pub height: u32,
-    pub png: Vec<u8>,
-}
-
 pub async fn subscribe_shelf(sink: crate::frb_generated::StreamSink<ShelfSnapshot>) {
     crate::cli::start();
     crate::shelf::subscribe(sink).await;
@@ -825,12 +818,8 @@ pub async fn shelf_closed() {
     crate::shelf::closed().await;
 }
 
-pub async fn shelf_thumbnail(id: u32) -> Result<ShelfThumbnail, String> {
-    crate::shelf::thumbnail(id).await
-}
-
-pub async fn shelf_text_preview(id: u32) -> Result<String, String> {
-    crate::shelf::text_preview(id).await
+pub async fn shelf_preview(id: u32) -> Result<String, String> {
+    crate::shelf::preview(id).await
 }
 
 /// The full text of the text items among `ids`, one per line.

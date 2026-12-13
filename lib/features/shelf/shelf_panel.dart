@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
-import '../../src/rust/system_bridge/api.dart' as api;
 import '../../widgets/bar_undo.dart';
+import '../popups/bar_popup.dart';
 import '../popups/bar_popup_button.dart';
 import 'shelf_backend.dart';
 
@@ -14,8 +15,7 @@ part 'shelf_items.dart';
 
 typedef ShelfAction = Future<Object?> Function(Map<String, Object?> action);
 
-/// Staged items. It stays open until closed, so that it can be dragged to and
-/// from like a window.
+/// The list and its preview share a fixed viewport while the shelf is open.
 class ShelfPanel extends StatefulWidget {
   const ShelfPanel({
     super.key,
@@ -36,12 +36,11 @@ class ShelfPanel extends StatefulWidget {
 
 class _ShelfPanelState extends State<ShelfPanel> {
   final _focus = FocusNode();
-  final _thumbnails = <int, Future<api.ShelfThumbnail>>{};
-  final _texts = <int, Future<String>>{};
+  final _cursorKey = GlobalKey();
+  List<ShelfItem> _ordered = const [];
   final _selected = <int>{};
   int? _cursor;
   int? _anchor;
-  int? _preview;
   String? _error;
 
   ShelfBackend get _backend => widget.backend;
@@ -49,13 +48,21 @@ class _ShelfPanelState extends State<ShelfPanel> {
   // Downloads stay in their section until the panel is opened again.
   late Set<int> _fresh;
 
-  List<ShelfItem> get _freshItems => [
-    ..._backend.items.where((item) => _fresh.contains(item.id)),
-  ];
-  List<ShelfItem> get _rest => [
-    ..._backend.items.where((item) => !_fresh.contains(item.id)),
-  ];
-  List<ShelfItem> get _ordered => [..._freshItems, ..._rest];
+  void _refreshItems() {
+    final index = _ordered.indexWhere((item) => item.id == _cursor);
+    _ordered = [
+      ..._backend.items.where((item) => _fresh.contains(item.id)),
+      ..._backend.items.where((item) => !_fresh.contains(item.id)),
+    ];
+    final ids = _ordered.map((item) => item.id).toSet();
+    _selected.retainAll(ids);
+    if (!ids.contains(_cursor)) {
+      _cursor = _ordered.isEmpty
+          ? null
+          : _ordered[index.clamp(0, _ordered.length - 1)].id;
+    }
+    if (!ids.contains(_anchor)) _anchor = _cursor;
+  }
 
   @override
   void initState() {
@@ -64,6 +71,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
       for (final item in _backend.items)
         if (item.isNew) item.id,
     };
+    _refreshItems();
     _backend.addListener(_changed);
     _backend.removal.addListener(_changed);
     unawaited(_run(_backend.seen));
@@ -82,15 +90,11 @@ class _ShelfPanelState extends State<ShelfPanel> {
   }
 
   void _changed() {
-    final ids = _backend.items.map((item) => item.id).toSet();
-    _selected.retainAll(ids);
-    _thumbnails.removeWhere((id, _) => !ids.contains(id));
-    _texts.removeWhere((id, _) => !ids.contains(id));
-    if (!ids.contains(_preview)) _preview = null;
     var arrived = false;
     for (final item in _backend.items.where((item) => item.isNew)) {
       arrived = _fresh.add(item.id) || arrived;
     }
+    _refreshItems();
     if (arrived) unawaited(_run(_backend.seen));
     if (mounted) setState(() {});
   }
@@ -134,16 +138,22 @@ class _ShelfPanelState extends State<ShelfPanel> {
       }
       if (!extend) _anchor = id;
       _cursor = id;
-      if (_preview != null) _preview = id;
     });
   }
 
   void _move(int step, {bool extend = false}) {
     final ids = [for (final item in _ordered) item.id];
     if (ids.isEmpty) return;
-    final index = _cursor == null ? -1 : ids.indexOf(_cursor!);
-    final next = index < 0 ? (step > 0 ? 0 : ids.length - 1) : index + step;
+    final next = ids.indexOf(_cursor!) + step;
     _select(ids[next.clamp(0, ids.length - 1)], extend: extend);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_cursorKey.currentContext case final context?) {
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: step > 0 ? .keepVisibleAtEnd : .keepVisibleAtStart,
+        );
+      }
+    });
   }
 
   void _remove(List<int> ids) {
@@ -156,15 +166,6 @@ class _ShelfPanelState extends State<ShelfPanel> {
   }
 
   void _close() => unawaited(widget.onAction(const {'action': 'close'}));
-
-  void _togglePreview() {
-    final id = _cursor ?? _ordered.firstOrNull?.id;
-    if (id == null) return;
-    setState(() {
-      _cursor = id;
-      _preview = _preview == id ? null : id;
-    });
-  }
 
   Future<void> _drag(ShelfItem item) async {
     final ids = _selected.contains(item.id) ? _targets : [item.id];
@@ -222,19 +223,12 @@ class _ShelfPanelState extends State<ShelfPanel> {
     final shift = keyboard.isShiftPressed;
     switch (key) {
       case .escape:
-        if (_preview != null) {
-          setState(() => _preview = null);
-        } else {
-          // After this key's reply: closing destroys the card's view, and a
-          // reply arriving later would reach a freed FlView.
-          Timer.run(_close);
-        }
+        // Closing the view before the key reply would free its FlView.
+        Timer.run(_close);
       case .arrowDown || .keyJ:
         _move(1, extend: shift);
       case .arrowUp || .keyK:
         _move(-1, extend: shift);
-      case .space:
-        _togglePreview();
       case .enter || .numpadEnter:
         if (_cursor case final id?) unawaited(_run(() => _backend.open(id)));
       case .keyB:
@@ -260,9 +254,8 @@ class _ShelfPanelState extends State<ShelfPanel> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final fresh = _freshItems;
-    final rest = _rest;
-    final preview = _ordered.where((item) => item.id == _preview).firstOrNull;
+    final fresh = _ordered.takeWhile((item) => _fresh.contains(item.id));
+    final rest = _ordered.skip(fresh.length);
     Widget label(String text) => Text(
       text,
       style: theme.textTheme.labelMedium?.copyWith(
@@ -273,8 +266,15 @@ class _ShelfPanelState extends State<ShelfPanel> {
       key: ValueKey(item.id),
       item: item,
       now: DateTime.now(),
-      selected: _selected.contains(item.id) || item.id == _cursor,
-      thumbnail: _isImage(item) ? _thumbnail(item) : null,
+      selected: _selected.isEmpty
+          ? item.id == _cursor
+          : _selected.contains(item.id),
+      cursorKey: item.id == _cursor ? _cursorKey : null,
+      onHover: () {
+        // The preview follows the pointer without changing an explicit selection.
+        if (_cursor == item.id || widget.dragging) return;
+        setState(() => _cursor = item.id);
+      },
       onSelect: () {
         _focus.requestFocus();
         final keyboard = HardwareKeyboard.instance;
@@ -290,6 +290,23 @@ class _ShelfPanelState extends State<ShelfPanel> {
       onRemove: () => _remove([item.id]),
       onDrag: () => unawaited(_drag(item)),
     );
+    final list = SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: .stretch,
+        spacing: 8,
+        children: [
+          if (_error ?? _backend.error case final error when error.isNotEmpty)
+            Text(error, style: TextStyle(color: colors.error)),
+          if (widget.dragging) const _DropZone(),
+          if (fresh.isNotEmpty) ...[label('New downloads'), ...fresh.map(row)],
+          if (rest.isNotEmpty) ...[
+            if (fresh.isNotEmpty) label('Staged'),
+            ...rest.map(row),
+          ],
+          if (_ordered.isEmpty && !widget.dragging) const _EmptyShelf(),
+        ],
+      ),
+    );
     return Focus(
       focusNode: _focus,
       onKeyEvent: _key,
@@ -297,89 +314,50 @@ class _ShelfPanelState extends State<ShelfPanel> {
       child: Material(
         type: .transparency,
         child: Padding(
-          padding: const .symmetric(vertical: 24),
+          padding: const .all(24),
           child: Column(
             mainAxisSize: .min,
             crossAxisAlignment: .stretch,
             spacing: 12,
             children: [
-              Padding(
-                padding: const .symmetric(horizontal: 24),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Shelf',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: .bold,
-                        ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Shelf',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: .bold,
                       ),
                     ),
-                    BarPopupButton(
-                      const Icon(Icons.close_rounded, size: 20),
-                      'Close',
-                      _close,
-                    ),
-                  ],
-                ),
+                  ),
+                  BarPopupButton(
+                    const Icon(Icons.close_rounded, size: 20),
+                    'Close',
+                    _close,
+                  ),
+                ],
               ),
               Flexible(
-                child: SingleChildScrollView(
-                  padding: const .symmetric(horizontal: 24),
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    spacing: 8,
-                    children: [
-                      if (_error ?? _backend.error case final error
-                          when error.isNotEmpty)
-                        Text(error, style: TextStyle(color: colors.error)),
-                      if (widget.dragging) const _DropZone(),
-                      if (preview != null)
-                        _ShelfPreview(
-                          key: ValueKey(('preview', preview.id)),
-                          item: preview,
-                          thumbnail: _isImage(preview)
-                              ? _thumbnail(preview)
-                              : null,
-                          text: _isImage(preview) ? null : _text(preview),
-                        ),
-                      if (fresh.isNotEmpty) ...[
-                        label('New downloads'),
-                        ...fresh.map(row),
-                      ],
-                      if (rest.isNotEmpty) ...[
-                        if (fresh.isNotEmpty) label('Staged'),
-                        ...rest.map(row),
-                      ],
-                      if (_ordered.isEmpty && !widget.dragging)
-                        const _EmptyShelf(),
-                    ],
-                  ),
+                child: _ShelfBody(
+                  list: list,
+                  backend: _backend,
+                  current: _current,
                 ),
               ),
               if (_backend.removal.pending case final pending?)
-                Padding(
-                  padding: const .symmetric(horizontal: 24),
-                  child: BarUndoBar(
-                    message: pending.message,
-                    onUndo: _undoRemove,
-                  ),
-                ),
-              Padding(
-                padding: const .symmetric(horizontal: 24),
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 6,
-                  children: [
-                    if (_ordered.isNotEmpty) ...const [
-                      RemyaKeyHint(['Space'], label: 'Preview'),
-                      RemyaKeyHint(['B'], label: 'Keep'),
-                      RemyaKeyHint(['X'], label: 'Remove'),
-                    ],
-                    if (_backend.removal.pending != null)
-                      const RemyaKeyHint(['U'], label: 'Undo'),
+                BarUndoBar(message: pending.message, onUndo: _undoRemove),
+              Wrap(
+                spacing: 16,
+                runSpacing: 6,
+                children: [
+                  if (_ordered.isNotEmpty) ...const [
+                    RemyaKeyHint(['Enter'], label: 'Open'),
+                    RemyaKeyHint(['B'], label: 'Keep'),
+                    RemyaKeyHint(['X'], label: 'Remove'),
                   ],
-                ),
+                  if (_backend.removal.pending != null)
+                    const RemyaKeyHint(['U'], label: 'Undo'),
+                ],
               ),
             ],
           ),
@@ -387,15 +365,52 @@ class _ShelfPanelState extends State<ShelfPanel> {
       ),
     );
   }
-
-  Future<api.ShelfThumbnail> _thumbnail(ShelfItem item) =>
-      _thumbnails[item.id] ??= _backend.thumbnail(item.id);
-
-  Future<String> _text(ShelfItem item) =>
-      _texts[item.id] ??= _backend.textPreview(item.id);
 }
 
-final _imageName = RegExp(r'\.(png|jpe?g|webp)$', caseSensitive: false);
+class _ShelfBody extends StatelessWidget {
+  const _ShelfBody({
+    required this.list,
+    required this.backend,
+    required this.current,
+  });
 
-bool _isImage(ShelfItem item) =>
-    item.kind == 'file' && _imageName.hasMatch(item.title);
+  final Widget list;
+  final ShelfBackend backend;
+  final ShelfItem? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final seed = BarPopupScope.themeOf(context).seedColor;
+    return SizedBox(
+      height: 448,
+      child: Theme(
+        data: theme.copyWith(
+          extensions: [...theme.extensions.values, RemyaSourceSeed(seed)],
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            return RemyaSplitBody.sideBySide(
+              width: width,
+              results: list,
+              sidebar: switch (current) {
+                null => const RemyaPreviewFrame(
+                  child: Center(
+                    child: Text('No items to preview', textAlign: .center),
+                  ),
+                ),
+                final item => _ShelfPreview(
+                  key: ValueKey((item.id, item.addedMs, item.path, item.size)),
+                  item: item,
+                  backend: backend,
+                  compact: width < RemyaSplitBody.minSplitWidth,
+                ),
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -6,7 +6,8 @@ class _ShelfRow extends StatefulWidget {
     required this.item,
     required this.now,
     required this.selected,
-    required this.thumbnail,
+    required this.cursorKey,
+    required this.onHover,
     required this.onSelect,
     required this.onOpen,
     required this.onCopy,
@@ -18,7 +19,8 @@ class _ShelfRow extends StatefulWidget {
   final ShelfItem item;
   final DateTime now;
   final bool selected;
-  final Future<api.ShelfThumbnail>? thumbnail;
+  final Key? cursorKey;
+  final VoidCallback onHover;
   final VoidCallback onSelect;
   final VoidCallback onOpen;
   final VoidCallback onCopy;
@@ -37,7 +39,6 @@ class _ShelfRowState extends State<_ShelfRow> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final selected = widget.selected;
-    final thumbnail = widget.thumbnail;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = item.kind == 'text' || item.kind == 'link';
@@ -52,7 +53,7 @@ class _ShelfRowState extends State<_ShelfRow> {
     };
     final subtitle = [
       type,
-      if (item.kind == 'file') formatBytes(item.size),
+      if (item.kind == 'file') filesSize(item.size),
       if (item.kept) 'kept' else formatAge(item.addedMs, widget.now),
       if (item.used) 'used',
     ].join(', ');
@@ -69,6 +70,61 @@ class _ShelfRowState extends State<_ShelfRow> {
             tapTargetSize: .shrinkWrap,
           ),
         );
+    final details = Row(
+      spacing: 12,
+      children: [
+        if (text)
+          CircleAvatar(
+            child: Icon(
+              item.kind == 'link' ? Icons.link_rounded : Icons.notes_rounded,
+            ),
+          )
+        else
+          FileIconTile(
+            basename: item.title,
+            isDirectory: item.kind == 'directory',
+            selected: selected,
+          ),
+        Expanded(
+          child: Column(
+            key: widget.cursorKey,
+            crossAxisAlignment: .start,
+            spacing: 2,
+            children: [
+              Text(
+                item.title,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: theme.textTheme.bodyLarge?.copyWith(fontWeight: .w500),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: .ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final actions = Row(
+      mainAxisSize: .min,
+      children: [
+        if (item.kept || _hovered)
+          action(
+            item.kept ? 'Stop keeping' : 'Keep',
+            item.kept ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+            widget.onKeep,
+          ),
+        if (_hovered) ...[
+          action('Copy', Icons.content_copy_rounded, widget.onCopy),
+          action('Remove', Icons.close_rounded, widget.onRemove),
+        ],
+      ],
+    );
     return RemyaDragSource(
       onDrag: widget.onDrag,
       child: Semantics(
@@ -87,6 +143,7 @@ class _ShelfRowState extends State<_ShelfRow> {
           child: MouseRegion(
             hitTestBehavior: .translucent,
             onEnter: (_) => setState(() => _hovered = true),
+            onHover: (_) => widget.onHover(),
             onExit: (_) => setState(() => _hovered = false),
             child: InkWell(
               canRequestFocus: false,
@@ -94,60 +151,28 @@ class _ShelfRowState extends State<_ShelfRow> {
               onDoubleTap: text && item.kind == 'text' ? null : widget.onOpen,
               child: Padding(
                 padding: const .all(8),
-                child: Row(
-                  spacing: 12,
-                  children: [
-                    _ShelfThumbnail(item: item, thumbnail: thumbnail),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        spacing: 2,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (!_hovered && !item.kept) return details;
+                    if (constraints.maxWidth < 240 && _hovered) {
+                      return Stack(
+                        alignment: .centerRight,
                         children: [
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: .ellipsis,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              fontWeight: .w500,
-                            ),
-                          ),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: .ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+                          Opacity(opacity: 0, child: details),
+                          Positioned.fill(
+                            child: FittedBox(fit: .scaleDown, child: actions),
                           ),
                         ],
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: .min,
+                      );
+                    }
+                    return Row(
+                      spacing: 12,
                       children: [
-                        if (item.kept || _hovered)
-                          action(
-                            item.kept ? 'Stop keeping' : 'Keep',
-                            item.kept
-                                ? Icons.bookmark_rounded
-                                : Icons.bookmark_outline_rounded,
-                            widget.onKeep,
-                          ),
-                        if (_hovered) ...[
-                          action(
-                            'Copy',
-                            Icons.content_copy_rounded,
-                            widget.onCopy,
-                          ),
-                          action(
-                            'Remove',
-                            Icons.close_rounded,
-                            widget.onRemove,
-                          ),
-                        ],
+                        Expanded(child: details),
+                        actions,
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -158,139 +183,78 @@ class _ShelfRowState extends State<_ShelfRow> {
   }
 }
 
-IconData _shelfIcon(ShelfItem item) => switch (item.kind) {
-  'directory' => Icons.folder_rounded,
-  'link' => Icons.link_rounded,
-  'text' => Icons.notes_rounded,
-  _ when _isImage(item) => Icons.image_rounded,
-  _ => Icons.description_rounded,
-};
-
-class _ShelfThumbnail extends StatelessWidget {
-  const _ShelfThumbnail({required this.item, required this.thumbnail});
-
-  final ShelfItem item;
-  final Future<api.ShelfThumbnail>? thumbnail;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final (background, foreground) = switch (item.kind) {
-      'text' ||
-      'link' => (colors.secondaryContainer, colors.onSecondaryContainer),
-      _ when _isImage(item) => (
-        colors.tertiaryContainer,
-        colors.onTertiaryContainer,
-      ),
-      _ => (colors.primaryContainer, colors.onPrimaryContainer),
-    };
-    final fallback = Icon(_shelfIcon(item), color: foreground);
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(color: background, borderRadius: .circular(14)),
-      clipBehavior: .antiAlias,
-      child: thumbnail == null
-          ? fallback
-          : FutureBuilder(
-              future: thumbnail,
-              builder: (context, snapshot) => snapshot.hasData
-                  ? Image.memory(
-                      snapshot.data!.png,
-                      fit: .cover,
-                      cacheWidth: 96,
-                      errorBuilder: (_, _, _) => fallback,
-                    )
-                  : fallback,
-            ),
-    );
-  }
-}
-
-class _ShelfPreview extends StatelessWidget {
+/// A changed item gets a new key, so a late result cannot replace its preview.
+class _ShelfPreview extends StatefulWidget {
   const _ShelfPreview({
-    super.key,
+    required super.key,
     required this.item,
-    required this.thumbnail,
-    required this.text,
+    required this.backend,
+    required this.compact,
   });
 
   final ShelfItem item;
-  final Future<api.ShelfThumbnail>? thumbnail;
-  final Future<String>? text;
+  final ShelfBackend backend;
+  final bool compact;
+
+  @override
+  State<_ShelfPreview> createState() => _ShelfPreviewState();
+}
+
+class _ShelfPreviewState extends State<_ShelfPreview> {
+  late final Timer _delay;
+  Map<String, dynamic>? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _delay = Timer(const Duration(milliseconds: 80), () async {
+      try {
+        final data = await widget.backend.preview(widget.item.id);
+        if (mounted) setState(() => _data = data);
+      } catch (error) {
+        debugPrint('Shelf preview: $error');
+        if (mounted) setState(() => _data = {'note': 'Preview unavailable'});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _delay.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final theme = Theme.of(context);
-    Widget unavailable(String message) => Padding(
-      padding: const .all(24),
-      child: Column(
-        spacing: 8,
-        children: [
-          Icon(_shelfIcon(item), size: 40, color: colors.onSurfaceVariant),
-          Text(message),
-        ],
+    final item = widget.item;
+    if (item.path.isNotEmpty) {
+      return RemyaFilePreview(
+        name: item.title,
+        path: item.path,
+        isDirectory: item.kind == 'directory',
+        size: item.size,
+        data: _data,
+        loading: _data == null,
+        compact: widget.compact,
+        iconBuilder: FileIconTile.new,
+      );
+    }
+    return RemyaPreviewFrame(
+      compact: widget.compact,
+      child: SingleChildScrollView(
+        primary: false,
+        child: switch (_data) {
+          {'text': final String text} => RemyaPreviewCode(
+            text,
+            showRemainder: false,
+            syntaxHighlight: false,
+            lineNumbers: false,
+            wrap: true,
+          ),
+          null => const SizedBox.shrink(),
+          _ => const Text('Preview unavailable'),
+        },
       ),
-    );
-    final folder = item.path.isEmpty
-        ? null
-        : item.path.substring(0, item.path.lastIndexOf('/'));
-    return Column(
-      crossAxisAlignment: .stretch,
-      spacing: 6,
-      children: [
-        if (thumbnail != null)
-          RemyaPreviewFrame(
-            compact: true,
-            child: FutureBuilder(
-              future: thumbnail,
-              builder: (context, snapshot) => snapshot.hasData
-                  ? ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 220),
-                      child: ClipRRect(
-                        borderRadius: .circular(12),
-                        child: Image.memory(snapshot.data!.png, fit: .contain),
-                      ),
-                    )
-                  : SizedBox(
-                      height: 120,
-                      child: snapshot.hasError
-                          ? unavailable('No preview')
-                          : null,
-                    ),
-            ),
-          )
-        else
-          // Text draws its own code card; a frame around it would nest boxes.
-          FutureBuilder(
-            future: text,
-            builder: (context, snapshot) => snapshot.hasData
-                ? RemyaPreviewCode(
-                    snapshot.data!,
-                    showRemainder: false,
-                    syntaxHighlight: item.kind == 'file',
-                    path: item.title,
-                  )
-                : RemyaPreviewContent(
-                    child: snapshot.hasError
-                        ? unavailable('No preview')
-                        : const SizedBox(height: 80),
-                  ),
-          ),
-        Text(
-          [
-            item.title,
-            if (item.kind == 'file') formatBytes(item.size),
-            ?folder,
-          ].join(', '),
-          maxLines: 1,
-          overflow: .ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }

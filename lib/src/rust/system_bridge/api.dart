@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `background_gpu_interval`, `batteries`, `percentage`, `read_number`, `remaining_seconds`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<MediaPlayerSnapshot>> mediaPlayers() =>
     SystemRustLib.instance.api.crateApiMediaPlayers();
@@ -247,11 +247,8 @@ Future<void> shelfSeen() => SystemRustLib.instance.api.crateApiShelfSeen();
 
 Future<void> shelfClosed() => SystemRustLib.instance.api.crateApiShelfClosed();
 
-Future<ShelfThumbnail> shelfThumbnail({required int id}) =>
-    SystemRustLib.instance.api.crateApiShelfThumbnail(id: id);
-
-Future<String> shelfTextPreview({required int id}) =>
-    SystemRustLib.instance.api.crateApiShelfTextPreview(id: id);
+Future<String> shelfPreview({required int id}) =>
+    SystemRustLib.instance.api.crateApiShelfPreview(id: id);
 
 /// The full text of the text items among `ids`, one per line.
 Future<String> shelfText({required List<int> ids}) =>
@@ -1021,30 +1018,6 @@ class ShelfSnapshot {
           canUndo == other.canUndo &&
           showRequests == other.showRequests &&
           error == other.error;
-}
-
-class ShelfThumbnail {
-  final int width;
-  final int height;
-  final Uint8List png;
-
-  const ShelfThumbnail({
-    required this.width,
-    required this.height,
-    required this.png,
-  });
-
-  @override
-  int get hashCode => width.hashCode ^ height.hashCode ^ png.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ShelfThumbnail &&
-          runtimeType == other.runtimeType &&
-          width == other.width &&
-          height == other.height &&
-          png == other.png;
 }
 
 class StopwatchState {

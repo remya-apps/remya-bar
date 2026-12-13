@@ -27,7 +27,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
-      CORE_REVISION: 2e242a37ece8b08263a713ea9f03331c03e8cbac
+      CORE_REVISION: 5a6eaa5f8d816f9b379fed4a50489520061a6b51
     steps:
       - name: Restrict candidate builds to main
         if: github.event_name == 'workflow_dispatch'
@@ -114,6 +114,7 @@ jobs:
           fvm flutter build linux --release --no-pub
 
           test -x build/linux/x64/release/bundle/remya_bar
+          test -f build/linux/x64/release/bundle/data/flutter_assets/packages/remya_file_icons/assets/material_icon_theme/LICENSE
           commit=$(git rev-parse HEAD)
           archive="remya-bar-linux-x86_64-${commit:0:12}.tar.zst"
           mkdir -p candidate

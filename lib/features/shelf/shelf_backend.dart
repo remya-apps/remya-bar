@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -174,9 +175,9 @@ class ShelfBackend extends ChangeNotifier {
   Future<void> markUsed(List<int> ids) => api.shelfUsed(ids: ids);
   Future<void> seen() => api.shelfSeen();
   Future<void> closed() => api.shelfClosed();
-  Future<api.ShelfThumbnail> thumbnail(int id) => api.shelfThumbnail(id: id);
   Future<String> text(List<int> ids) => api.shelfText(ids: ids);
-  Future<String> textPreview(int id) => api.shelfTextPreview(id: id);
+  Future<Map<String, dynamic>> preview(int id) async =>
+      jsonDecode(await api.shelfPreview(id: id)) as Map<String, dynamic>;
 
   @override
   void dispose() {
@@ -192,17 +193,6 @@ class ShelfBackend extends ChangeNotifier {
     removal.dispose();
     super.dispose();
   }
-}
-
-String formatBytes(int bytes) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  var value = bytes.toDouble();
-  var unit = 0;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit++;
-  }
-  return '${unit == 0 || value >= 100 ? value.round() : value.toStringAsFixed(1)} ${units[unit]}';
 }
 
 String formatAge(int addedMs, DateTime now) {

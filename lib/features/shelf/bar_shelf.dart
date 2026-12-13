@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/preview_ui.dart';
 
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_card_surface.dart';
 import 'shelf_backend.dart';
 
 const shelfKind = 'shelf';
-const shelfSize = Size(420, 480);
+const shelfSize = Size(RemyaSplitBody.panelWidth, 588);
 
 /// The card window for [shelfSize], with room for the card's shadow.
 final shelfWindowSize = BarCardSurface.shadowInsets.inflateSize(shelfSize);

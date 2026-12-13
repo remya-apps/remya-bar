@@ -237,8 +237,6 @@ class _ShelfPanelState extends State<ShelfPanel> {
         _togglePreview();
       case .enter || .numpadEnter:
         if (_cursor case final id?) unawaited(_run(() => _backend.open(id)));
-      case .keyC:
-        _copy();
       case .keyB:
         if (_current case final item?) {
           unawaited(_run(() => _backend.keep(item.id, !item.kept)));
@@ -318,11 +316,6 @@ class _ShelfPanelState extends State<ShelfPanel> {
                       ),
                     ),
                     BarPopupButton(
-                      const Icon(Icons.content_paste_rounded, size: 20),
-                      'Paste',
-                      () => unawaited(_run(_backend.paste)),
-                    ),
-                    BarPopupButton(
                       const Icon(Icons.close_rounded, size: 20),
                       'Close',
                       _close,
@@ -380,14 +373,11 @@ class _ShelfPanelState extends State<ShelfPanel> {
                   children: [
                     if (_ordered.isNotEmpty) ...const [
                       RemyaKeyHint(['Space'], label: 'Preview'),
-                      RemyaKeyHint(['↵'], label: 'Open'),
-                      RemyaKeyHint(['C'], label: 'Copy'),
                       RemyaKeyHint(['B'], label: 'Keep'),
                       RemyaKeyHint(['X'], label: 'Remove'),
                     ],
                     if (_backend.removal.pending != null)
                       const RemyaKeyHint(['U'], label: 'Undo'),
-                    const RemyaKeyHint(['Ctrl', 'V'], label: 'Paste'),
                   ],
                 ),
               ),

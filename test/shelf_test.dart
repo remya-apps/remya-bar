@@ -124,7 +124,9 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await key(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await key(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await key(LogicalKeyboardKey.keyX);
     await tester.pump();
     expect(find.text('2 items removed'), findsOneWidget);
@@ -160,6 +162,20 @@ void main() {
     expect(actions.single, {'action': 'close'});
     await tester.pumpWidget(const SizedBox());
     expect(backend.calls.last, 'closed');
+  });
+
+  testWidgets('item actions appear on hover', (tester) async {
+    backend.show([_item(1, 'a.txt')]);
+    await pump(tester, panel());
+    expect(find.byTooltip('Copy'), findsNothing);
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: tester.getCenter(find.text('a.txt')));
+    await tester.pump();
+    expect(find.byTooltip('Copy'), findsOneWidget);
+    expect(find.byTooltip('Keep'), findsOneWidget);
+    expect(find.byTooltip('Remove'), findsOneWidget);
+    await gesture.removePointer();
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('drags an item, or the selection it belongs to', (tester) async {

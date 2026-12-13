@@ -1,6 +1,6 @@
 part of 'shelf_panel.dart';
 
-class _ShelfRow extends StatelessWidget {
+class _ShelfRow extends StatefulWidget {
   const _ShelfRow({
     super.key,
     required this.item,
@@ -27,7 +27,17 @@ class _ShelfRow extends StatelessWidget {
   final VoidCallback onDrag;
 
   @override
+  State<_ShelfRow> createState() => _ShelfRowState();
+}
+
+class _ShelfRowState extends State<_ShelfRow> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final selected = widget.selected;
+    final thumbnail = widget.thumbnail;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = item.kind == 'text' || item.kind == 'link';
@@ -43,7 +53,7 @@ class _ShelfRow extends StatelessWidget {
     final subtitle = [
       type,
       if (item.kind == 'file') formatBytes(item.size),
-      if (item.kept) 'kept' else formatAge(item.addedMs, now),
+      if (item.kept) 'kept' else formatAge(item.addedMs, widget.now),
       if (item.used) 'used',
     ].join(', ');
     Widget action(String label, IconData icon, VoidCallback onTap) =>
@@ -60,7 +70,7 @@ class _ShelfRow extends StatelessWidget {
           ),
         );
     return RemyaDragSource(
-      onDrag: onDrag,
+      onDrag: widget.onDrag,
       child: Semantics(
         selected: selected,
         child: Material(
@@ -74,58 +84,71 @@ class _ShelfRow extends StatelessWidget {
                 : .none,
           ),
           clipBehavior: .antiAlias,
-          child: InkWell(
-            canRequestFocus: false,
-            onTap: onSelect,
-            onDoubleTap: text && item.kind == 'text' ? null : onOpen,
-            child: Padding(
-              padding: const .all(8),
-              child: Row(
-                spacing: 12,
-                children: [
-                  _ShelfThumbnail(item: item, thumbnail: thumbnail),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: .start,
-                      spacing: 2,
+          child: MouseRegion(
+            hitTestBehavior: .translucent,
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: InkWell(
+              canRequestFocus: false,
+              onTap: widget.onSelect,
+              onDoubleTap: text && item.kind == 'text' ? null : widget.onOpen,
+              child: Padding(
+                padding: const .all(8),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    _ShelfThumbnail(item: item, thumbnail: thumbnail),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: .start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 1,
+                            overflow: .ellipsis,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: .w500,
+                            ),
+                          ),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: .ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: .min,
                       children: [
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: .ellipsis,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: .w500,
+                        if (item.kept || _hovered)
+                          action(
+                            item.kept ? 'Stop keeping' : 'Keep',
+                            item.kept
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_outline_rounded,
+                            widget.onKeep,
                           ),
-                        ),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: .ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
+                        if (_hovered) ...[
+                          action(
+                            'Copy',
+                            Icons.content_copy_rounded,
+                            widget.onCopy,
                           ),
-                        ),
+                          action(
+                            'Remove',
+                            Icons.close_rounded,
+                            widget.onRemove,
+                          ),
+                        ],
                       ],
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: .min,
-                    children: [
-                      if (item.kept || selected)
-                        action(
-                          item.kept ? 'Stop keeping' : 'Keep',
-                          item.kept
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_outline_rounded,
-                          onKeep,
-                        ),
-                      if (selected) ...[
-                        action('Copy', Icons.content_copy_rounded, onCopy),
-                        action('Remove', Icons.close_rounded, onRemove),
-                      ],
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

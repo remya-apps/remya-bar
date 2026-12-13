@@ -287,18 +287,51 @@ class _DropZone extends StatelessWidget {
 }
 
 class _EmptyShelf extends StatelessWidget {
-  const _EmptyShelf();
+  const _EmptyShelf({
+    required this.dragging,
+    required this.error,
+    required this.close,
+  });
+
+  final bool dragging;
+  final String error;
+  final Widget close;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const .symmetric(vertical: 32),
-      child: Column(
-        spacing: 8,
+    final hint = Column(
+      mainAxisSize: .min,
+      spacing: 8,
+      children: [
+        Icon(Icons.inbox_rounded, size: 36, color: colors.onSurfaceVariant),
+        Text(
+          error.isEmpty ? 'Drop or paste here' : error,
+          textAlign: .center,
+          maxLines: 2,
+          overflow: .ellipsis,
+          style: TextStyle(
+            color: error.isEmpty ? colors.onSurfaceVariant : colors.error,
+          ),
+        ),
+      ],
+    );
+    return SizedBox.fromSize(
+      size: emptyShelfSize,
+      child: Stack(
+        alignment: .center,
         children: [
-          Icon(Icons.inbox_rounded, size: 36, color: colors.onSurfaceVariant),
-          const Text('Drop or paste here'),
+          if (dragging)
+            const Positioned.fill(child: _DropZone())
+          else
+            Padding(
+              padding: const .symmetric(horizontal: 24),
+              child: FittedBox(
+                fit: .scaleDown,
+                child: SizedBox(width: emptyShelfSize.width - 48, child: hint),
+              ),
+            ),
+          Positioned(top: 8, right: 8, child: close),
         ],
       ),
     );

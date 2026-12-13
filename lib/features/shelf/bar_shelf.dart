@@ -6,10 +6,15 @@ import '../popups/bar_card_surface.dart';
 import 'shelf_backend.dart';
 
 const shelfKind = 'shelf';
-const shelfSize = Size(RemyaSplitBody.panelWidth, 588);
+const emptyShelfSize = Size(288, 152);
+
+Size shelfSize(ShelfBackend backend) => backend.items.isEmpty
+    ? emptyShelfSize
+    : const Size(RemyaSplitBody.panelWidth, 588);
 
 /// The card window for [shelfSize], with room for the card's shadow.
-final shelfWindowSize = BarCardSurface.shadowInsets.inflateSize(shelfSize);
+Size shelfWindowSize(ShelfBackend backend) =>
+    BarCardSurface.shadowInsets.inflateSize(shelfSize(backend));
 
 /// Opens the shelf card, and becomes a drop target while something is dragged.
 class BarShelf extends StatefulWidget {
@@ -50,7 +55,7 @@ class BarShelfState extends State<BarShelf> {
         semanticsHint: '$count items',
         card: BarPillCard(
           kind: shelfKind,
-          size: shelfSize,
+          size: shelfSize(widget.backend),
           data: {'dragging': widget.dragging},
           openOnTap: true,
         ),

@@ -118,15 +118,25 @@ void main() {
   Finder row(int id) => find.byKey(ValueKey(id));
 
   for (final width in [420.0, 760.0]) {
-    testWidgets('keeps a right pane at width $width, including when empty', (
-      tester,
-    ) async {
+    testWidgets('centers empty state at width $width', (tester) async {
       backend.show([]);
       await pump(tester, panel(), width: width);
-      expect(find.text('No items to preview'), findsOneWidget);
+      final hint = find.text('Drop or paste here');
+      expect(find.byType(RemyaPreviewFrame), findsNothing);
+      final card = tester.getRect(find.byType(ShelfPanel));
+      final icon = tester.getRect(find.byIcon(Icons.inbox_rounded));
+      expect(card.height, emptyShelfSize.height);
+      expect(icon.center.dx, card.center.dx);
+      expect(tester.getCenter(hint).dx, card.center.dx);
+      expect((icon.top + tester.getBottomLeft(hint).dy) / 2, card.center.dy);
+      expect(shelfSize(backend), emptyShelfSize);
+      final emptyCenter = tester.getCenter(hint);
+      expect(backend.previews, isEmpty);
       final folder = _item(1, 'Downloads', kind: 'directory');
       backend.show([folder, _item(2, 'image.webp')]);
       await tester.pump();
+      expect(hint, findsNothing);
+      expect(shelfSize(backend).width, RemyaSplitBody.panelWidth);
       final preview = find.byType(RemyaFilePreview);
       expect(
         tester.getTopLeft(preview).dx,
@@ -154,9 +164,39 @@ void main() {
       backend.show([folder]);
       await tester.pump();
       expect(tester.widget<RemyaFilePreview>(preview).path, folder.path);
-      await tester.pumpWidget(const SizedBox());
+      backend.show([]);
+      await tester.pump();
+      expect(tester.getCenter(hint), emptyCenter);
+      expect(find.byType(RemyaPreviewFrame), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(backend.previews, [2]);
     });
   }
+
+  testWidgets('shows rendered thumbnails for both PNG and SVG files', (
+    tester,
+  ) async {
+    for (final (id, name) in [(1, 'cover.png'), (2, 'logo.svg')]) {
+      final request = backend.pending[id] = Completer();
+      backend.show([_item(id, name)]);
+      await pump(tester, panel());
+      await tester.pump(const Duration(milliseconds: 100));
+      request.complete({
+        'kind': 'image',
+        'path': '/home/user/$name',
+        'width': 1,
+        'height': 1,
+        'imageBase64': 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      });
+      await tester.pumpAndSettle();
+      final image = find.descendant(
+        of: find.byType(RemyaPreviewImageFrame),
+        matching: find.byType(Image),
+      );
+      expect(tester.widget<Image>(image).semanticLabel, name);
+      expect(find.byType(RemyaPreviewCode), findsNothing);
+    }
+  });
 
   testWidgets('hover keeps multiselection and rejects a late preview', (
     tester,
@@ -373,6 +413,7 @@ void main() {
     await tester.pump();
     final show = calls.where((call) => call.method == 'show').single;
     expect(show.arguments, containsPair('kind', shelfKind));
+    expect((show.arguments as Map)['size'], [368, 216]);
     expect(
       (show.arguments as Map)['data'],
       allOf(containsPair('activated', true), containsPair('dragging', false)),

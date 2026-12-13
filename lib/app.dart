@@ -496,6 +496,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     widget.time?.showRequests.addListener(_showTime);
     widget.time?.addListener(_syncPinned);
     widget.shelf?.showRequests.addListener(_showShelf);
+    widget.shelf?.addListener(_updateShelf);
     _popup.channel.setMethodCallHandler(_popupAction);
     if (widget.hyprland != null) unawaited(_loadOutput());
   }
@@ -719,6 +720,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
     if (_pinnedOwner == this) _pinnedOwner = null;
     _shelfTimer?.cancel();
     widget.shelf?.showRequests.removeListener(_showShelf);
+    widget.shelf?.removeListener(_updateShelf);
     widget.account?.removeListener(_updateSidebar);
     widget.preferences.removeListener(_updatePopupThemes);
     _window?.setMethodCallHandler(null);

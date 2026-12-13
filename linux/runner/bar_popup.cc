@@ -120,6 +120,14 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
     fl_value_set_string(content, "data", details);
   }
   if (is_card(kind_of(content))) {
+    // Keep an open shelf anchored when the first item arrives or the last leaves.
+    if (!opening && g_strcmp0(kind_of(content), "shelf") == 0) {
+      FlValue* size = fl_value_lookup_string(content, "size");
+      int requested;
+      if (size != nullptr && fl_value_get_type(size) == FL_VALUE_TYPE_LIST &&
+          fl_value_get_length(size) == 2 && int_at(size, 0, 1, 2048, &requested))
+        state->card_width = MIN(requested, MAX(1, state->monitor_width - 16));
+    }
     FlValue* anchor = fl_value_lookup_string(content, "anchor");
     int x, width;
     if (anchor != nullptr && fl_value_get_type(anchor) == FL_VALUE_TYPE_LIST &&

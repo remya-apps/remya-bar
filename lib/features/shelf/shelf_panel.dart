@@ -9,6 +9,7 @@ import 'package:remya_ui/remya_ui.dart';
 import '../../widgets/bar_undo.dart';
 import '../popups/bar_popup.dart';
 import '../popups/bar_popup_button.dart';
+import 'bar_shelf.dart' show emptyShelfSize;
 import 'shelf_backend.dart';
 
 part 'shelf_items.dart';
@@ -290,12 +291,13 @@ class _ShelfPanelState extends State<ShelfPanel> {
       onRemove: () => _remove([item.id]),
       onDrag: () => unawaited(_drag(item)),
     );
+    final error = _error ?? _backend.error;
     final list = SingleChildScrollView(
       child: Column(
         crossAxisAlignment: .stretch,
         spacing: 8,
         children: [
-          if (_error ?? _backend.error case final error when error.isNotEmpty)
+          if (error.isNotEmpty)
             Text(error, style: TextStyle(color: colors.error)),
           if (widget.dragging) const _DropZone(),
           if (fresh.isNotEmpty) ...[label('New downloads'), ...fresh.map(row)],
@@ -303,66 +305,88 @@ class _ShelfPanelState extends State<ShelfPanel> {
             if (fresh.isNotEmpty) label('Staged'),
             ...rest.map(row),
           ],
-          if (_ordered.isEmpty && !widget.dragging) const _EmptyShelf(),
         ],
       ),
     );
-    return Focus(
-      focusNode: _focus,
-      onKeyEvent: _key,
-      // The card surface draws the shape; the drop zone shows a drag.
-      child: Material(
-        type: .transparency,
-        child: Padding(
-          padding: const .all(24),
-          child: Column(
+    final close = BarPopupButton(
+      const Icon(Icons.close_rounded, size: 20),
+      'Close',
+      _close,
+    );
+    final current = _current;
+    final panel = current == null
+        ? Column(
             mainAxisSize: .min,
-            crossAxisAlignment: .stretch,
-            spacing: 12,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Shelf',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: .bold,
-                      ),
-                    ),
-                  ),
-                  BarPopupButton(
-                    const Icon(Icons.close_rounded, size: 20),
-                    'Close',
-                    _close,
-                  ),
-                ],
-              ),
               Flexible(
-                child: _ShelfBody(
-                  list: list,
-                  backend: _backend,
-                  current: _current,
+                child: _EmptyShelf(
+                  dragging: widget.dragging,
+                  error: error,
+                  close: close,
                 ),
               ),
               if (_backend.removal.pending case final pending?)
-                BarUndoBar(message: pending.message, onUndo: _undoRemove),
-              Wrap(
-                spacing: 16,
-                runSpacing: 6,
-                children: [
-                  if (_ordered.isNotEmpty) ...const [
-                    RemyaKeyHint(['Enter'], label: 'Open'),
-                    RemyaKeyHint(['B'], label: 'Keep'),
-                    RemyaKeyHint(['X'], label: 'Remove'),
-                  ],
-                  if (_backend.removal.pending != null)
-                    const RemyaKeyHint(['U'], label: 'Undo'),
-                ],
-              ),
+                Padding(
+                  padding: const .fromLTRB(12, 0, 12, 12),
+                  child: BarUndoBar(
+                    message: pending.message,
+                    onUndo: _undoRemove,
+                  ),
+                ),
             ],
-          ),
-        ),
-      ),
+          )
+        : Padding(
+            padding: const .all(24),
+            child: Column(
+              mainAxisSize: .min,
+              crossAxisAlignment: .stretch,
+              spacing: 12,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Shelf',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: .bold,
+                        ),
+                      ),
+                    ),
+                    close,
+                  ],
+                ),
+                Flexible(
+                  child: SizedBox(
+                    height: 448,
+                    child: _ShelfBody(
+                      list: list,
+                      backend: _backend,
+                      current: current,
+                    ),
+                  ),
+                ),
+                if (_backend.removal.pending case final pending?)
+                  BarUndoBar(message: pending.message, onUndo: _undoRemove),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 6,
+                  children: [
+                    ...const [
+                      RemyaKeyHint(['Enter'], label: 'Open'),
+                      RemyaKeyHint(['B'], label: 'Keep'),
+                      RemyaKeyHint(['X'], label: 'Remove'),
+                    ],
+                    if (_backend.removal.pending != null)
+                      const RemyaKeyHint(['U'], label: 'Undo'),
+                  ],
+                ),
+              ],
+            ),
+          );
+    return Focus(
+      focusNode: _focus,
+      onKeyEvent: _key,
+      child: Material(type: .transparency, child: panel),
     );
   }
 }
@@ -376,40 +400,35 @@ class _ShelfBody extends StatelessWidget {
 
   final Widget list;
   final ShelfBackend backend;
-  final ShelfItem? current;
+  final ShelfItem current;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final seed = BarPopupScope.themeOf(context).seedColor;
-    return SizedBox(
-      height: 448,
-      child: Theme(
-        data: theme.copyWith(
-          extensions: [...theme.extensions.values, RemyaSourceSeed(seed)],
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            return RemyaSplitBody.sideBySide(
-              width: width,
-              results: list,
-              sidebar: switch (current) {
-                null => const RemyaPreviewFrame(
-                  child: Center(
-                    child: Text('No items to preview', textAlign: .center),
-                  ),
-                ),
-                final item => _ShelfPreview(
-                  key: ValueKey((item.id, item.addedMs, item.path, item.size)),
-                  item: item,
-                  backend: backend,
-                  compact: width < RemyaSplitBody.minSplitWidth,
-                ),
-              },
-            );
-          },
-        ),
+    return Theme(
+      data: theme.copyWith(
+        extensions: [...theme.extensions.values, RemyaSourceSeed(seed)],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return RemyaSplitBody.sideBySide(
+            width: width,
+            results: list,
+            sidebar: _ShelfPreview(
+              key: ValueKey((
+                current.id,
+                current.addedMs,
+                current.path,
+                current.size,
+              )),
+              item: current,
+              backend: backend,
+              compact: width < RemyaSplitBody.minSplitWidth,
+            ),
+          );
+        },
       ),
     );
   }

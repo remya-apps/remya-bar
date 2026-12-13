@@ -35,7 +35,7 @@ extension _ShelfSurface on _RemyaBarAppState {
       await _popup.show(
         kind: shelfKind,
         anchor: _shelfAnchor,
-        size: shelfWindowSize,
+        size: shelfWindowSize(widget.shelf!),
         data: {
           ..._shelfData,
           'activated': activated,
@@ -59,7 +59,7 @@ extension _ShelfSurface on _RemyaBarAppState {
           .update(
             kind: shelfKind,
             anchor: _shelfAnchor,
-            size: shelfWindowSize,
+            size: shelfWindowSize(widget.shelf!),
             data: _shelfData,
             theme: widget.preferences.theme,
           )

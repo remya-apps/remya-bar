@@ -277,6 +277,19 @@ static void check_popup_content() {
   }
   for (const char* kind : {"tooltip", "tray-menu", "workspace-overview", "sidebar"})
     g_assert_false(is_card(kind));
+  BarPopup shelf{nullptr};
+  shelf.monitor_width = 900;
+  g_autoptr(FlValue) shelf_args = fl_value_new_map();
+  fl_value_set_string_take(shelf_args, "kind", fl_value_new_string("shelf"));
+  fl_value_set_string_take(shelf_args, "data", fl_value_new_map());
+  for (int requested : {368, 1040, 368}) {
+    auto* size = fl_value_new_list();
+    fl_value_append_take(size, fl_value_new_int(requested));
+    fl_value_append_take(size, fl_value_new_int(216));
+    fl_value_set_string_take(shelf_args, "size", size);
+    replace_content(&shelf, shelf_args, false);
+    g_assert_cmpint(shelf.card_width, ==, MIN(requested, 884));
+  }
   g_print("PASS: card content copies, pill geometry, updates, and dismiss cancellation\n");
 }
 

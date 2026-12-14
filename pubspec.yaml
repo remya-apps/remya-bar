@@ -11,6 +11,7 @@ dependencies:
   dbus: ^0.8.0
   flutter:
     sdk: flutter
+  material_symbols_icons: ^4.2960.0
   material_ui: ^1.5.0
   flutter_rust_bridge: 2.13.0
   flutter_svg: ^2.3.0
@@ -33,6 +34,7 @@ flutter:
   uses-material-design: true
   assets:
     - LICENSE
+    - assets/licenses/material-symbols.txt
     - assets/licenses/rust-dependencies.txt
     - assets/icons/app_icon.svg
     - assets/icons/google.png

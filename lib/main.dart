@@ -52,6 +52,9 @@ Future<void> main() async {
       'Material Icon Theme',
     ], await rootBundle.loadString(FileIconAssets.licenseAsset));
     yield LicenseEntryWithLineBreaks([
+      'Google Material Symbols Rounded',
+    ], await rootBundle.loadString('assets/licenses/material-symbols.txt'));
+    yield LicenseEntryWithLineBreaks([
       'Rust backend dependencies',
     ], await rootBundle.loadString('assets/licenses/rust-dependencies.txt'));
   });

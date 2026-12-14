@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/remya_settings_installed.dart';
@@ -98,7 +99,7 @@ void main() {
           },
         },
       );
-      expect(find.byIcon(Icons.keyboard_rounded), findsNothing);
+      expect(find.byIcon(Symbols.keyboard_onscreen_rounded), findsNothing);
       await tester.ensureVisible(saver);
       await tester.tap(saver);
       await tester.pumpAndSettle();

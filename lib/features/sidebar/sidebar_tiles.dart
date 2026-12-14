@@ -29,6 +29,7 @@ List<_Tile> _sections(Iterable<_Tile> tiles) => [
   ...tiles.where((tile) => !tile.large),
 ];
 
+/// Drawn filled, which only changes the Material Symbols.
 const _tileInfo = <String, (String, IconData)>{
   'internet': ('Internet', Icons.wifi_rounded),
   'bluetooth': ('Bluetooth', Icons.bluetooth_rounded),
@@ -48,8 +49,8 @@ const _tileInfo = <String, (String, IconData)>{
   'power-saver': ('Power Saver', Icons.energy_savings_leaf_rounded),
   'clipboard': ('Clipboard', Icons.content_paste_rounded),
   'mic-mute': ('Mic mute', Icons.mic_off_rounded),
-  'keyboard': ('On-screen keyboard', Icons.keyboard_rounded),
-  'keyboard-lock': ('Keyboard lock', Icons.keyboard_hide_rounded),
+  'keyboard': ('On-screen keyboard', Symbols.keyboard_onscreen_rounded),
+  'keyboard-lock': ('Keyboard lock', Symbols.keyboard_lock_rounded),
 };
 
 const _tileGroups = [

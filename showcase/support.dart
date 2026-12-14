@@ -36,6 +36,14 @@ Future<void> loadShowcaseFonts(WidgetTester tester) async {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await (FontLoader('packages/material_symbols_icons/MaterialSymbolsRounded')
+          ..addFont(
+            rootBundle.load(
+              'packages/material_symbols_icons/lib/fonts/'
+              'MaterialSymbolsRounded.ttf',
+            ),
+          ))
+        .load();
   });
 }
 

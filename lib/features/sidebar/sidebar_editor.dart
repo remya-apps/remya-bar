@@ -536,7 +536,12 @@ class _AvailableTile extends StatelessWidget {
             onTap: onAdd,
             child: SizedBox.square(
               dimension: 52,
-              child: Icon(icon, size: 22, color: colors.onSurfaceVariant),
+              child: Icon(
+                icon,
+                size: 22,
+                fill: 1,
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -609,7 +614,7 @@ class _DragFeedback extends StatelessWidget {
       elevation: 3,
       child: Padding(
         padding: const .all(14),
-        child: Icon(icon, color: colors.onPrimaryContainer),
+        child: Icon(icon, fill: 1, color: colors.onPrimaryContainer),
       ),
     );
   }

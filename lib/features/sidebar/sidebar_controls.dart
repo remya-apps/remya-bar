@@ -176,6 +176,7 @@ class _LargeTileState extends State<_LargeTile> {
           child: Icon(
             widget.icon,
             size: 22,
+            fill: 1,
             color: active ? colors.onPrimary : colors.onSurfaceVariant,
           ),
         ),
@@ -272,6 +273,7 @@ class _SmallTile extends StatelessWidget {
           child: Icon(
             icon,
             size: 22,
+            fill: 1,
             color: active ? colors.onPrimaryContainer : colors.onSurfaceVariant,
           ),
         ),

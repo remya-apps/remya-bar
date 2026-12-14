@@ -6,11 +6,10 @@ import '../popups/bar_card_surface.dart';
 
 const workspacePreviewKind = 'workspace-preview';
 
-const previewGap = 12.0;
+const previewGap = 14.0;
 const _padding = 24.0;
-const _maxEdge = 248.0;
+const _maxEdge = 360.0;
 const _minWidth = 96.0;
-const previewTileLabel = 36.0;
 
 // Leave room for the GTK card margins, Flutter shadow and body padding.
 double _gridWidth(HyprlandMonitor output) =>
@@ -39,18 +38,13 @@ Size previewCell(int count, HyprlandMonitor output) {
   final gridHeight =
       height - 56 - BarCardSurface.shadowInsets.vertical - 2 * _padding;
   final byWidth = (_gridWidth(output) - (columns - 1) * previewGap) / columns;
-  final byHeight =
-      (gridHeight - (rows - 1) * previewGap) / rows - previewTileLabel;
-  // A very short output can letterbox its screens and keep legible labels.
-  final maxHeight = byHeight.floorToDouble().clamp(32.0, _maxEdge);
+  final byHeight = (gridHeight - (rows - 1) * previewGap) / rows;
+  final maxHeight = byHeight.floorToDouble().clamp(36.0, _maxEdge);
   final width = math
       .min(byWidth, (maxHeight / aspect).clamp(_minWidth, _maxEdge))
       .floorToDouble()
       .clamp(1.0, _maxEdge);
-  return Size(
-    width,
-    math.min(width * aspect, maxHeight).ceilToDouble() + previewTileLabel,
-  );
+  return Size(width, math.min(width * aspect, maxHeight).floorToDouble());
 }
 
 /// The card body for [count] workspaces on [output].
@@ -100,6 +94,7 @@ Map<String, Object?> _tile(
   HyprlandWorkspace? workspace,
 ) {
   final other = owner.name != output.name;
+  final focusedAddress = slot.active ? output.currentWindow?.address : null;
   // Tiled windows first so floating ones stay on top.
   final windows = [...?workspace?.windows]
     ..sort((a, b) => (a.floating ? 1 : 0).compareTo(b.floating ? 1 : 0));
@@ -108,6 +103,7 @@ Map<String, Object?> _tile(
     'name': slot.name,
     'active': slot.active,
     'urgent': slot.urgent,
+    'display': owner.outputNumber,
     'owner': other ? owner.outputNumber : null,
     'ownerName': owner.name,
     'visible': other && owner.activeWorkspaceAddress == slot.id.toString(),
@@ -128,6 +124,8 @@ Map<String, Object?> _tile(
             'width': window.width,
             'height': window.height,
             'floating': window.floating,
+            'focused':
+                focusedAddress != null && window.address == focusedAddress,
           },
     ],
   };
@@ -145,6 +143,8 @@ class PreviewWindow {
     required this.y,
     required this.width,
     required this.height,
+    this.floating = false,
+    this.focused = false,
   });
 
   final String address;
@@ -156,6 +156,15 @@ class PreviewWindow {
   final int y;
   final int width;
   final int height;
+  final bool floating;
+  final bool focused;
+
+  String get displayName {
+    final trimmed = title.trim();
+    if (trimmed.isNotEmpty) return trimmed;
+    final appName = app.trim();
+    return appName.isNotEmpty ? appName : 'Window';
+  }
 
   /// Changes whenever the window's content is likely to have changed.
   String get captureKey => '$stableId $width×$height $title';
@@ -181,6 +190,8 @@ class PreviewWindow {
         y: y,
         width: width,
         height: height,
+        floating: value['floating'] == true,
+        focused: value['focused'] == true,
       ),
     _ => null,
   };
@@ -192,6 +203,7 @@ class PreviewWorkspace {
     required this.name,
     required this.active,
     required this.urgent,
+    required this.display,
     required this.owner,
     required this.ownerName,
     required this.visible,
@@ -204,10 +216,19 @@ class PreviewWorkspace {
   final int id;
   final String name;
 
+  /// Custom workspace name when it differs from the numeric id.
+  String? get customName =>
+      id != 0 && name.isNotEmpty && name != '$id' ? name : null;
+
+  String get badge => id == 0 ? name : '$id';
+
   String get label => name == '$id' || id == 0 ? name : '$id $name';
 
   final bool active;
   final bool urgent;
+
+  /// The owning display's number (for choosing its Material shape).
+  final int display;
 
   /// The owning output's number when it is not the card's output.
   final int? owner;
@@ -238,6 +259,7 @@ class PreviewWorkspace {
         name: name,
         active: active,
         urgent: urgent,
+        display: (value['display'] as int?) ?? (value['owner'] as int?) ?? 1,
         owner: value['owner'] as int?,
         ownerName: ownerName,
         visible: visible,

@@ -66,31 +66,47 @@ show just the shape, without another number.
 
 ## Workspace preview
 
-The workspace card opens directly onto a grid in slot order. Six slots form
-a 3 × 2 grid, eight form 4 × 2, nine form 3 × 3 and ten form 5 × 2. Narrow
-outputs use fewer columns. Allow 24 px of padding and 12 px between tiles.
-Screens follow the output aspect ratio up to 248 px on the longer edge.
-At 16:9, six 248 × 140 px screens and their 36 px label rows make an
-816 × 412 px card.
+The workspace card opens directly onto a frameless grid of rounded screens in
+slot order (matching the pill's `workspaceSlots`), with 24 px card padding and
+14 px between tiles. Six slots form a 3 × 2 grid, eight form 4 × 2, nine form
+3 × 3 and ten form 5 × 2; narrow outputs use fewer columns. Tiles follow the
+output aspect ratio up to 360 px on the longer edge (at 16:9, six 360 × 202 px
+screens make an 1156 × 466 px card).
 
-Occupied screens use `surfaceContainerLowest` with 16 px corners. Letterbox
-the owning output inside the screen and preserve the windows' logical
-geometry. Put the workspace number and any custom name below on the left.
-Empty screens use `surfaceContainerHigh`, with the number centred inside.
-All remote workspaces show the connector name and a compact display shape
-on the right of the label row. Use `tertiary` for a workspace currently
-visible on that display. Keep the urgent dot in the same row.
+Each tile is a single 18 px rounded screen with no nested outer card:
 
-The active screen has a 2 px `primary` ring with a 3 px gap. Hover adds an
-8% state layer to the target tile. Keyboard focus outlines the whole tile
-in `secondary` and a valid drop target uses a `tertiary` outline and tint.
-Only the card has an entrance animation. A dragged window lifts to 108%
-and its source stays at 30%.
+- Occupied screens use `surfaceContainerLowest`; empty screens use
+  `surfaceContainerHigh` with a clean blank canvas.
+- A single 28 px floating badge sits in the top-left corner (`10 px` inset),
+  combining the workspace number with the owning display's Material shape
+  (`outputShape`):
+  - Active workspace: `primary` badge + `primary` status dot on the badge's
+    upper-right corner + 2 px `primary` screen border.
+  - Remote workspace currently visible on another display: `tertiary` badge +
+    `tertiary` upper-right status dot + 1.5 px `tertiary` screen border.
+  - Remote workspace not currently visible: `tertiaryContainer` badge.
+  - Local occupied workspace: `secondaryContainer` badge; local empty:
+    `surfaceContainerHighest` badge.
+  - Urgent workspace: `error` badge + `error` upper-right status dot + 1.5 px
+    `error` screen border.
+- Custom workspace names or the title of a hovered window appear in a compact
+  floating pill beside the top-left badge; otherwise nothing else sits over
+  the screen.
 
-Round windows at 6 px. Centre the app icon while waiting for a capture or
-when it fails. Once decoded, the thumbnail carries a 20–24 px app icon
-in the lower left, inside a tonal rounded square. Omit this badge when
-the window's shorter edge is below 40 px. Keep the icon's drawn shape in
+Hover adds an 8% state layer to a tile (suppressed while hovering a child
+window so window-level and workspace-level clicks stay distinct). Keyboard
+focus outlines the whole tile in 3 px `secondary`; arrow keys, Enter/Space,
+digit keys `1`–`9`/`0` and Escape operate the grid. A valid drop target scales
+to 102% on `Springs.expressiveFastSpatial`, tints with `tertiaryContainer`,
+adds a 2 px `tertiary` border and shows a centred `tertiary` drop icon. A
+dragged window lifts to 106% and leaves its source at 28%.
+
+Inside the screen, windows keep their logical geometry with 10 px corners
+(clamped on tiny windows) and a subtle 1 px separator (`1.5 px` `primary` for
+the focused or hovered window; floating windows cast an elevation shadow).
+Centre the app icon while waiting for a capture or when it fails; once decoded,
+crossfade to the thumbnail and show an 18–24 px app badge in the lower left
+(omitted when the shorter edge is below 40 px). Keep the icon's drawn shape in
 the card and crop pill icons to circles.
 
 Workspace icons are trimmed to their art (`BarTrimmedIcon`): each icon file

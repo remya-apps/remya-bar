@@ -136,7 +136,7 @@ void main() {
       backend.show([folder, _item(2, 'image.webp')]);
       await tester.pump();
       expect(hint, findsNothing);
-      expect(shelfSize(backend).width, RemyaSplitBody.panelWidth);
+      expect(shelfSize(backend).width, 760);
       final preview = find.byType(RemyaFilePreview);
       expect(
         tester.getTopLeft(preview).dx,

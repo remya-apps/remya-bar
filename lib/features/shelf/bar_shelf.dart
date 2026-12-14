@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:remya_ui/preview_ui.dart';
 
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_card_surface.dart';
@@ -8,9 +7,9 @@ import 'shelf_backend.dart';
 const shelfKind = 'shelf';
 const emptyShelfSize = Size(288, 152);
 
-Size shelfSize(ShelfBackend backend) => backend.items.isEmpty
-    ? emptyShelfSize
-    : const Size(RemyaSplitBody.panelWidth, 588);
+/// 760 leaves the list about as wide as its 344-wide preview.
+Size shelfSize(ShelfBackend backend) =>
+    backend.items.isEmpty ? emptyShelfSize : const Size(760, 588);
 
 /// The card window for [shelfSize], with room for the card's shadow.
 Size shelfWindowSize(ShelfBackend backend) =>

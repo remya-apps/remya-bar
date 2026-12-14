@@ -10,7 +10,7 @@ makedepends=(
   'git'
   'ninja'
   'python'
-  'rust'
+  'rustup'
 )
 provides=('remya-bar')
 conflicts=('remya-bar' 'remya-bar-bin')

@@ -9,7 +9,7 @@ makedepends=(
   'fvm'
   'ninja'
   'python'
-  'rust'
+  'rustup'
 )
 conflicts=('remya-bar-bin' 'remya-bar-git')
 source=(

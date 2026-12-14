@@ -467,21 +467,21 @@ packages:
       path: "../remya-core/packages/remya_client"
       relative: true
     source: path
-    version: "0.4.0"
+    version: "0.5.0-dev.20261214.0"
   remya_file_icons:
     dependency: "direct main"
     description:
       path: "../remya-core/packages/remya_file_icons"
       relative: true
     source: path
-    version: "0.4.0"
+    version: "0.5.0-dev.20261214.0"
   remya_ui:
     dependency: "direct main"
     description:
       path: "../remya-core/packages/remya_ui"
       relative: true
     source: path
-    version: "0.4.0"
+    version: "0.5.0-dev.20261214.0"
   sky_engine:
     dependency: transitive
     description: flutter

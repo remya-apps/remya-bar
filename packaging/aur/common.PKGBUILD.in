@@ -10,6 +10,8 @@ depends=(
   'gtk3'
   'gtk-layer-shell>=0.6'
   'libcanberra'
+  'grim>=1.5'
+  'xdg-utils'
   'sqlite'
   'wayland'
   'libxkbcommon'
@@ -18,6 +20,8 @@ depends=(
   'gcc-libs'
 )
 optdepends=(
+  'hyprland: workspace and window management'
+  'wl-clipboard: copy and paste files in the Shelf'
   'codexbar-cli: AI quota rings'
   'nvidia-utils: NVIDIA GPU metrics'
   'inter-font: default display font'

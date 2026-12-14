@@ -47,6 +47,7 @@
   cmake --build build/linux/x64/debug --target bar_lifecycle_test
   build/linux/x64/debug/bundle/bar_lifecycle_test
   ```
+- `benchmark/run.py` is the release benchmark and owns its limits; see `benchmark/README.md`. Put shared measuring code in Core's `tool/benchmark/`, and commit results only as `benchmark/results/<version>.json`.
 - Use `fvm flutter run -d linux --no-start-paused` for interactive verification. Run release builds when release behavior changes.
 - After development and verification, stop all bar instances started for the task and confirm their layer surfaces and reserved space are released. Do not leave development bars running or stop unrelated desktop bars.
 - `tool/install.py` installs and enables the `top.remya.bar.service` systemd user unit (graphical-session.target) and restarts it on the new bundle. On this workstation the installed bar stays autostarting and running: do not disable or stop that unit during cleanup; stop only the extra development or verification instances you started.

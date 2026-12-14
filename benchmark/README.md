@@ -1,99 +1,32 @@
-# Remy'a Bar benchmarks
+# Remya Bar benchmark
 
-[AGENTS.md](AGENTS.md) records the workstation's three-display topology.
-Use the release bundle and keep the same features, display modes, power
-profile and workload across repeats. Record changes in the trial notes.
-Keep raw readings and summaries together in the ignored `runs/` directory.
-The [workstation report](REPORT.md) records the completed release comparisons.
+`run.py` holds the app's configuration and limits. The measuring code is shared by
+every Remya app and lives in the sibling Core checkout under
+[`tool/benchmark/`](https://github.com/remya-apps/remya-core/tree/main/tool/benchmark).
+Each release commits one result as `results/<version>.json`.
 
-## S03 · Live three-display resource use
-
-From the repository root, start one trial against the already installed,
-running build.
-
-```sh
-python benchmark/run_idle.py --run-id candidate-triple-01 \
-    --bundle-dir build/linux/x64/release/bundle
+```bash
+python benchmark/run.py                      # print the result
+python benchmark/run.py --output result.json # also save it
 ```
 
-The runner verifies the installed executable and AOT bundle by SHA-256,
-records the Bar, Core and Hyprland process identities, and rejects trials
-with changed output topology, theme, Bar preferences or insufficient Bar
-coverage. Preference values are hashed through the Core CLI. By default
-it warms up for five minutes and measures the next ten minutes. It writes
-`raw.jsonl`, `summary.json` and `metadata.json` in
-`benchmark/runs/<run-id>/`. Use `--preheat-seconds` and
-`--measure-seconds` for exploratory samples. Repeat five times per
-variant for a release comparison.
+It measures the installed release build and exits with 1 when a metric exceeds
+its limit. The `benchmark` phase of the `remya-release` skill runs it on each
+candidate, saves the result and updates the README's Performance section. A
+release cannot be published without a passing result for the same bundle.
 
-CPU is the percentage of one logical core. PSS is in MiB and comes from
-real `smaps_rollup` readings every ten seconds. PID CPU and cgroup CPU
-overlap. Use cgroup CPU to include any helpers running in the service.
-Keep profiler and recorder runs outside the idle comparison. The runner
-does not change desktop configuration or services.
+## Metrics
 
-Recompute a ten-minute summary from an existing recording with
-`python benchmark/summarize.py RAW_JSONL --start 300 --end 900`.
-The standalone collector, `proc_sampler.py --help`, can also follow an
-explicit test process or cgroup on another topology.
+| Name | Meaning |
+| --- | --- |
+| `memory` | Median PSS of the bar and its child processes over five idle minutes. |
+| `cpu` | Mean CPU of the `top.remya.bar.service` cgroup in the same window, as a percentage of one core. |
 
-## S06 · Settings view open and close
+Sampling starts after two minutes, so a newly installed bar finishes its first
+refreshes.
 
-```sh
-python benchmark/settings_cycles.py --run-id settings-triple-01 \
-    --baseline /path/to/baseline/bundle \
-    --candidate build/linux/x64/release/bundle
-```
+## Conditions
 
-Each variant starts a temporary Bar with a private session bus and state
-directory. This uses the live compositor, temporarily reserves another bar
-row, and opens Settings windows. There is no live Core or tray fixture in
-the private session. The running installed Bar is left in place.
-
-The probe records the first Settings open separately and then runs 100
-warm cycles with two seconds open and two seconds closed. Use
-`--warm-cycles` and `--hold` for short functional runs. Omit `--baseline`
-to repeat a candidate trial. The probe measures
-command invocation to the first observed Hyprland mapping, plus close
-command to observed removal. Polling, command startup and compositor
-scheduling are included. Native view lifecycle events, when available,
-carry monotonic timestamps and cumulative live view counts. These are
-separate from compositor presentation and hardware input latency.
-
-## S09 · Notification burst
-
-With Python D-Bus and PyGObject installed, run the fixture against an explicit
-release bundle.
-
-```sh
-python benchmark/notification_burst.py --run-id candidate-notify-01 \
-    --bundle-dir build/linux/x64/release/bundle
-```
-
-The private bus serves the registered notification preference defaults and
-receives 200 calls at 20 per second, including replacements, one transient
-expiry and one explicit close. The probe checks returned IDs,
-closure reasons and the retained history after 60 seconds. It samples resource
-use and observes toast surfaces at checkpoints. It uses temporary history and
-sends no notifications to the installed session bus.
-
-## Quick idle residency probe (`idle_residency.py`)
-
-For a fast live check of single-core CPU%, top per-thread CPU breakdown, voluntary wakeups/sec, `Pss`/`Pss_Anon`/`Pss_File`/`VmRSS`, mapped GPU libraries (`libcuda`/`libnvidia-ml`), and child `codexbar` residency on the running `remya_bar` process:
-
-```sh
-python benchmark/idle_residency.py --windows 3 --seconds 30
-```
-
-Pass `--json` for machine-readable output or `--max-cpu-pct <threshold>` to gate CI/release checks.
-
-## Verification
-
-```sh
-python -m unittest discover -s benchmark -p 'test_*.py'
-```
-
-Report real output/scale changes, hardware resume, power and long-running
-soak observations separately. `proc_sampler.py` excludes suspend time
-from its monotonic sampling window. It does not read GPU allocation or
-power counters.
+Run it in the workstation's Hyprland session with AC power, the usual three
+displays and no builds or other heavy load. Leave the bar and its popups alone
+during the run. Compare results only between runs with the same displays.

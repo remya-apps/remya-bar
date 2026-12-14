@@ -272,6 +272,37 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('hourly precipitation leaves out dry hours', (tester) async {
+    Future<double> pump(List<double?> chances) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SingleChildScrollView(
+              child: WeatherCard(
+                key: UniqueKey(),
+                controller: _CardWeather(chances: chances),
+                onSettings: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getSize(find.byType(WeatherCard)).height;
+    }
+
+    final wet = await pump([10, 20, null, 0]);
+    // Only the current conditions tile still reads 0%.
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('10%'), findsOneWidget);
+    expect(find.text('20%'), findsOneWidget);
+    // Unknown is not dry: two detail tiles and one hour.
+    expect(find.text('—'), findsNWidgets(3));
+
+    expect(await pump([0, 0.4, 0]), lessThan(wet));
+    expect(find.text('0%'), findsOneWidget);
+  });
+
   testWidgets('a long place name leaves the card title whole', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -303,6 +334,11 @@ void main() {
 }
 
 class _CardWeather extends ChangeNotifier implements WeatherController {
+  _CardWeather({this.chances = const [null]});
+
+  /// Hourly precipitation probabilities; the last one repeats.
+  final List<double?> chances;
+
   @override
   List<WeatherLocation> get saved => const [];
   @override
@@ -368,7 +404,13 @@ class _CardWeather extends ChangeNotifier implements WeatherController {
       ),
       hourly: [
         for (var hour = 1; hour <= 12; hour++)
-          WeatherHour(validAt: timestamp + hour * 3600, temperatureC: 38),
+          WeatherHour(
+            validAt: timestamp + hour * 3600,
+            temperatureC: 38,
+            precipitationProbability: hour <= chances.length
+                ? chances[hour - 1]
+                : chances.last,
+          ),
       ],
       daily: [
         for (var i = 0; i < 7; i++)

@@ -122,6 +122,10 @@ class _HourlyForecastState extends State<_HourlyForecast> {
     ];
     if (hours.isEmpty) return const Text('Hourly forecast unavailable');
     final slots = _slots(hours, snapshot.daily);
+    // A dry forecast leaves out the percentages under the chart too.
+    final wet = slots.any(
+      (slot) => slot.hour != null && !_dry(slot.hour!.precipitationProbability),
+    );
     final format = widget.format;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -212,15 +216,16 @@ class _HourlyForecastState extends State<_HourlyForecast> {
                                       color: colors.onSurface,
                                     ),
                                     const SizedBox(height: _chartHeight),
-                                    _PrecipitationMark(
-                                      value: hour?.precipitationProbability,
-                                      color: water,
-                                      track: colors.surfaceContainerHighest,
-                                    ),
-                                    Text(
-                                      hour == null ? '' : precip,
-                                      style: caption,
-                                    ),
+                                    if (wet)
+                                      Text(
+                                        hour == null ||
+                                                _dry(
+                                                  hour.precipitationProbability,
+                                                )
+                                            ? ''
+                                            : precip,
+                                        style: caption,
+                                      ),
                                   ],
                                 ),
                               ),
@@ -250,7 +255,12 @@ class _HourlyForecastState extends State<_HourlyForecast> {
                             ? null
                             : format.temperature(slot.hour!.temperatureC),
                     ],
+                    chances: [
+                      for (final slot in slots)
+                        slot.hour?.precipitationProbability,
+                    ],
                     line: colors.primary,
+                    water: water,
                     marker: colors.outlineVariant,
                     label: theme.textTheme.bodyMedium!.copyWith(
                       color: colors.onSurface,
@@ -327,61 +337,55 @@ List<_Slot> _slots(List<WeatherHour> hours, List<WeatherDay> days) {
   ]..sort((a, b) => a.at.compareTo(b.at));
 }
 
-class _PrecipitationMark extends StatelessWidget {
-  const _PrecipitationMark({
-    required this.value,
-    required this.color,
-    required this.track,
-  });
-  final double? value;
-  final Color color;
-  final Color track;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 6,
-    height: 16,
-    child: value == null
-        ? null
-        : DecoratedBox(
-            decoration: BoxDecoration(color: track, borderRadius: .circular(3)),
-            child: Align(
-              alignment: .bottomCenter,
-              child: FractionallySizedBox(
-                // A sliver stays visible so 0% still reads as a reading.
-                heightFactor: (value! / 100).clamp(.2, 1),
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: .circular(3),
-                  ),
-                ),
-              ),
-            ),
-          ),
-  );
-}
+/// Whether a reading shows as 0%. A missing reading is unknown, not dry.
+bool _dry(double? probability) =>
+    probability != null && probability.round() == 0;
 
 /// The temperature line across hourly columns. Sun events have no reading:
 /// the line passes through them and a vertical marker shows their time.
+/// Precipitation stands behind the line, so dry hours reserve no space for it.
 class _TemperatureLine extends CustomPainter {
   _TemperatureLine({
     required this.temperatures,
     required this.labels,
+    required this.chances,
     required this.line,
+    required this.water,
     required this.marker,
     required this.label,
   });
 
   final List<double?> temperatures;
   final List<String?> labels;
+
+  /// Precipitation probabilities in percent.
+  final List<double?> chances;
   final Color line;
+  final Color water;
   final Color marker;
   final TextStyle label;
 
   @override
   void paint(Canvas canvas, Size size) {
+    const width = 40.0, least = 12.0;
+    final rain = Paint()..color = water.withValues(alpha: .28);
+    for (final (i, chance) in chances.indexed) {
+      if (chance == null || _dry(chance)) continue;
+      // Grows from a short bar, so low chances still differ.
+      final height = least + (size.height - least) * (chance / 100).clamp(0, 1);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            i * _slotWidth + (_slotWidth - width) / 2,
+            size.height - height,
+            width,
+            height,
+          ),
+          const Radius.circular(least / 2),
+        ),
+        rain,
+      );
+    }
     final known = temperatures.nonNulls;
     if (known.isEmpty) return;
     final low = known.reduce(math.min);
@@ -406,15 +410,15 @@ class _TemperatureLine extends CustomPainter {
       }
       if (temperatures[i] case final value?) points.add(Offset(x(i), y(value)));
     }
-    canvas.drawPath(
-      Path()..addPolygon(points, false),
-      Paint()
-        ..color = line
-        ..strokeWidth = 2
-        ..style = .stroke
-        ..strokeJoin = .round
-        ..strokeCap = .round,
-    );
+    // Segments, not a path: Impeller gives paths only 4x MSAA, which shows as
+    // steps on a nearly level line.
+    final stroke = Paint()
+      ..color = line
+      ..strokeWidth = 2
+      ..strokeCap = .round;
+    for (var i = 1; i < points.length; i++) {
+      canvas.drawLine(points[i - 1], points[i], stroke);
+    }
     final dot = Paint()..color = line;
     for (var i = 0, p = 0; i < temperatures.length; i++) {
       if (temperatures[i] == null) continue;
@@ -433,7 +437,9 @@ class _TemperatureLine extends CustomPainter {
   bool shouldRepaint(_TemperatureLine old) =>
       !listEquals(old.temperatures, temperatures) ||
       !listEquals(old.labels, labels) ||
+      !listEquals(old.chances, chances) ||
       old.line != line ||
+      old.water != water ||
       old.marker != marker ||
       old.label != label;
 }

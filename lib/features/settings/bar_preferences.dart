@@ -23,6 +23,7 @@ const barActionIds = [
   'screenshot',
   'record',
   'picker',
+  'ruler',
   'qr',
   'text',
   'clipboard',
@@ -41,6 +42,7 @@ const sidebarTileIds = [
   'record',
   'screenshot',
   'picker',
+  'ruler',
   'qr',
   'text',
   'dark',
@@ -69,6 +71,7 @@ const sidebarDefaultLayout = <Map<String, String>>[
   {'id': 'screenshot', 'size': 'small'},
   {'id': 'record', 'size': 'small'},
   {'id': 'picker', 'size': 'small'},
+  {'id': 'ruler', 'size': 'small'},
   {'id': 'qr', 'size': 'small'},
   {'id': 'text', 'size': 'small'},
 ];

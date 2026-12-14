@@ -39,6 +39,7 @@ const _tileInfo = <String, (String, IconData)>{
   'record': ('Screen record', Icons.radio_button_checked_rounded),
   'screenshot': ('Screenshot', Icons.crop_free_rounded),
   'picker': ('Color picker', Icons.colorize_rounded),
+  'ruler': ('Screen ruler', Icons.straighten_rounded),
   'qr': ('Scan QR code', Icons.qr_code_scanner_rounded),
   'text': ('Copy text', Icons.document_scanner_rounded),
   'dark': ('Dark mode', Icons.contrast_rounded),
@@ -61,7 +62,7 @@ const _tileGroups = [
   (
     'Capture',
     Icons.screenshot_monitor_rounded,
-    ['screenshot', 'record', 'picker', 'qr', 'text'],
+    ['screenshot', 'record', 'picker', 'ruler', 'qr', 'text'],
   ),
   (
     'Utilities',
@@ -83,6 +84,7 @@ const _actionApps = {
   'record': 'Screen Capture',
   'screenshot': 'Screen Capture',
   'picker': 'Screen Capture',
+  'ruler': 'Screen Capture',
   'qr': 'Screen Capture',
   'text': 'Screen Capture',
   'clipboard': 'Launcher',

@@ -10,6 +10,7 @@ const _actionNames = {
   'screenshot': 'Screenshot',
   'record': 'Screen record',
   'picker': 'Color picker',
+  'ruler': 'Screen ruler',
   'qr': 'Scan QR code',
   'text': 'Copy text',
   'clipboard': 'Clipboard',

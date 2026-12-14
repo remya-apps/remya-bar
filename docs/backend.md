@@ -397,17 +397,18 @@ hl.bind("SUPER + A", hl.dsp.exec_cmd(
 Session actions use logind. Suspend, log out, reboot and shutdown require a second
 click within three seconds.
 
-Screenshot, Screen record, Color picker, Scan QR code and Copy text tiles run
-`remya_screen_capture` with no arguments, `record`, `color`, `qr` or `text`. The
-Clipboard tile and the on-screen keyboard's Characters and Clipboard buttons run
-`remya_launcher --clipboard` or `--characters`. Bar stays independent of both
-apps: the `actions` preference (Sidebar page) holds an optional command per
-action, run detached through `/bin/sh -c` as the user, like a Hyprland bind.
-Without a command Bar resolves the app from the debug build, the XDG bundle,
-`~/.local/bin`, then absolute `PATH` entries, rechecked at most every five
-seconds. When neither exists the tile shows as unavailable ("Needs Screen
-Capture" or "Needs Launcher") and stays in the editor. The sidebar closes once
-the command starts. Launcher owns clipboard history and policy.
+Screenshot, Screen record, Color picker, Screen ruler, Scan QR code and Copy
+text tiles run `remya_screen_capture` with no arguments, `record`, `color`,
+`ruler`, `qr` or `text`. The Clipboard tile and the on-screen keyboard's
+Characters and Clipboard buttons run `remya_launcher --clipboard` or
+`--characters`. Bar stays independent of both apps: the `actions` preference
+(Sidebar page) holds an optional command per action, run detached through
+`/bin/sh -c` as the user, like a Hyprland bind. Without a command Bar resolves
+the app from the debug build, the XDG bundle, `~/.local/bin`, then absolute
+`PATH` entries, rechecked at most every five seconds. When neither exists the
+tile shows as unavailable ("Needs Screen Capture" or "Needs Launcher") and stays
+in the editor. The sidebar closes once the command starts. Launcher owns
+clipboard history and policy.
 
 The Keyboard lock tile turns off physical keyboards (Hyprland keyboards whose
 name contains `keyboard`, not `hl-virtual-keyboard*`, so the on-screen keyboard

@@ -622,6 +622,7 @@
         {"id": "screenshot", "size": "small"},
         {"id": "record", "size": "small"},
         {"id": "picker", "size": "small"},
+        {"id": "ruler", "size": "small"},
         {"id": "qr", "size": "small"},
         {"id": "text", "size": "small"}
       ],
@@ -642,6 +643,7 @@
                 "record",
                 "screenshot",
                 "picker",
+                "ruler",
                 "qr",
                 "text",
                 "dark",
@@ -660,17 +662,18 @@
           "additionalProperties": false
         },
         "uniqueItems": true,
-        "maxItems": 19
+        "maxItems": 20
       }
     },
     "actions": {
       "title": "Actions",
       "page": "sidebar",
-      "keywords": ["custom command", "screenshot", "QR code", "text recognition", "clipboard"],
+      "keywords": ["custom command", "screenshot", "ruler", "QR code", "text recognition", "clipboard"],
       "default": {
         "screenshot": "",
         "record": "",
         "picker": "",
+        "ruler": "",
         "qr": "",
         "text": "",
         "clipboard": "",
@@ -683,12 +686,13 @@
           "screenshot": {"$ref": "#/$defs/command"},
           "record": {"$ref": "#/$defs/command"},
           "picker": {"$ref": "#/$defs/command"},
+          "ruler": {"$ref": "#/$defs/command"},
           "qr": {"$ref": "#/$defs/command"},
           "text": {"$ref": "#/$defs/command"},
           "clipboard": {"$ref": "#/$defs/command"},
           "characters": {"$ref": "#/$defs/command"}
         },
-        "required": ["screenshot", "record", "picker", "qr", "text", "clipboard", "characters"],
+        "required": ["screenshot", "record", "picker", "ruler", "qr", "text", "clipboard", "characters"],
         "additionalProperties": false,
         "$defs": {
           "command": {"type": "string", "maxLength": 1024, "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"}}

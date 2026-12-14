@@ -12,6 +12,7 @@ const appActionTargets = <String, (String, List<String>, String)>{
   'screenshot': ('remya_screen_capture', [], 'Screen Capture'),
   'record': ('remya_screen_capture', ['record'], 'Screen Capture'),
   'picker': ('remya_screen_capture', ['color'], 'Screen Capture'),
+  'ruler': ('remya_screen_capture', ['ruler'], 'Screen Capture'),
   'qr': ('remya_screen_capture', ['qr'], 'Screen Capture'),
   'text': ('remya_screen_capture', ['text'], 'Screen Capture'),
   'clipboard': ('remya_launcher', ['--clipboard'], 'Launcher'),

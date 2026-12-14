@@ -632,17 +632,25 @@ void main() {
       ),
     );
     for (final args in [
-      for (final target in ['screenshot', 'record', 'picker', 'qr', 'text'])
+      for (final target in [
+        'screenshot',
+        'record',
+        'picker',
+        'ruler',
+        'qr',
+        'text',
+      ])
         {'action': 'sidebar.capture', 'target': target},
       {'action': 'sidebar.clipboard'},
     ]) {
       await dispatchPopupMessage(tester, _popup.channel, 'action', args);
     }
-    expect(calls.where((call) => call.method == 'hide').length, 6);
+    expect(calls.where((call) => call.method == 'hide').length, 7);
     expect(launched, [
       'screenshot',
       'record',
       'picker',
+      'ruler',
       'qr',
       'text',
       'clipboard',

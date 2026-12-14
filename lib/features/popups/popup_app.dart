@@ -258,7 +258,13 @@ class _BarPopupAppState extends State<BarPopupApp>
   @override
   Widget build(BuildContext context) {
     final theme = _theme;
-    if (theme == null) return const SizedBox.shrink();
+    if (theme == null) {
+      // The Linux embedder drops frames that draw nothing, so a reopened panel
+      // would flash its old content. This alpha draws, but rounds to 0.
+      return const ColoredBox(
+        color: Color.from(alpha: .001, red: 0, green: 0, blue: 0),
+      );
+    }
     final scale = _data['scale'];
     final textScale = scale is num && scale.isFinite && scale > 0
         ? scale.toDouble()

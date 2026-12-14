@@ -126,6 +126,15 @@ void main() {
     const StandardMethodCodec().decodeEnvelope(reply!);
     await tester.pumpAndSettle();
     expect(find.text('No notifications'), findsNothing);
+    // An empty frame would leave the old panel on the retained surface.
+    final blank = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(BarPopupApp),
+        matching: find.byType(ColoredBox),
+      ),
+    );
+    expect(blank.color.a, greaterThan(0));
+    expect((blank.color.a * 255).round(), 0);
 
     await _content(tester, 'notifications', {'dnd': false}, opening: true);
     expect(find.text('No notifications'), findsOneWidget);

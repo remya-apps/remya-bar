@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/notifications/notification_view.dart';
 import 'package:remya_bar/features/osd/osd_slider.dart';
+import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/bar_settings_controller.dart';
 import 'package:remya_bar/features/settings/bar_settings_entry.dart';
 import 'package:remya_bar/features/settings/remya_settings_installed.dart';
@@ -52,7 +53,21 @@ void main() {
       tester,
       'sidebar',
       const Size(420, 663),
-      RightSidebar(data: sidebarData, onAction: (_) async {}, onHeight: (_) {}),
+      RightSidebar(
+        data: {
+          ...sidebarData,
+          'layout': [
+            for (final tile in sidebarDefaultLayout)
+              if (tile['id'] == 'ruler')
+                {...tile, 'size': 'large'}
+              else if (tile['id'] != 'dark')
+                tile,
+          ],
+        },
+        onAction: (_) async {},
+        onHeight: (_) {},
+      ),
+      expectText: 'Screen ruler',
     );
   });
 

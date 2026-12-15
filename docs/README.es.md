@@ -34,7 +34,7 @@ Una barra de estado de escritorio moderna y fluida para **Linux Hyprland**, crea
 
 ### 1a. Arch Linux mediante AUR
 
-Instala `remya-bar` con tu asistente de AUR preferido:
+Elige `remya-bar` para compilar desde el código o `remya-bar-bin` para el paquete precompilado. Ambos instalan automáticamente una versión compatible de Remya Core.
 
 ```bash
 # paru
@@ -46,29 +46,27 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 mediante flake
 
-Añade el flake de la versión a las entradas de tu flake de NixOS.
+Añade el flake de la versión a las entradas de tu flake de NixOS. El módulo incluye Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema.
 
 ### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
 
-Instala primero Remya Core. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
+Instala primero [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) o posterior. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
-cd remya_bar-0.4.1-linux-x86_64
+tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
+cd remya_bar-0.5.0-linux-x86_64
 python tool/install.py
 ```
-
-El instalador copia los archivos en `~/.local/bin` y `XDG_DATA_HOME`, crea y habilita la unidad de usuario systemd `top.remya.bar.service` y configura la barra para iniciarse junto con `graphical-session.target`. Al reinstalar, detiene automáticamente la unidad, reemplaza el paquete y reinicia el servicio. Ejecuta `systemctl --user disable --now top.remya.bar.service` para desactivar el inicio automático.
 
 ### 2. Configuración de Hyprland
 
@@ -113,6 +111,8 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
+Shelf acepta archivos y texto arrastrándolos, pegándolos desde el portapapeles (Ctrl+V) o con `remya_bar shelf add`. Los comandos disponibles están en `remya_bar shelf --help`.
+
 ## ✨ Características
 
 <p align="center">
@@ -142,7 +142,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Cápsulas de espacios de trabajo y reloj" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Espacios de trabajo</strong>: iconos de apps por espacio, la ventana enfocada, urgencia y espacios especiales</li>
+        <li><strong>Espacios de trabajo</strong>: iconos de apps, indicadores de foco y urgencia, espacios especiales y vistas previas de ventanas con arrastre entre espacios</li>
         <li><strong>Reloj</strong>: hora y fecha en los formatos compartidos de Remya</li>
       </ul>
     </td>
@@ -168,6 +168,8 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
 </table>
+
+El **Shelf** guarda archivos, texto y las descargas nuevas. Vacío permanece compacto y, cuando tiene contenido, muestra una vista previa junto a la lista.
 
 ### Tarjetas al pasar el cursor
 
@@ -196,7 +198,7 @@ Cada cápsula abre una tarjeta de detalle que crece desde ella.
   </tr>
   <tr>
     <td align="center"><sub><b>Uso de IA</b>: cuotas de sesión y semanales, horas de reinicio y gasto por proveedor</sub></td>
-    <td align="center"><sub><b>Tiempo</b>: sensación térmica, humedad, viento, amanecer y atardecer, y previsión por horas</sub></td>
+    <td align="center"><sub><b>Tiempo</b>: sensación térmica, humedad, viento, amanecer y atardecer, y un gráfico por horas de temperatura y precipitación</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -234,7 +236,7 @@ Cada cápsula abre una tarjeta de detalle que crece desde ella.
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Ajustes rápidos</b>: brillo, volumen y micrófono; red, Bluetooth, audio y luz nocturna; accesos directos de utilidades</sub></td>
+    <td align="center"><sub><b>Ajustes rápidos</b>: brillo, volumen, micrófono, conectividad y mosaicos personalizables, incluido un acceso a la regla de pantalla de Remya Screen Capture</sub></td>
     <td align="center"><sub><b>Centro de notificaciones</b>: notificaciones agrupadas por aplicación, con No molestar manual, programado y a pantalla completa</sub></td>
   </tr>
 </table>
@@ -266,11 +268,17 @@ Cada cápsula abre una tarjeta de detalle que crece desde ella.
 
 Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificaciones y los anillos de cuota de IA, y los cambios se aplican de inmediato.
 
+## ⚡ Rendimiento
+
+**v0.5.0**: La barra residente usa 274 MiB y el 5.6% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
+
 ## ⌨️ Desarrollo
 
 ### Stack tecnológico y arquitectura
 
 - **Flutter**: fijado en `3.47.9` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
+  La versión 3.50.2 puede fallar al presentar fotogramas Wayland con Mesa EGL.
+  Antes de actualizar, ejecuta la [prueba de humo de la ventana](../test/bar_window_smoke.py) en Hyprland.
 - **Rust**: edición `2024`, gestionado como un workspace de Cargo con el archivo `rust-toolchain.toml` en la raíz.
 - **FFI**: conecta `remya_bar_hyprland` y `remya_bar_system` con Flutter mediante `flutter_rust_bridge`.
 - **Wayland**: runtime nativo GTK enlazado dinámicamente con `gtk-layer-shell` para ventanas de barra por monitor, el host flotante `BarPopup` y la ventana independiente `--settings`.
@@ -309,7 +317,7 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 
 - FVM con Flutter SDK `3.47.9`
 - Toolchain de Rust (edición `2024`) gestionado con `rustup`
-- Durante el desarrollo se requiere una copia hermana en `../remya-core` para proporcionar `packages/remya_client` y `packages/remya_ui` (los paquetes compilados de lanzamiento no requieren el código fuente hermano)
+- Durante el desarrollo se requiere una copia hermana en `../remya-core` para proporcionar `packages/remya_client`, `packages/remya_ui` y `packages/remya_file_icons` (los paquetes compilados de lanzamiento no requieren el código fuente hermano)
 - En tiempo de ejecución es necesario tener instalado y habilitado **Remya Core** (que proporciona `dbus-1/services/top.remya.Core1.service` y `top.remya.core.service`)
 - Dependencias de ejecución y compilación nativa en Arch Linux:
 
@@ -317,6 +325,7 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Superficies Wayland layer-shell, entrada y `wayland-scanner` |
 | `sqlite` | Historial persistente de notificaciones |
+| `wl-clipboard` *(opcional)* | Copiar desde Shelf y pegar en Shelf |
 | `inter-font`, `noto-fonts-cjk` *(opcional)* | Tipografía del sistema y respaldo para caracteres CJK |
 | `networkmanager`, `bluez` | Interruptores de red y Bluetooth en Ajustes rápidos |
 | `nvidia-utils` *(opcional)* | Proporciona `libnvidia-ml.so.1` para métricas de GPU NVIDIA |

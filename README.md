@@ -34,7 +34,7 @@ A modern, fluid desktop status bar for **Linux Hyprland**, built with **Flutter*
 
 ### 1a. Arch Linux via AUR
 
-Install `remya-bar` using your preferred AUR helper:
+Choose `remya-bar` to build from source or `remya-bar-bin` for the prebuilt package. Both install a compatible version of Remya Core automatically.
 
 ```bash
 # paru
@@ -46,29 +46,27 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 via flake
 
-Add the release flake to your NixOS flake inputs.
+Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
 ```
 
 Add `inputs.remya-bar.nixosModules.default` to your system's `modules` list and rebuild.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-Install Remya Core first. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-bar/releases). Verify the archive and run the bundled `tool/install.py`.
+First install [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0). Verify the archive and run the bundled `tool/install.py`.
 
 ```bash
 # Verify file checksum
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
-cd remya_bar-0.4.1-linux-x86_64
+tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
+cd remya_bar-0.5.0-linux-x86_64
 python tool/install.py
 ```
-
-The installer copies files into `~/.local/bin` and `XDG_DATA_HOME`, writes and enables the `top.remya.bar.service` systemd user unit, and configures the bar to start with `graphical-session.target`. Reinstalling automatically stops the unit, replaces the bundle, and restarts the service. Run `systemctl --user disable --now top.remya.bar.service` to disable autostart.
 
 ### 2. Hyprland Configuration
 
@@ -113,6 +111,8 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
+The Shelf accepts files and text by drag and drop, clipboard paste (Ctrl+V), or `remya_bar shelf add`. See `remya_bar shelf --help` for the available commands.
+
 ## ✨ Features
 
 <p align="center">
@@ -142,7 +142,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td width="45%" align="center"><img src="showcase/images/group-workspaces.svg" alt="Workspaces and clock pills" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Workspaces</strong>: app icons per workspace, the focused window, urgency, and special workspaces</li>
+        <li><strong>Workspaces</strong>: app icons, focus and urgency indicators, special workspaces, and window previews with drag and drop between workspaces</li>
         <li><strong>Clock</strong>: time and date in the shared Remya formats</li>
       </ul>
     </td>
@@ -169,9 +169,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
   </tr>
 </table>
 
-The **Shelf** holds files, text, and new downloads. Drag items to the bar, paste
-with Ctrl+V in the Shelf panel, or use `remya_bar shelf add`. Run
-`remya_bar shelf --help` for the available commands.
+The **Shelf** holds files, text, and new downloads. It stays compact when empty and shows a preview beside the list when populated.
 
 ### Hover Cards
 
@@ -200,7 +198,7 @@ Each pill opens a detail card that grows out of it.
   </tr>
   <tr>
     <td align="center"><sub><b>AI Usage</b>: Session and weekly quotas, reset times, and spend per provider</sub></td>
-    <td align="center"><sub><b>Weather</b>: Feels-like, humidity, wind, sunrise and sunset, and an hourly forecast</sub></td>
+    <td align="center"><sub><b>Weather</b>: Feels-like, humidity, wind, sunrise and sunset, and an hourly chart of temperature and precipitation</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -238,7 +236,7 @@ Each pill opens a detail card that grows out of it.
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Quick Settings</b>: Brightness, volume, and microphone; network, Bluetooth, audio, and Night Light; utility shortcuts</sub></td>
+    <td align="center"><sub><b>Quick Settings</b>: Brightness, volume, microphone, connectivity, and customizable tiles, including a screen ruler shortcut for Remya Screen Capture</sub></td>
     <td align="center"><sub><b>Notification Center</b>: Notifications grouped by app, with manual, scheduled, and fullscreen Do Not Disturb</sub></td>
   </tr>
 </table>
@@ -269,6 +267,10 @@ Each pill opens a detail card that grows out of it.
 </p>
 
 A dedicated settings window covers the layout, weather, notifications, and AI quota rings, and changes apply immediately.
+
+## ⚡ Performance
+
+**v0.5.0**: The resident bar uses 274 MiB and 5.6% of one CPU core while idle (3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 
@@ -315,7 +317,7 @@ A dedicated settings window covers the layout, weather, notifications, and AI qu
 
 - FVM with the Flutter SDK pinned in [`.fvmrc`](.fvmrc)
 - Rust toolchain (`2024` edition) managed via `rustup`
-- A sibling `../remya-core` checkout during development to provide `packages/remya_client` and `packages/remya_ui` (compiled release bundles do not require a sibling source checkout)
+- A sibling `../remya-core` checkout during development to provide `packages/remya_client`, `packages/remya_ui`, and `packages/remya_file_icons` (compiled release bundles do not require a sibling source checkout)
 - **Remya Core** installed and enabled at runtime (providing `dbus-1/services/top.remya.Core1.service` and `top.remya.core.service`)
 - Arch Linux runtime and native build dependencies:
 

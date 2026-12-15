@@ -34,7 +34,7 @@
 
 ### 1a. Arch Linux に AUR からインストール
 
-お好みの AUR ヘルパーを使用して `remya-bar` をインストールします：
+ソースからビルドするなら `remya-bar`、ビルド済みパッケージなら `remya-bar-bin` を選びます。どちらも互換性のある Remya Core を自動でインストールします。
 
 ```bash
 # paru
@@ -46,29 +46,27 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 に flake でインストール
 
-NixOS の flake 入力にリリースの flake を追加します。
+NixOS の flake 入力にリリースの flake を追加します。このモジュールには Remya Core `0.5.0` が含まれます。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
 ```
 
 NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。
 
 ### 1c. Arch Linux にリリースアーカイブから手動でインストール（x86_64）
 
-先に Remya Core をインストールします。[Releases](https://github.com/remya-apps/remya-bar/releases) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
+先に [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 以降をインストールします。[Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
 
 ```bash
 # ファイルハッシュを検証
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
-cd remya_bar-0.4.1-linux-x86_64
+tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
+cd remya_bar-0.5.0-linux-x86_64
 python tool/install.py
 ```
-
-インストーラーはファイルを `~/.local/bin` と `XDG_DATA_HOME` にコピーし、`top.remya.bar.service` systemd ユーザーユニットを書き込んで有効化し、`graphical-session.target` とともにバーが起動するよう設定します。再インストール時はユニットを自動停止し、バンドルを置き換えてサービスを再起動します。自動起動を無効にするには `systemctl --user disable --now top.remya.bar.service` を実行してください。
 
 ### 2. Hyprland の設定
 
@@ -113,6 +111,8 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
+Shelf は、ドラッグアンドドロップ、クリップボードからの貼り付け（Ctrl+V）、または `remya_bar shelf add` でファイルとテキストを受け取ります。使えるコマンドは `remya_bar shelf --help` を参照してください。
+
 ## ✨ 機能
 
 <p align="center">
@@ -142,7 +142,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="ワークスペースと時計のピル" width="100%"></td>
     <td>
       <ul>
-        <li><strong>ワークスペース</strong>：ワークスペースごとのアプリアイコン、フォーカス中のウィンドウ、緊急表示、特別なワークスペース</li>
+        <li><strong>ワークスペース</strong>：アプリアイコン、フォーカスと緊急の表示、特別なワークスペース、ワークスペース間でドラッグアンドドロップできるウィンドウプレビュー</li>
         <li><strong>時計</strong>：Remya 共通形式の時刻と日付</li>
       </ul>
     </td>
@@ -168,6 +168,8 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
 </table>
+
+**Shelf** はファイル、テキスト、新しいダウンロードを保持します。空のときはコンパクトなままで、項目があるとリストの横にプレビューを表示します。
 
 ### ホバーカード
 
@@ -196,7 +198,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
   </tr>
   <tr>
     <td align="center"><sub><b>AI 使用量</b>：プロバイダごとのセッションおよび週間クォータ、リセット時刻、支出</sub></td>
-    <td align="center"><sub><b>天気</b>：体感温度、湿度、風、日の出と日の入り、1 時間ごとの予報</sub></td>
+    <td align="center"><sub><b>天気</b>：体感温度、湿度、風、日の出と日の入り、気温と降水の 1 時間ごとのグラフ</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -234,7 +236,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>クイック設定</b>：明るさ、音量、マイク。ネットワーク、Bluetooth、オーディオ、ナイトライト。ユーティリティのショートカット</sub></td>
+    <td align="center"><sub><b>クイック設定</b>：明るさ、音量、マイク、接続状態、カスタマイズできるタイル。Remya Screen Capture の画面定規へのショートカットを含む</sub></td>
     <td align="center"><sub><b>通知センター</b>：アプリごとにまとめた通知。手動、スケジュール、フルスクリーンのおやすみモードに対応</sub></td>
   </tr>
 </table>
@@ -266,11 +268,17 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 専用の設定ウィンドウでレイアウト、天気、通知、AI クォータリングを扱い、変更はすぐに反映されます。
 
+## ⚡ パフォーマンス
+
+**v0.5.0**: 常駐するバーは、アイドル時に 274 MiB と CPU 1 コアの 5.6% を使います（ディスプレイ 3 台、Intel Core Ultra 7 255H）。
+
 ## ⌨️ 開発
 
 ### 技術スタック＆アーキテクチャ
 
 - **Flutter**：FVM により `3.47.9` に固定し、Material Design 3 Expressive（`material_ui`）を組み合わせています。
+  バージョン 3.50.2 は、Mesa EGL で Wayland のフレームを表示するときにクラッシュすることがあります。
+  アップグレードする前に、Hyprland 上で[ウィンドウのスモークテスト](../test/bar_window_smoke.py)を実行してください。
 - **Rust**：`2024` edition、ルートの `rust-toolchain.toml` を用いて Cargo ワークスペースとして管理されています。
 - **FFI**：`flutter_rust_bridge` を介して `remya_bar_hyprland` と `remya_bar_system` を Flutter にブリッジします。
 - **Wayland**：ネイティブ GTK ランタイムが `gtk-layer-shell` を動的リンクし、モニターごとのステータスバーウィンドウ、`BarPopup` フローティングホスト、および `--settings` 独立設定ウィンドウを実現しています。
@@ -309,7 +317,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 - Flutter SDK `3.47.9` をインストール済みの FVM
 - `rustup` で管理された Rust ツールチェイン（`2024` edition）
-- 開発時は `packages/remya_client` と `packages/remya_ui` を提供するために同階層の `../remya-core` チェックアウトが必要（ビルド済みのリリースバンドルでは同階層のソースチェックアウトは不要）
+- 開発時は `packages/remya_client`、`packages/remya_ui`、`packages/remya_file_icons` を提供するために同階層の `../remya-core` チェックアウトが必要（ビルド済みのリリースバンドルでは同階層のソースチェックアウトは不要）
 - 実行時は **Remya Core** のインストールと有効化が必要（`dbus-1/services/top.remya.Core1.service` および `top.remya.core.service` を提供）
 - Arch Linux のランタイムおよびネイティブビルド依存関係：
 
@@ -317,6 +325,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell サーフェス、入力処理、および `wayland-scanner` |
 | `sqlite` | 通知履歴の永続化 |
+| `wl-clipboard` *（オプション）* | Shelf からのコピーと Shelf への貼り付け |
 | `inter-font`, `noto-fonts-cjk` *（オプション）* | システムタイポグラフィおよび CJK フォールバック |
 | `networkmanager`, `bluez` | ネットワークおよび Bluetooth のクイック設定トグル |
 | `nvidia-utils` *（オプション）* | NVIDIA GPU メトリクス取得用の `libnvidia-ml.so.1` を提供 |

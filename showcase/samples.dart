@@ -374,7 +374,7 @@ class ShowcaseWeather extends ChangeNotifier implements WeatherController {
   Map<String, Object> get settings => weatherDefaults;
   @override
   WeatherLocation get location =>
-      const WeatherLocation(name: 'Lisbon', latitude: 38.72, longitude: -9.14);
+      const WeatherLocation(name: 'Faro', latitude: 37.02, longitude: -7.93);
   @override
   List<WeatherLocation> get menuLocations => [location];
   @override

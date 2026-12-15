@@ -34,7 +34,7 @@
 
 ### 1a. Arch Linux через AUR
 
-Установите `remya-bar` с помощью вашего любимого AUR-помощника:
+Выберите `remya-bar`, чтобы собрать из исходников, или `remya-bar-bin` для готового пакета. Оба варианта автоматически устанавливают совместимую версию Remya Core.
 
 ```bash
 # paru
@@ -46,29 +46,27 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 через flake
 
-Добавьте flake релиза в список входов вашего flake NixOS.
+Добавьте flake релиза в список входов вашего flake NixOS. Модуль включает Remya Core `0.5.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
 ```
 
 Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему.
 
 ### 1c. Ручная установка в Arch Linux из релизного архива (x86_64)
 
-Сначала установите Remya Core. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-bar/releases). Проверьте архив и запустите скрипт `tool/install.py` из архива.
+Сначала установите [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) или новее. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0). Проверьте архив и запустите скрипт `tool/install.py` из архива.
 
 ```bash
 # Проверка контрольной суммы
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковка и установка
-tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
-cd remya_bar-0.4.1-linux-x86_64
+tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
+cd remya_bar-0.5.0-linux-x86_64
 python tool/install.py
 ```
-
-Установщик копирует файлы в `~/.local/bin` и `XDG_DATA_HOME`, создаёт и включает пользовательский юнит systemd `top.remya.bar.service` и настраивает запуск панели вместе с `graphical-session.target`. При повторной установке юнит автоматически останавливается, пакет обновляется, а сервис перезапускается. Выполните `systemctl --user disable --now top.remya.bar.service`, чтобы отключить автозапуск.
 
 ### 2. Настройка Hyprland
 
@@ -113,6 +111,8 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
+Shelf принимает файлы и текст перетаскиванием, вставкой из буфера обмена (Ctrl+V) или командой `remya_bar shelf add`. Доступные команды перечислены в `remya_bar shelf --help`.
+
 ## ✨ Возможности
 
 <p align="center">
@@ -142,7 +142,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Капсулы рабочих областей и часов" width="100%"></td>
     <td>
       <ul>
-        <li><strong>Рабочие области</strong>: значки приложений по областям, сфокусированное окно, срочность и специальные области</li>
+        <li><strong>Рабочие области</strong>: значки приложений, индикаторы фокуса и срочности, специальные области и предпросмотр окон с перетаскиванием между областями</li>
         <li><strong>Часы</strong>: время и дата в общих форматах Remya</li>
       </ul>
     </td>
@@ -168,6 +168,8 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
 </table>
+
+**Shelf** хранит файлы, текст и новые загрузки. Пустым он остаётся компактным, а с содержимым показывает предпросмотр рядом со списком.
 
 ### Карточки при наведении
 
@@ -196,7 +198,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
   </tr>
   <tr>
     <td align="center"><sub><b>Использование ИИ</b>: сессионные и недельные квоты, время сброса и расходы по каждому провайдеру</sub></td>
-    <td align="center"><sub><b>Погода</b>: ощущаемая температура, влажность, ветер, восход и закат и почасовой прогноз</sub></td>
+    <td align="center"><sub><b>Погода</b>: ощущаемая температура, влажность, ветер, восход и закат и почасовой график температуры и осадков</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -234,7 +236,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Быстрые настройки</b>: яркость, громкость и микрофон; сеть, Bluetooth, звук и ночной свет; ярлыки утилит</sub></td>
+    <td align="center"><sub><b>Быстрые настройки</b>: яркость, громкость, микрофон, подключения и настраиваемые плитки, включая ярлык экранной линейки Remya Screen Capture</sub></td>
     <td align="center"><sub><b>Центр уведомлений</b>: уведомления по приложениям, с ручным, запланированным и полноэкранным режимом «Не беспокоить»</sub></td>
   </tr>
 </table>
@@ -266,11 +268,17 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 Отдельное окно настроек охватывает раскладку, погоду, уведомления и кольца квот ИИ, а изменения применяются сразу.
 
+## ⚡ Производительность
+
+**v0.5.0**: Резидентная панель в простое занимает 274 MiB и 5.6% одного ядра CPU (3 дисплея, Intel Core Ultra 7 255H).
+
 ## ⌨️ Разработка
 
 ### Стек технологий и архитектура
 
 - **Flutter**: версия `3.47.9`, закреплённая через FVM, с Material Design 3 Expressive (`material_ui`).
+  Версия 3.50.2 может аварийно завершаться при показе кадров Wayland через Mesa EGL.
+  Перед обновлением запустите [дымовой тест окна](../test/bar_window_smoke.py) в Hyprland.
 - **Rust**: редакция `2024`, управляется как Cargo workspace с помощью корневого `rust-toolchain.toml`.
 - **FFI**: `flutter_rust_bridge` связывает `remya_bar_hyprland` и `remya_bar_system` с Flutter.
 - **Wayland**: нативный GTK-раннер с динамической линковкой `gtk-layer-shell` для окон панели на каждом мониторе, плавающего хоста `BarPopup` и отдельного окна `--settings`.
@@ -309,7 +317,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 - FVM с установленным Flutter SDK `3.47.9`
 - Инструментарий Rust (`2024` edition), управляемый через `rustup`
-- Для разработки требуется соседний каталог `../remya-core` с исходным кодом, предоставляющий `packages/remya_client` и `packages/remya_ui` (собранным релизным пакетам он не нужен)
+- Для разработки требуется соседний каталог `../remya-core` с исходным кодом, предоставляющий `packages/remya_client`, `packages/remya_ui` и `packages/remya_file_icons` (собранным релизным пакетам он не нужен)
 - Во время выполнения требуется установленный и включённый **Remya Core** (предоставляющий `dbus-1/services/top.remya.Core1.service` и `top.remya.core.service`)
 - Зависимости времени выполнения и нативной сборки для Arch Linux:
 
@@ -317,6 +325,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Поверхности Wayland layer-shell, обработка ввода и `wayland-scanner` |
 | `sqlite` | Хранение истории уведомлений |
+| `wl-clipboard` *(необязательно)* | Копирование из Shelf и вставка в Shelf |
 | `inter-font`, `noto-fonts-cjk` *(необязательно)* | Системная типографика и запасные шрифты CJK |
 | `networkmanager`, `bluez` | Переключатели сети и Bluetooth в быстрых настройках |
 | `nvidia-utils` *(необязательно)* | Библиотека `libnvidia-ml.so.1` для метрик NVIDIA GPU |

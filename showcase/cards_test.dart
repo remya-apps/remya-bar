@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_bar/features/popups/bar_card_surface.dart';
 import 'package:remya_bar/features/time/time_pinned.dart';
 import 'package:remya_ui/remya_ui.dart';
 
@@ -20,46 +21,69 @@ void main() {
     final bar = await ShowcaseBar.create(tester, createTestPopup());
     addTearDown(bar.dispose);
 
-    Future<void> capture(
-      String name,
-      Size size,
-      Widget child, {
-      int settleRounds = 6,
-    }) => captureAdaptive(
-      tester,
-      name,
-      size,
-      (brightness) =>
-          showcaseApp(brightness: brightness, formats: formats, child: child),
-      settleRounds: settleRounds,
-    );
-
     for (final card in bar.cards) {
-      await capture(
+      // The clock has two independently scrolling columns. Other cards
+      // shrink to their content, including the shadow around the surface.
+      final canvas = card.name == 'card-clock'
+          ? card.size
+          : Size(card.size.width, 1600);
+      final surface = find.byType(BarCardSurface);
+      await captureAdaptive(
+        tester,
         card.name,
-        card.size,
-        // The weather glyph loops; its static pose is the reproducible one.
-        Builder(
-          builder: (context) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(disableAnimations: card.name == 'card-weather'),
+        canvas,
+        (brightness) => showcaseApp(
+          brightness: brightness,
+          formats: formats,
+          child: Align(
+            alignment: .topCenter,
             child: card.build(null, const AlwaysStoppedAnimation(1)),
           ),
         ),
+        whole: false,
+        crops: {card.name: surface},
+        verify: (tester, brightness) async {
+          final scrollables = find.descendant(
+            of: surface,
+            matching: find.byType(Scrollable),
+          );
+          for (final scroll in tester.stateList<ScrollableState>(scrollables)) {
+            if (scroll.position.axis == Axis.vertical) {
+              expect(
+                scroll.position.maxScrollExtent,
+                0,
+                reason: '${card.name} ($brightness) has hidden content',
+              );
+            }
+          }
+          if (card.name == 'card-media') {
+            expect(find.text('Speakers'), findsOneWidget);
+          } else if (card.name == 'card-weather') {
+            expect(find.text('Hourly'), findsOneWidget);
+          } else if (card.name == 'card-clock') {
+            expect(find.text('Design sprint'), findsOneWidget);
+          }
+        },
         // Palette extraction from album artwork needs real time.
         settleRounds: card.name == 'card-media' ? 20 : 6,
       );
     }
-    expect(find.text('Design sprint'), findsOneWidget);
-    await capture(
+    await captureAdaptive(
+      tester,
       'time-pinned',
       const Size(312, 148),
-      TimePinned(
-        channel: const MethodChannel('showcase/time-pinned'),
-        backend: bar.time,
+      (brightness) => showcaseApp(
+        brightness: brightness,
+        formats: formats,
+        child: TimePinned(
+          channel: const MethodChannel('showcase/time-pinned'),
+          backend: bar.time,
+        ),
       ),
+      verify: (tester, _) async {
+        expect(find.textContaining('Focus', findRichText: true), findsWidgets);
+      },
     );
-    expect(find.textContaining('Focus', findRichText: true), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

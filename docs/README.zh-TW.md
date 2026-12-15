@@ -34,7 +34,7 @@
 
 ### 1a. 在 Arch Linux 上透過 AUR 安裝
 
-使用您偏好的 AUR 助手安裝 `remya-bar`：
+選擇 `remya-bar` 從原始碼建置，或選擇 `remya-bar-bin` 安裝預先編譯的套件。兩者都會自動安裝相容版本的 Remya Core。
 
 ```bash
 # paru
@@ -46,29 +46,27 @@ yay -S remya-bar
 
 ### 1b. 在 NixOS x86_64 上透過 flake 安裝
 
-將發行版 flake 加入 NixOS 設定的 flake 輸入。
+將發行版 flake 加入 NixOS 設定的 flake 輸入。此模組包含 Remya Core `0.5.0`。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.4.1/remya-bar-0.4.1-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
 ```
 
 將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。
 
 ### 1c. 在 Arch Linux 上使用發行壓縮檔手動安裝（x86_64）
 
-先安裝 Remya Core。從 [Releases](https://github.com/remya-apps/remya-bar/releases) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
+請先安裝 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更新版本。從 [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
 
 ```bash
 # 校驗檔案雜湊
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_bar-0.4.1-linux-x86_64.tar.zst
-cd remya_bar-0.4.1-linux-x86_64
+tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
+cd remya_bar-0.5.0-linux-x86_64
 python tool/install.py
 ```
-
-安裝程式會將檔案複製到 `~/.local/bin` 與 `XDG_DATA_HOME`，寫入並啟用 `top.remya.bar.service` systemd 使用者單元，並設定狀態列隨 `graphical-session.target` 啟動。重新安裝時會自動停止該單元、替換程式套件並重啟服務。執行 `systemctl --user disable --now top.remya.bar.service` 即可關閉開機自啟。
 
 ### 2. Hyprland 設定
 
@@ -113,6 +111,8 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
+Shelf 接受透過拖放、剪貼簿貼上（Ctrl+V）或 `remya_bar shelf add` 放入的檔案和文字。可用命令見 `remya_bar shelf --help`。
+
 ## ✨ 功能特色
 
 <p align="center">
@@ -142,7 +142,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="工作區與時鐘膠囊" width="100%"></td>
     <td>
       <ul>
-        <li><strong>工作區</strong>：各工作區的應用圖示、焦點視窗、緊急狀態與特殊工作區</li>
+        <li><strong>工作區</strong>：應用圖示、焦點與緊急狀態指示、特殊工作區，以及可在工作區之間拖放的視窗預覽</li>
         <li><strong>時鐘</strong>：使用 Remya 共用格式的時間與日期</li>
       </ul>
     </td>
@@ -168,6 +168,8 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
 </table>
+
+**Shelf** 存放檔案、文字和新的下載項目。沒有內容時保持精簡，有內容時在清單旁顯示預覽。
 
 ### 懸停卡片
 
@@ -196,7 +198,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
   </tr>
   <tr>
     <td align="center"><sub><b>AI 用量</b>：各提供方的工作階段與每週配額、重設時間與花費</sub></td>
-    <td align="center"><sub><b>天氣</b>：體感溫度、濕度、風速、日出與日落，以及逐小時預報</sub></td>
+    <td align="center"><sub><b>天氣</b>：體感溫度、濕度、風速、日出與日落，以及溫度與降水的逐小時圖表</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
@@ -234,7 +236,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
     </td>
   </tr>
   <tr>
-    <td align="center"><sub><b>快速設定</b>：亮度、音量與麥克風；網路、藍牙、音訊與夜燈；實用工具捷徑</sub></td>
+    <td align="center"><sub><b>快速設定</b>：亮度、音量、麥克風、連線狀態，以及可自訂的磁貼，包括 Remya Screen Capture 的螢幕標尺捷徑</sub></td>
     <td align="center"><sub><b>通知中心</b>：依應用分組的通知，支援手動、排程與全螢幕勿擾</sub></td>
   </tr>
 </table>
@@ -266,11 +268,17 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 獨立的設定視窗涵蓋版面、天氣、通知與 AI 配額環，變更會立即生效。
 
+## ⚡ 效能
+
+**v0.5.0**：常駐狀態列在閒置時使用 274 MiB 記憶體和單核 5.6% 的 CPU（3 台顯示器，Intel Core Ultra 7 255H）。
+
 ## ⌨️ 開發
 
 ### 技術棧與架構
 
 - **Flutter**：透過 FVM 固定使用 `3.47.9`，搭配 Material Design 3 Expressive（`material_ui`）。
+  版本 3.50.2 在使用 Mesa EGL 呈現 Wayland 畫面時可能崩潰。
+  升級前，請在 Hyprland 上執行[視窗冒煙測試](../test/bar_window_smoke.py)。
 - **Rust**：`2024` edition，使用根目錄 `rust-toolchain.toml` 作為 Cargo 工作區進行管理。
 - **FFI**：透過 `flutter_rust_bridge` 將 `remya_bar_hyprland` 和 `remya_bar_system` 橋接至 Flutter。
 - **Wayland**：原生 GTK 執行時期動態連結 `gtk-layer-shell`，用於實作逐顯示器狀態列視窗、`BarPopup` 浮動宿主以及 `--settings` 獨立設定視窗。
@@ -309,7 +317,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 
 - 安裝了 Flutter SDK `3.47.9` 的 FVM
 - 透過 `rustup` 管理的 Rust 工具鏈（`2024` edition）
-- 開發期需要同層目錄 `../remya-core` 檢出，用於提供 `packages/remya_client` 與 `packages/remya_ui`（編譯後的發行版套件無需同層原始碼檢出）
+- 開發期需要同層目錄 `../remya-core` 檢出，用於提供 `packages/remya_client`、`packages/remya_ui` 與 `packages/remya_file_icons`（編譯後的發行版套件無需同層原始碼檢出）
 - 執行時期需安裝並啟用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 與 `top.remya.core.service`）
 - Arch Linux 執行時期與原生建置相依套件：
 
@@ -317,6 +325,7 @@ hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|s
 | :--- | :--- |
 | `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell 表面、輸入處理及 `wayland-scanner` |
 | `sqlite` | 持久化通知歷史紀錄 |
+| `wl-clipboard` *（可選）* | 從 Shelf 複製以及向 Shelf 貼上 |
 | `inter-font`, `noto-fonts-cjk` *（可選）* | 系統排版字型與中日韓字元回退 |
 | `networkmanager`, `bluez` | 網路與藍牙快速設定開關 |
 | `nvidia-utils` *（可選）* | 提供 `libnvidia-ml.so.1` 以擷取 NVIDIA GPU 指標 |

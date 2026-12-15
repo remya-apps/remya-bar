@@ -347,8 +347,15 @@ class BarCardSurface extends StatelessWidget {
             painter: _CardPainter(clipper, scheme.surfaceContainer),
             child: ClipPath(
               clipper: clipper,
-              child: Opacity(
-                opacity: ((progress - .45) / .55).clamp(0.0, 1.0),
+              // Fading the opaque surface over its contents avoids a full-size
+              // offscreen texture for each intermediate clip size.
+              child: DecoratedBox(
+                position: .foreground,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainer.withValues(
+                    alpha: ((1 - progress) / .55).clamp(0.0, 1.0),
+                  ),
+                ),
                 child: child,
               ),
             ),
@@ -420,19 +427,25 @@ class _CardPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(seam);
     // Only the body casts a shadow; a neck overhanging it belongs to the bar.
-    final shadow = Path.combine(
+    final body = Path.combine(
       .intersect,
       path,
       Path()..addRect(seam),
-    ).shift(_shadow.offset);
-    canvas.drawPath(
-      shadow,
-      _shadow.toPaint()
-        ..style = .stroke
-        ..strokeWidth = _shadow.spreadRadius * 2
-        ..strokeJoin = .round,
-    );
-    canvas.drawPath(shadow, _shadow.toPaint());
+    ).getBounds();
+    if (!body.isEmpty) {
+      // Impeller can blur a rounded rect without rasterizing a path mask.
+      final radius = math.min(
+        math.max(16.0, 32 * clipper.progress),
+        body.shortestSide / 2,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          body.shift(_shadow.offset),
+          Radius.circular(radius),
+        ).inflate(_shadow.spreadRadius),
+        _shadow.toPaint(),
+      );
+    }
     canvas.restore();
     canvas.drawPath(path, Paint()..color = color);
   }

@@ -123,6 +123,40 @@ void main() {
     );
   });
 
+  testWidgets(
+    'card reveal fades over content without a full-card opacity layer',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: BarPopupScope(
+            theme: RemyaTheme(),
+            child: BarCardSurface(
+              pill: Rect.fromLTWH(200, 0, 100, 0),
+              emergence: AlwaysStoppedAnimation(.725),
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      final surface = find.byType(BarCardSurface);
+      expect(
+        find.descendant(of: surface, matching: find.byType(Opacity)),
+        findsNothing,
+      );
+      final cover = tester.widget<DecoratedBox>(
+        find.descendant(of: surface, matching: find.byType(DecoratedBox)).first,
+      );
+      expect(cover.position, DecorationPosition.foreground);
+      expect((cover.decoration as BoxDecoration).color!.a, closeTo(.5, .001));
+      expect(
+        surface,
+        paints
+          ..rrect(color: const Color(0x66000000))
+          ..path(hasMaskFilter: false),
+      );
+    },
+  );
+
   testWidgets('strips outer shadow padding from descendant MediaQuery', (
     tester,
   ) async {

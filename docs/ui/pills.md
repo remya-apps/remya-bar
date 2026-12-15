@@ -104,10 +104,11 @@ dragged window lifts to 106% and leaves its source at 28%.
 Inside the screen, windows keep their logical geometry with 10 px corners
 (clamped on tiny windows) and a subtle 1 px separator (`1.5 px` `primary` for
 the focused or hovered window; floating windows cast an elevation shadow).
-Centre the app icon while waiting for a capture or when it fails; once decoded,
-crossfade to the thumbnail and show an 18–24 px app badge in the lower left
-(omitted when the shorter edge is below 40 px). Keep the icon's drawn shape in
-the card and crop pill icons to circles.
+Keep the 18–24 px app badge in the lower left from the first frame, including
+while waiting for a capture or if it fails. Omit it below a 40 px shorter edge.
+Fade the first asynchronously decoded thumbnail in behind the badge, and keep
+the previous image visible during refresh. Keep the icon's drawn shape in the
+card and crop pill icons to circles.
 
 Workspace icons are trimmed to their art (`BarTrimmedIcon`): each icon file
 is measured once at 64 px, ignoring pixels under 10% alpha, and drawn so its

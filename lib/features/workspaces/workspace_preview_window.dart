@@ -175,72 +175,54 @@ class _WindowFrame extends StatelessWidget {
   }
 }
 
-/// Keep the icon centred while the image loads or if decoding fails.
-class _WindowThumbnail extends StatelessWidget {
+class _WindowThumbnail extends StatefulWidget {
   const _WindowThumbnail({required this.window, required this.image});
 
   final PreviewWindow window;
   final ValueListenable<Uint8List?> image;
 
   @override
+  State<_WindowThumbnail> createState() => _WindowThumbnailState();
+}
+
+class _WindowThumbnailState extends State<_WindowThumbnail> {
+  bool _decoded = false;
+
+  @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final placeholder = ColoredBox(
-      color: colors.surfaceContainerHighest,
-      child: Center(
-        child: Padding(
-          padding: const .all(4),
-          child: FittedBox(
-            fit: .scaleDown,
-            child: WorkspaceAppIcon(
-              path: window.icon,
-              color: colors.onSurfaceVariant,
-              size: 36,
-              round: false,
-            ),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Stack(
+        fit: .expand,
+        children: [
+          ValueListenableBuilder(
+            valueListenable: widget.image,
+            builder: (context, bytes, _) {
+              if (bytes == null) return const SizedBox.shrink();
+              return Image.memory(
+                bytes,
+                fit: .fill,
+                gaplessPlayback: true,
+                filterQuality: .medium,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                frameBuilder: (context, child, frame, synchronous) {
+                  // A refresh resets frame to null while gapless playback keeps the old pixels.
+                  _decoded |= frame != null;
+                  if (synchronous || reduced) return child;
+                  return AnimatedOpacity(
+                    opacity: _decoded ? 1 : 0,
+                    duration: _fade,
+                    curve: Curves.easeOut,
+                    child: child,
+                  );
+                },
+              );
+            },
           ),
-        ),
+          _AppBadge(widget.window.icon, focused: widget.window.focused),
+        ],
       ),
-    );
-    return ValueListenableBuilder(
-      valueListenable: image,
-      builder: (context, bytes, _) {
-        if (bytes == null) return placeholder;
-        return Image.memory(
-          bytes,
-          fit: .fill,
-          gaplessPlayback: true,
-          filterQuality: .medium,
-          errorBuilder: (_, _, _) => placeholder,
-          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-            final ready = frame != null;
-            final decoded = Stack(
-              fit: .expand,
-              children: [
-                child,
-                _AppBadge(window.icon, focused: window.focused),
-              ],
-            );
-            if (wasSynchronouslyLoaded || reduced) {
-              return ready ? decoded : placeholder;
-            }
-            return AnimatedSwitcher(
-              duration: _fade,
-              switchInCurve: Easing.emphasizedDecelerate,
-              switchOutCurve: Easing.emphasizedAccelerate,
-              layoutBuilder: (current, previous) =>
-                  Stack(fit: .expand, children: [...previous, ?current]),
-              child: ready
-                  ? KeyedSubtree(key: const ValueKey('decoded'), child: decoded)
-                  : KeyedSubtree(
-                      key: const ValueKey('placeholder'),
-                      child: placeholder,
-                    ),
-            );
-          },
-        );
-      },
     );
   }
 }

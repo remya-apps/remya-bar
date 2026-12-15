@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/services.dart';
@@ -219,12 +218,15 @@ void main() {
     },
   );
 
-  testWidgets('app badge moves to the lower left only after capture decodes', (
+  testWidgets('cold preview keeps one stationary badge through first decode', (
     tester,
   ) async {
     final pending = Completer<Uint8List>();
-    final bytes = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    final bytes = Uint8List(1);
+    final decoded = Completer<ImageInfo>();
+    imageCache.putIfAbsent(
+      MemoryImage(bytes),
+      () => OneFrameImageStreamCompleter(decoded.future),
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -243,11 +245,31 @@ void main() {
     );
     final window = tester.getRect(find.bySemanticsLabel('T'));
     final icon = find.byType(WorkspaceAppIcon);
-    expect(tester.getCenter(icon), window.center);
+    final initial = tester.getRect(icon);
     final context = tester.element(icon);
-    await tester.runAsync(() => precacheImage(MemoryImage(bytes), context));
     pending.complete(bytes);
+    await tester.pump();
+    expect(tester.getRect(icon), initial);
+    final fade = find
+        .ancestor(
+          of: find.byType(RawImage),
+          matching: find.byType(FadeTransition),
+        )
+        .first;
+    double opacity() => tester.widget<FadeTransition>(fade).opacity.value;
+    expect(opacity(), 0);
+    decoded.complete(
+      ImageInfo(image: (await tester.runAsync(createTestImage))!),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(opacity(), inExclusiveRange(0, 1));
+    expect(tester.element(icon), same(context));
+    expect(tester.getRect(icon), initial);
     await tester.pumpAndSettle();
+    expect(tester.getRect(icon), initial);
+    expect(opacity(), 1);
+    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
     expect(tester.getSize(icon).width, inInclusiveRange(18, 24));
     expect(tester.getBottomLeft(icon).dx, closeTo(window.left + 8, 1.5));
     expect(tester.getBottomLeft(icon).dy, closeTo(window.bottom - 8, 1.5));

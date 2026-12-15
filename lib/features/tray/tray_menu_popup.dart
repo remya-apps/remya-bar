@@ -41,11 +41,8 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
     final foldIndex = lastDivider == -1 ? destructiveIndex : lastDivider;
     final canFold = root && data['canFold'] == true;
     final colors = Theme.of(context).colorScheme;
-    final titleStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      fontSize: 12,
-      fontWeight: .w500,
-      color: colors.onSurfaceVariant,
-    );
+    final titleStyle = Theme.of(context).textTheme.bodySmallEmphasized
+        ?.copyWith(fontSize: 12, color: colors.onSurfaceVariant);
     final fold = _MenuRow(
       label: data['folded'] == true ? 'Pin to tray' : 'Move to overflow',
       icon: data['folded'] == true

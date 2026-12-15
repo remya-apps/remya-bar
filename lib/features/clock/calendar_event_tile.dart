@@ -276,7 +276,6 @@ class _JoinMeetingButton extends StatelessWidget {
         foregroundColor: Colors.white,
         minimumSize: const Size(65, 28),
         padding: const .fromLTRB(8, 0, 12, 0),
-        shape: const StadiumBorder(),
         tapTargetSize: .shrinkWrap,
         visualDensity: .standard,
         textStyle: _agendaType(context, 12, 16, Colors.white, .w600),

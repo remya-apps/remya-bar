@@ -144,10 +144,9 @@ class _NotificationTileState extends State<NotificationTile> {
       height: 16 / 12,
       color: colors.onSurfaceVariant,
     );
-    final title = theme.textTheme.bodyMedium?.copyWith(
+    final title = theme.textTheme.bodyMediumEmphasized?.copyWith(
       fontSize: 14,
       height: 20 / 14,
-      fontWeight: .w500,
       color: colors.onSurface,
     );
     final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
@@ -530,8 +529,7 @@ class _NotificationActionButton extends StatelessWidget {
           ? colors.error
           : colors.primary,
       backgroundColor: prominent ? colors.errorContainer : null,
-      minimumSize: const Size(0, 32),
-      padding: const .symmetric(horizontal: 12),
+      sizeVariant: .xSmall,
       tapTargetSize: .padded,
       visualDensity: .standard,
     );

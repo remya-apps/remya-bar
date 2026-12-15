@@ -131,12 +131,11 @@ class _BatteryHero extends StatelessWidget {
     final finish = estimate == null
         ? null
         : RemyaFormats.of(context).time(DateTime.now().add(estimate));
-    final big = theme.textTheme.displayLarge?.copyWith(
+    final big = theme.textTheme.displayLargeEmphasized?.copyWith(
       color: colors.onPrimaryContainer,
       fontSize: 64,
       height: 68 / 64,
       letterSpacing: -1.28,
-      fontWeight: .w500,
     );
     final charge = percent == null
         ? Text('—', style: big)
@@ -180,9 +179,8 @@ class _BatteryHero extends StatelessWidget {
           Text(
             '${_durationLabel(estimate)} ${charging ? 'to full' : 'left'}',
             textAlign: .end,
-            style: theme.textTheme.bodyLarge?.copyWith(
+            style: theme.textTheme.bodyLargeEmphasized?.copyWith(
               color: colors.onPrimaryContainer,
-              fontWeight: .w500,
               height: 1.25,
             ),
           ),
@@ -256,10 +254,9 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final valueStyle = theme.textTheme.titleLarge?.copyWith(
+    final valueStyle = theme.textTheme.titleLargeEmphasized?.copyWith(
       fontSize: 20,
       height: 1.25,
-      fontWeight: .w500,
       color: _emphasis(theme),
     );
     return _BatteryTile(

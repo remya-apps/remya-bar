@@ -95,7 +95,7 @@ class _ShelfRowState extends State<_ShelfRow> {
                 item.title,
                 maxLines: 1,
                 overflow: .ellipsis,
-                style: theme.textTheme.bodyLarge?.copyWith(fontWeight: .w500),
+                style: theme.textTheme.bodyLargeEmphasized,
               ),
               Text(
                 subtitle,

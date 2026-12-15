@@ -264,9 +264,8 @@ class _TasksBlockState extends State<TasksBlock> {
           header: true,
           child: Text(
             group.label,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: theme.textTheme.bodySmallEmphasized?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: .w500,
               height: 18 / 13,
             ),
           ),

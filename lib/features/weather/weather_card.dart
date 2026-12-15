@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/bar_refresh_button.dart';
 import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/data_freshness.dart';
 import '../popups/bar_card_surface.dart';
@@ -207,9 +208,10 @@ class _WeatherHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Room the title must leave: the 40 px actions, the 6 px gaps and the
+    // Room the title must leave: the header actions, the 6 px gaps and the
     // location button's arrow and padding (42 px with an empty name).
-    final reserved = location == null ? 52.0 : 140.0;
+    const action = BarRefreshButton.extent;
+    final reserved = location == null ? action + 12 : 2 * action + 18 + 42;
     return LayoutBuilder(
       builder: (context, constraints) => Row(
         spacing: 6,
@@ -237,36 +239,19 @@ class _WeatherHeader extends StatelessWidget {
             ),
           ),
           if (location != null)
-            IconButton.filledTonal(
-              tooltip: busy ? 'Refreshing' : 'Refresh',
-              style: _actionStyle,
-              onPressed: busy ? null : refresh,
-              icon: busy
-                  ? const SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.refresh_rounded, size: 20),
-            ),
+            BarRefreshButton(busy: busy, onPressed: refresh),
           IconButton.filledTonal(
             tooltip: 'Settings',
-            style: _actionStyle,
             onPressed: settings,
-            icon: const Icon(Icons.settings_outlined, size: 20),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
     );
   }
-
-  static final _actionStyle = IconButton.styleFrom(
-    fixedSize: const Size.square(40),
-    minimumSize: const Size.square(40),
-    tapTargetSize: .shrinkWrap,
-  );
 }
 
-/// A weather glyph on an MD3E cookie, as in the hero and the loading state.
+/// A weather glyph on an MD3E cookie, as in the hero.
 class _Cookie extends StatelessWidget {
   const _Cookie({required this.size, required this.color, required this.child});
   final double size;
@@ -286,35 +271,8 @@ class _Cookie extends StatelessWidget {
   );
 }
 
-class _WeatherLoading extends StatefulWidget {
+class _WeatherLoading extends StatelessWidget {
   const _WeatherLoading();
-
-  @override
-  State<_WeatherLoading> createState() => _WeatherLoadingState();
-}
-
-class _WeatherLoadingState extends State<_WeatherLoading>
-    with SingleTickerProviderStateMixin {
-  late final _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 2),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _spin.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -329,23 +287,7 @@ class _WeatherLoadingState extends State<_WeatherLoading>
         child: Column(
           spacing: 16,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                shape: .circle,
-              ),
-              child: Padding(
-                padding: const .all(8),
-                child: RotationTransition(
-                  turns: _spin,
-                  child: _Cookie(
-                    size: 32,
-                    color: colors.onPrimaryContainer,
-                    child: const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ),
+            const LoadingIndicator.contained(),
             Text(
               'Loading weather',
               style: theme.textTheme.bodyLarge?.copyWith(

@@ -31,7 +31,7 @@ Rules:
   ask the user to reopen it.
 - Once any data is cached, errors never bring the prompt back: keep the content
   and use `BarStatusBanner` (see `docs/backend.md` for stale-after rules).
-- Loading keeps the feature's own loader (Weather's spinning cookie, the Tasks
+- Loading keeps the feature's own loader (Weather's LoadingIndicator, the Tasks
   and Calendar skeletons): it previews the shape of what is coming.
 - A dismissible prompt (`Not now`) is only for a section that shares a card with
   other content, such as Calendar under the clock. Dismissal is a Bar preference

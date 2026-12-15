@@ -68,10 +68,6 @@ class ResourceCard extends StatelessWidget {
             IconButton.filledTonal(
               tooltip: 'Open system monitor',
               onPressed: onOpenMonitor,
-              style: IconButton.styleFrom(
-                fixedSize: const Size.square(40),
-                padding: .zero,
-              ),
               icon: ResourceGlyph(
                 'monitor',
                 color: colors.onSecondaryContainer,

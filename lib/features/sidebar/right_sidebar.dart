@@ -15,6 +15,7 @@ import '../settings/bar_preferences.dart'
     show BarOsdPreferences, sidebarDefaultLayout;
 
 import '../../widgets/bar_pill.dart';
+import '../../widgets/bar_refresh_button.dart';
 import '../../widgets/bar_tooltip.dart';
 import '../../widgets/level_track.dart';
 import '../../widgets/percent_text.dart';

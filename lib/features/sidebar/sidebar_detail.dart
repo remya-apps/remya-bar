@@ -41,6 +41,16 @@ class _SidebarDetail extends StatefulWidget {
 
 class _SidebarDetailState extends State<_SidebarDetail> {
   String? _expanded;
+  bool _scanning = false;
+
+  Future<void> _scanWifi() async {
+    setState(() => _scanning = true);
+    try {
+      await widget.send('sidebar.wifi-scan');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
 
   void _expand(String id) =>
       setState(() => _expanded = _expanded == id ? null : id);
@@ -136,12 +146,10 @@ class _SidebarDetailState extends State<_SidebarDetail> {
         Row(
           children: [
             const Expanded(child: Text('Available networks')),
-            IconButton(
+            BarRefreshButton(
               tooltip: 'Scan for Wi-Fi networks',
-              onPressed: canConnect
-                  ? () => widget.send('sidebar.wifi-scan')
-                  : null,
-              icon: const Icon(Icons.refresh_rounded),
+              busy: _scanning,
+              onPressed: canConnect ? _scanWifi : null,
             ),
           ],
         ),
@@ -609,10 +617,7 @@ class _DetailRow extends StatelessWidget {
                 ),
               ),
               if (pending)
-                const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
+                const SizedBox.square(dimension: 18, child: LoadingIndicator())
               else if ((selected ? Icons.check_rounded : trailing)
                   case final mark?)
                 Icon(

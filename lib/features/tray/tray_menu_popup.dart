@@ -267,6 +267,8 @@ class _MenuRow extends StatelessWidget {
         tapTargetSize: .shrinkWrap,
         visualDensity: .standard,
         shape: .all(RoundedRectangleBorder(borderRadius: .circular(12))),
+        // A menu row, not a button: no expressive disabled container.
+        backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
         textStyle: .all(theme.textTheme.bodySmall?.copyWith(fontSize: 14)),
         foregroundColor: .resolveWith(
           (states) => states.contains(WidgetState.disabled)

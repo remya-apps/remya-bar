@@ -272,95 +272,16 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 
 **v0.5.0**: La barra residente usa 274 MiB y el 5.6% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
 
+Propósito, método y este resultado: [Evaluación](https://apps.remya.top/es/docs/bar/benchmark).
+
 ## ⌨️ Desarrollo
 
-### Stack tecnológico y arquitectura
+La pila, la preparación y las comprobaciones están en la documentación:
 
-- **Flutter**: fijado en `3.47.9` mediante FVM, junto con Material Design 3 Expressive (`material_ui`).
-  La versión 3.50.2 puede fallar al presentar fotogramas Wayland con Mesa EGL.
-  Antes de actualizar, ejecuta la [prueba de humo de la ventana](../test/bar_window_smoke.py) en Hyprland.
-- **Rust**: edición `2024`, gestionado como un workspace de Cargo con el archivo `rust-toolchain.toml` en la raíz.
-- **FFI**: conecta `remya_bar_hyprland` y `remya_bar_system` con Flutter mediante `flutter_rust_bridge`.
-- **Wayland**: runtime nativo GTK enlazado dinámicamente con `gtk-layer-shell` para ventanas de barra por monitor, el host flotante `BarPopup` y la ventana independiente `--settings`.
-- **Integración con Core**: se conecta a `remya-core` mediante D-Bus de sesión (`top.remya.Core1`) a través de los paquetes `remya_client` y `remya_ui` para gestionar temas compartidos y persistencia atómica de preferencias. Consulta [docs/backend.md](backend.md) para ver los detalles del contrato.
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive widgets & spring animations          │
-│  - Per-monitor GTK Layer-Shell views                   │
-│  - Floating popup host (BarPopup) & --settings window  │
-└───────────────────────────▲────────────────────────────┘
-                            │ flutter_rust_bridge
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - remya_bar_hyprland: Tokio Unix socket IPC & events  │
-│  - remya_bar_system: Cached /proc, sysfs, GPU & MPRIS  │
-│  - System tray SNI host & DBusMenu client              │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, system settings & preferences  │
-└────────────────────────────────────────────────────────┘
-```
-
-- **Estructura de directorios**:
-  - `lib/main.dart` y `lib/app.dart`: arranque de la aplicación y composición del widget raíz.
-  - `lib/features/`: interfaz Flutter, estado y controladores organizados por módulos funcionales.
-  - `lib/src/rust/`: crates modulares de Rust (`hyprland`, `system`, `core` y crates puente generados).
-  - `linux/`: runtime nativo GTK, configuración de `gtk-layer-shell` y scripts de empaquetado de escritorio.
-  - `assets/icons/`: icono de la aplicación e iconos de funciones.
-  - `tool/install.py`: script auxiliar de instalación XDG y servicio de usuario systemd.
-
-### Requisitos previos y configuración
-
-- FVM con Flutter SDK `3.47.9`
-- Toolchain de Rust (edición `2024`) gestionado con `rustup`
-- Durante el desarrollo se requiere una copia hermana en `../remya-core` para proporcionar `packages/remya_client`, `packages/remya_ui` y `packages/remya_file_icons` (los paquetes compilados de lanzamiento no requieren el código fuente hermano)
-- En tiempo de ejecución es necesario tener instalado y habilitado **Remya Core** (que proporciona `dbus-1/services/top.remya.Core1.service` y `top.remya.core.service`)
-- Dependencias de ejecución y compilación nativa en Arch Linux:
-
-| Dependencia | Propósito |
-| :--- | :--- |
-| `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Superficies Wayland layer-shell, entrada y `wayland-scanner` |
-| `sqlite` | Historial persistente de notificaciones |
-| `wl-clipboard` *(opcional)* | Copiar desde Shelf y pegar en Shelf |
-| `inter-font`, `noto-fonts-cjk` *(opcional)* | Tipografía del sistema y respaldo para caracteres CJK |
-| `networkmanager`, `bluez` | Interruptores de red y Bluetooth en Ajustes rápidos |
-| `nvidia-utils` *(opcional)* | Proporciona `libnvidia-ml.so.1` para métricas de GPU NVIDIA |
-| `codexbar-cli` *(opcional)* | Proporciona el ejecutable `codexbar` para la cuota de IA |
-
-```bash
-fvm install
-fvm flutter pub get
-```
-
-Tras modificar la API del puente Rust, vuelve a generar los bindings usando `flutter_rust_bridge_codegen` y `flutter_rust_bridge.yaml`.
-
-### Validación e instalación local
-
-```bash
-# Formato, análisis estático y pruebas de Dart
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-
-# Formato, lints y pruebas de Rust
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Compilación debug en Linux y pruebas nativas de ciclo de vida / humo
-fvm flutter build linux --debug
-cmake --build build/linux/x64/debug --target bar_lifecycle_test
-build/linux/x64/debug/bundle/bar_lifecycle_test
-python test/bar_window_smoke.py  # Requiere una sesión activa de Hyprland
-
-# Compilación release e instalación en directorios XDG locales
-fvm flutter build linux --release
-python tool/install.py
-```
+- [Desarrollo](https://apps.remya.top/es/docs/bar/development): pila, diseño del repositorio, regeneración del puente y comprobaciones
+- [Configuración e internos](https://apps.remya.top/es/docs/bar/internals): archivos, servicios y dependencias
+- [Línea de comandos](https://apps.remya.top/es/docs/bar/cli): opciones, páginas de ajustes y señales
+- [Evaluación](https://apps.remya.top/es/docs/bar/benchmark): memoria y CPU en reposo de la v0.5.0
 
 ## 📜 Licencia
 

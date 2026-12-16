@@ -272,95 +272,16 @@ Shelf 接受通过拖放、剪贴板粘贴（Ctrl+V）或 `remya_bar shelf add` 
 
 **v0.5.0**：常驻状态栏在空闲时占用 274 MiB 内存和单核 5.6% 的 CPU（3 台显示器，Intel Core Ultra 7 255H）。
 
+目的、方法和这次的结果： [性能测试](https://apps.remya.top/zh-CN/docs/bar/benchmark).
+
 ## ⌨️ 开发
 
-### 技术栈与架构
+技术栈、环境与检查写在文档里：
 
-- **Flutter**：通过 FVM 固定使用 `3.47.9`，搭配 Material Design 3 Expressive（`material_ui`）。
-  版本 3.50.2 在使用 Mesa EGL 呈现 Wayland 帧时可能崩溃。
-  升级前，请在 Hyprland 上运行[窗口冒烟测试](../test/bar_window_smoke.py)。
-- **Rust**：`2024` edition，使用根目录 `rust-toolchain.toml` 作为 Cargo 工作区进行管理。
-- **FFI**：通过 `flutter_rust_bridge` 将 `remya_bar_hyprland` 和 `remya_bar_system` 桥接至 Flutter。
-- **Wayland**：原生 GTK 运行时动态链接 `gtk-layer-shell`，用于实现逐显示器状态栏窗口、`BarPopup` 浮动宿主以及 `--settings` 独立设置窗口。
-- **Core 集成**：通过会话 D-Bus（`top.remya.Core1`）接入 `remya-core` 提供的 `remya_client` 与 `remya_ui` 包，管理共享主题与原子化偏好持久化。契约详情请参阅 [docs/backend.md](backend.md)。
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Flutter UI Layer                     │
-│  - MD3 Expressive widgets & spring animations          │
-│  - Per-monitor GTK Layer-Shell views                   │
-│  - Floating popup host (BarPopup) & --settings window  │
-└───────────────────────────▲────────────────────────────┘
-                            │ flutter_rust_bridge
-┌───────────────────────────▼────────────────────────────┐
-│                    Rust Workspace                      │
-│  - remya_bar_hyprland: Tokio Unix socket IPC & events  │
-│  - remya_bar_system: Cached /proc, sysfs, GPU & MPRIS  │
-│  - System tray SNI host & DBusMenu client              │
-└───────────────────────────▲────────────────────────────┘
-                            │ D-Bus (top.remya.Core1)
-┌───────────────────────────▼────────────────────────────┐
-│                   Remya Core (remyad)                  │
-│  - Shared theme tokens, system settings & preferences  │
-└────────────────────────────────────────────────────────┘
-```
-
-- **目录结构**：
-  - `lib/main.dart` 与 `lib/app.dart`：应用启动与根组件组装。
-  - `lib/features/`：按功能模块划分的 Flutter UI、状态与控制器。
-  - `lib/src/rust/`：模块化 Rust crate（`hyprland`、`system`、`core` 及生成的桥接 crate）。
-  - `linux/`：原生 GTK 运行时、`gtk-layer-shell` 配置及桌面打包脚本。
-  - `assets/icons/`：应用图标与功能图标。
-  - `tool/install.py`：XDG 安装与 systemd 用户服务辅助脚本。
-
-### 环境要求与配置
-
-- 安装了 Flutter SDK `3.47.9` 的 FVM
-- 通过 `rustup` 管理的 Rust 工具链（`2024` edition）
-- 开发期需要同级目录 `../remya-core` 检出，用于提供 `packages/remya_client`、`packages/remya_ui` 与 `packages/remya_file_icons`（编译后的发行版包无需同级源码检出）
-- 运行时需安装并启用 **Remya Core**（提供 `dbus-1/services/top.remya.Core1.service` 与 `top.remya.core.service`）
-- Arch Linux 运行时与原生构建依赖：
-
-| 依赖项 | 用途 |
-| :--- | :--- |
-| `gtk-layer-shell`, `wayland`, `libxkbcommon`, `wayland-protocols` | Wayland layer-shell 表面、输入处理及 `wayland-scanner` |
-| `sqlite` | 持久化通知历史记录 |
-| `wl-clipboard` *（可选）* | 从 Shelf 复制以及向 Shelf 粘贴 |
-| `inter-font`, `noto-fonts-cjk` *（可选）* | 系统排版字体与中日韩字符回退 |
-| `networkmanager`, `bluez` | 网络与蓝牙快捷设置开关 |
-| `nvidia-utils` *（可选）* | 提供 `libnvidia-ml.so.1` 以采集 NVIDIA GPU 指标 |
-| `codexbar-cli` *（可选）* | 提供 `codexbar` 可执行文件以获取 AI 配额 |
-
-```bash
-fvm install
-fvm flutter pub get
-```
-
-修改 Rust 桥接 API 后，请使用 `flutter_rust_bridge_codegen` 和 `flutter_rust_bridge.yaml` 重新生成绑定代码。
-
-### 验证与本地安装
-
-```bash
-# Dart 格式化、静态分析与测试
-fvm dart format --output=none --set-exit-if-changed lib test
-fvm flutter analyze
-fvm flutter test
-
-# Rust 格式化、Lint 检查与测试
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-
-# Linux 调试构建与原生生命周期 / 冒烟测试
-fvm flutter build linux --debug
-cmake --build build/linux/x64/debug --target bar_lifecycle_test
-build/linux/x64/debug/bundle/bar_lifecycle_test
-python test/bar_window_smoke.py  # 需要正在运行的 Hyprland 会话
-
-# 发布构建并安装到本地 XDG 目录
-fvm flutter build linux --release
-python tool/install.py
-```
+- [开发](https://apps.remya.top/zh-CN/docs/bar/development): 技术栈、仓库结构、桥接代码再生与检查
+- [配置与内部机制](https://apps.remya.top/zh-CN/docs/bar/internals): 文件、服务与依赖
+- [命令行](https://apps.remya.top/zh-CN/docs/bar/cli): 参数、设置页与快捷信号
+- [性能测试](https://apps.remya.top/zh-CN/docs/bar/benchmark): v0.5.0 的空闲内存与 CPU
 
 ## 📜 许可证
 

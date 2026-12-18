@@ -111,7 +111,7 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
-Shelf は、ドラッグアンドドロップ、クリップボードからの貼り付け（Ctrl+V）、または `remya_bar shelf add` でファイルとテキストを受け取ります。使えるコマンドは `remya_bar shelf --help` を参照してください。
+Shelf は、ドラッグアンドドロップ、クリップボードからの貼り付け（Ctrl+V）、または `remya_bar shelf add` でファイルとテキストを受け取ります。貼り付けでは画像も追加できます。E で保存したテキストを編集し、L でファイルの場所を開きます。使えるコマンドは `remya_bar shelf --help` を参照してください。
 
 ## ✨ 機能
 

@@ -217,7 +217,7 @@ opens on the bar's output at the default position.
 ## Shelf
 
 The shelf holds references to files, and text up to 256 KiB each. It never moves,
-changes or deletes a file. State is saved atomically in
+changes or deletes a file, except the pasted images it owns. State is saved atomically in
 `$XDG_STATE_HOME/remya/bar/shelf.json` (0600), 50 items at most. Downloads and text
 leave after 24 hours, other files after 7 days, kept items never. A missing or
 replaced file leaves when the panel opens.
@@ -243,7 +243,21 @@ input until the drop. The shelf uses the `top.remya.bar/card`
 layer namespace.
 
 The clipboard is read only by an explicit paste, through `wl-paste`; text its owner
-marks as a password is refused. Launcher keeps owning clipboard history.
+marks as a password is refused. Launcher keeps owning clipboard history. Copied
+files come first, then plain text, then an image (PNG, JPEG, WebP, GIF, SVG or BMP,
+64 MiB at most), then other text. An image is written to
+`$XDG_STATE_HOME/remya/bar/shelf-images/` (0600) and staged as a file. It is
+deleted at the next save after it leaves the shelf and undo can no longer restore it.
+
+Text and links are edited in the preview pane (`shelf_edit_text`). Escape,
+selecting another item or closing the card saves; blank text leaves the item
+unchanged, and text equal to another item merges with it. An edit restarts the
+24 hours. While editing, `shelf.editing` keeps the card open when the pointer
+leaves, and a click elsewhere closes it.
+
+`shelf_open_location` selects a file through `org.freedesktop.FileManager1.ShowItems`,
+or opens its folder with `xdg-open` when no file manager answers.
+
 An empty shelf uses a 288 × 152 card with a centered inbox icon and drop or
 paste hint. Adding the first item expands the card in place. The right
 preview pane stays open even on narrow outputs. The list and preview

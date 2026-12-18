@@ -12,6 +12,27 @@ use tokio::time::{Instant, timeout, timeout_at};
 
 const CLIPBOARD_TIMEOUT: Duration = Duration::from_secs(5);
 const URI_LIST_LIMIT: usize = 16 * 1024 * 1024;
+const IMAGE_LIMIT: usize = 64 * 1024 * 1024;
+const IMAGE_TYPES: [(&str, &str); 6] = [
+    ("image/png", "png"),
+    ("image/jpeg", "jpg"),
+    ("image/webp", "webp"),
+    ("image/gif", "gif"),
+    ("image/svg+xml", "svg"),
+    ("image/bmp", "bmp"),
+];
+
+/// The image to read and its file extension. Plain text wins, as office apps
+/// also offer copied text as a picture; browsers offer only HTML with an image.
+fn image_type(types: &str) -> Option<(&'static str, &'static str)> {
+    let plain = types.lines().any(|mime| {
+        matches!(mime, "text/plain" | "UTF8_STRING" | "STRING" | "TEXT")
+            || mime.starts_with("text/plain;")
+    });
+    IMAGE_TYPES
+        .into_iter()
+        .find(|(image, _)| !plain && types.lines().any(|mime| mime == *image))
+}
 
 fn command_error(error: io::Error) -> String {
     if error.kind() == io::ErrorKind::NotFound {
@@ -101,6 +122,16 @@ pub(crate) async fn paste() -> Result<u32, String> {
             return Ok(ids.len() as u32);
         }
     }
+    if let Some((mime, extension)) = image_type(&types) {
+        let bytes = read_paste(&["--no-newline", "--type", mime], IMAGE_LIMIT, deadline)
+            .await?
+            .ok_or("The image cannot be read or is larger than 64 MiB")?;
+        if bytes.is_empty() {
+            return Err("Nothing to paste".into());
+        }
+        super::add_image(bytes, extension).await?;
+        return Ok(1);
+    }
     if let Some(bytes) =
         read_paste(&["--no-newline", "--type", "text"], TEXT_LIMIT, deadline).await?
         && let Ok(text) = String::from_utf8(bytes)
@@ -150,7 +181,7 @@ async fn read_paste(
     .map_err(|_| "Clipboard paste timed out".to_string())?
 }
 
-fn file_uri(path: &Path) -> String {
+pub(super) fn file_uri(path: &Path) -> String {
     const HEX: &[u8] = b"0123456789ABCDEF";
     let mut uri = String::from("file://");
     for &byte in path.as_os_str().as_bytes() {
@@ -195,6 +226,26 @@ fn uri_path(uri: &[u8]) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn images_are_read_only_without_plain_text() {
+        assert_eq!(
+            image_type("text/html\nimage/jpeg\nimage/png"),
+            Some(("image/png", "png"))
+        );
+        assert_eq!(
+            image_type("image/tiff\nimage/bmp"),
+            Some(("image/bmp", "bmp"))
+        );
+        for types in [
+            "image/png\ntext/plain;charset=utf-8",
+            "UTF8_STRING\nimage/png",
+            "text/html",
+            "",
+        ] {
+            assert_eq!(image_type(types), None, "{types}");
+        }
+    }
 
     #[test]
     fn local_uris_preserve_path_bytes() {

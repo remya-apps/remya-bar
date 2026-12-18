@@ -33,6 +33,15 @@ class _Backend extends ShelfBackend {
   @override
   Future<void> open(int id) async => calls.add('open $id');
   @override
+  Future<void> openLocation(int id) async => calls.add('location $id');
+  @override
+  Future<void> editText(int id, String text) async {
+    if (editError case final error?) throw error;
+    calls.add('edit $id $text');
+  }
+
+  String? editError;
+  @override
   Future<void> removeItems(List<int> ids) async => calls.add('remove $ids');
   @override
   Future<void> undo() async => calls.add('undo');
@@ -282,6 +291,94 @@ void main() {
     expect(actions.single, {'action': 'close'});
     await tester.pumpWidget(const SizedBox());
     expect(backend.calls.last, 'closed');
+  });
+
+  testWidgets('edits text in place and holds the card open', (tester) async {
+    backend.show([_item(2, 'note', kind: 'text'), _item(1, 'b.txt')]);
+    await pump(tester, panel());
+    await tester.pump();
+    Map<String, Object?> editing(bool active) => {
+      'action': 'shelf.editing',
+      'active': active,
+    };
+    Future<void> edit() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    await edit();
+    expect(actions, [editing(true)]);
+    final field = find.byType(TextField);
+    expect(find.text('text of [2]'), findsOneWidget);
+    expect(
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    // Shelf shortcuts and hover leave the editor alone.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(location: tester.getCenter(row(1)));
+    await tester.pump();
+    expect(field, findsOneWidget);
+
+    backend.editError = 'disk full';
+    await tester.enterText(field, 'changed');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(find.text('disk full'), findsOneWidget);
+    backend.editError = null;
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(find.text('disk full'), findsNothing);
+    expect(actions, [editing(true), editing(false)]);
+
+    // Blank text is not an edit, and the panel keys work again.
+    await edit();
+    await tester.enterText(field, ' ');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+
+    // Closing the card saves what was typed.
+    await edit();
+    await tester.enterText(field, 'closing');
+    await mouse.removePointer();
+    await tester.pumpWidget(const SizedBox());
+    expect(backend.calls, [
+      'seen',
+      'edit 2 changed',
+      'edit 2 closing',
+      'closed',
+    ]);
+  });
+
+  testWidgets('opens the location of files only', (tester) async {
+    backend.show([_item(2, 'a.txt'), _item(1, 'note', kind: 'text')]);
+    await pump(tester, panel());
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(location: tester.getCenter(row(2)));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Open file location'));
+    // The row waits for a double click before its buttons get the tap.
+    await tester.pump(const Duration(milliseconds: 400));
+    await mouse.moveTo(tester.getCenter(row(1)));
+    await tester.pump();
+    expect(find.byTooltip('Open file location'), findsNothing);
+    expect(find.byTooltip('Edit'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.tap(find.byTooltip('Paste'));
+    await tester.pump();
+    expect(backend.calls, ['seen', 'location 2', 'location 2', 'paste']);
+    await mouse.removePointer();
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('item actions appear on hover', (tester) async {

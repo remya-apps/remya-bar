@@ -111,7 +111,7 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
-Das Shelf nimmt Dateien und Text per Drag-and-drop, aus der Zwischenablage (Ctrl+V) oder mit `remya_bar shelf add` entgegen. Die verfügbaren Befehle stehen in `remya_bar shelf --help`.
+Das Shelf nimmt Dateien und Text per Drag-and-drop, aus der Zwischenablage (Ctrl+V) oder mit `remya_bar shelf add` entgegen. Aus der Zwischenablage lassen sich auch Bilder einfügen. E bearbeitet einen abgelegten Text, L öffnet den Speicherort einer Datei. Die verfügbaren Befehle stehen in `remya_bar shelf --help`.
 
 ## ✨ Funktionen
 

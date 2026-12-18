@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -277726866;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 74076852;
 
 // Section: executor
 
@@ -943,6 +943,43 @@ fn wire__crate__api__shelf_copy_impl(
         },
     )
 }
+fn wire__crate__api__shelf_edit_text_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "shelf_edit_text",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::shelf_edit_text(api_id, api_text).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__shelf_keep_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1008,6 +1045,42 @@ fn wire__crate__api__shelf_open_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::shelf_open(api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__shelf_open_location_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "shelf_open_location",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::shelf_open_location(api_id).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -3340,38 +3413,40 @@ fn pde_ffi_dispatcher_primary_impl(
         22 => wire__crate__api__shelf_auto_stage_impl(port, ptr, rust_vec_len, data_len),
         23 => wire__crate__api__shelf_closed_impl(port, ptr, rust_vec_len, data_len),
         24 => wire__crate__api__shelf_copy_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__shelf_keep_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__shelf_open_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__shelf_paste_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__shelf_preview_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__shelf_remove_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__shelf_seen_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__shelf_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__shelf_text_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__shelf_undo_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__shelf_used_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__stopwatch_action_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__stopwatch_state_default_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__subscribe_shelf_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__subscribe_time_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__time_action_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__time_add_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__time_pin_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__time_preview_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__time_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__time_undo_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__shelf_edit_text_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__shelf_keep_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__shelf_open_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__shelf_open_location_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__shelf_paste_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__shelf_preview_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__shelf_remove_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__shelf_seen_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__shelf_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__shelf_text_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__shelf_undo_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__shelf_used_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__sidebar_session_action_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__sidebar_uptime_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__stopwatch_action_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__stopwatch_state_default_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__subscribe_media_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__subscribe_notifications_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__subscribe_shelf_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__subscribe_time_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__subscribe_tray_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__time_action_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__time_add_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__time_pin_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__time_preview_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__time_snapshot_default_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__time_undo_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__tray_action_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__tray_items_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__tray_menu_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__tray_menu_action_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__weather_cached_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__weather_refresh_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__weather_search_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

@@ -794,6 +794,15 @@ pub async fn shelf_open(id: u32) -> Result<(), String> {
     crate::shelf::open(id).await
 }
 
+/// Opens the file manager with the item selected.
+pub async fn shelf_open_location(id: u32) -> Result<(), String> {
+    crate::shelf::open_location(id).await
+}
+
+pub async fn shelf_edit_text(id: u32, text: String) -> Result<(), String> {
+    crate::shelf::edit_text(id, text).await
+}
+
 pub async fn shelf_remove(ids: Vec<u32>) -> Result<(), String> {
     crate::shelf::remove(ids).await
 }

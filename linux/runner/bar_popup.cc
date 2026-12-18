@@ -170,10 +170,13 @@ void send_content(BarPopup* state) {
   }
 }
 
-// A sticky shelf, or one items are being dragged out of, ignores the pointer.
+// A sticky or edited shelf, or one items are being dragged out of, ignores the pointer.
 bool holds_shelf(BarPopup* state) {
-  return state->shows_shelf() && (state->shelf_sticky || bar_drag_active(state->window));
+  return state->shows_shelf() && (state->shelf_sticky || state->shelf_editing ||
+                                    bar_drag_active(state->window));
 }
+
+void watch_outside(BarPopup* state);
 
 void schedule_hide(BarPopup* state) {
   if (state->is_panel() || state->tray || state->toast || state->osd ||
@@ -260,6 +263,16 @@ void popup_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
       g_autoptr(FlValue) started = fl_value_new_bool(
           bar_drag_begin(state->window, fl_value_lookup_string(args, "items")));
       fl_method_call_respond_success(call, started, nullptr);
+      return;
+    }
+    if (state->shows_shelf() && g_strcmp0(fl_value_get_string(action), "shelf.editing") == 0) {
+      FlValue* active = fl_value_lookup_string(args, "active");
+      state->shelf_editing = active != nullptr && fl_value_get_type(active) == FL_VALUE_TYPE_BOOL &&
+          fl_value_get_bool(active);
+      // The pointer no longer closes it, so a click elsewhere does.
+      if (state->shelf_editing) watch_outside(state);
+      else if (!state->owner_hovered && !state->popup_hovered) schedule_hide(state);
+      fl_method_call_respond_success(call, nullptr, nullptr);
       return;
     }
     if (floating_action(state, call, args, fl_value_get_string(action))) return;

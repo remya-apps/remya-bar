@@ -85,7 +85,47 @@ pub(super) fn save(path: &Path, state: &State) -> io::Result<()> {
     file.write_all(&bytes)?;
     file.as_file().sync_all()?;
     file.persist(path)?;
+    sweep_images(path, state);
     Ok(())
+}
+
+/// Pasted images have no other copy, so the shelf owns these files.
+fn images(path: &Path) -> PathBuf {
+    path.with_file_name("shelf-images")
+}
+
+pub(super) fn save_image(path: &Path, bytes: &[u8], extension: &str) -> io::Result<PathBuf> {
+    let directory = images(path);
+    DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&directory)?;
+    let name = chrono::Local::now().format("Pasted %Y-%m-%d %H.%M.%S%.3f");
+    let image = directory.join(format!("{name}.{extension}"));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&image)?;
+    if let Err(error) = file.write_all(bytes).and_then(|()| file.sync_all()) {
+        let _ = fs::remove_file(&image);
+        return Err(error);
+    }
+    Ok(image)
+}
+
+/// Deletes pasted images that left the shelf and cannot be restored by undo.
+fn sweep_images(path: &Path, state: &State) {
+    let Ok(entries) = fs::read_dir(images(path)) else {
+        return;
+    };
+    for image in entries.flatten().map(|entry| entry.path()) {
+        if !state.references(&image)
+            && let Err(error) = fs::remove_file(&image)
+        {
+            eprintln!("Bar shelf: cannot delete {}: {error}", image.display());
+        }
+    }
 }
 
 #[cfg(test)]
@@ -128,6 +168,29 @@ mod tests {
         assert_eq!(loaded.items, state.items);
         assert!(!loaded.can_undo());
         assert_eq!(loaded.add_text("new".into(), 30).unwrap(), file + 1);
+    }
+
+    #[test]
+    fn pasted_images_stay_until_undo_cannot_restore_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bar/shelf.json");
+        let image = save_image(&path, b"png", "png").unwrap();
+        assert_eq!(fs::read(&image).unwrap(), b"png");
+        let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(image.parent().unwrap()), 0o700);
+        assert_eq!(mode(&image), 0o600);
+        let outside = dir.path().join("bar/outside.png");
+        fs::write(&outside, "png").unwrap();
+
+        let mut state = State::default();
+        let meta = super::super::stat(&image).unwrap();
+        let id = state.add_file(image.clone(), meta, false, 0).unwrap();
+        save(&path, &state).unwrap();
+        state.remove(&[id]);
+        save(&path, &state).unwrap();
+        assert!(image.exists());
+        save(&path, &State::default()).unwrap();
+        assert!(!image.exists() && outside.exists());
     }
 
     #[test]

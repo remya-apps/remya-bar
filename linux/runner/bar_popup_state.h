@@ -69,6 +69,8 @@ struct BarPopup {
   bool osd = false;
   // A shelf opened on request or by a drag stays until it is closed.
   bool shelf_sticky = false;
+  // A shelf whose text is being edited stays until editing ends.
+  bool shelf_editing = false;
   bool shows_shelf() const { return g_strcmp0(kind_of(content), "shelf") == 0; }
   bool is_panel() const { return sidebar || notifications; }
   bool retains_view() const { return is_panel() || toast; }
@@ -149,7 +151,7 @@ struct BarPopup {
       fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
     }
     visible = false;
-    shelf_sticky = false;
+    shelf_sticky = shelf_editing = false;
     if (open_keyboard == this) {
       open_keyboard = nullptr;
       report_keyboard_visibility(owner);

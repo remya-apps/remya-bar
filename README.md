@@ -111,7 +111,7 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
-The Shelf accepts files and text by drag and drop, clipboard paste (Ctrl+V), or `remya_bar shelf add`. See `remya_bar shelf --help` for the available commands.
+The Shelf accepts files and text by drag and drop, clipboard paste (Ctrl+V, which also takes images), or `remya_bar shelf add`. Press E to edit a staged text and L to open a file's location. See `remya_bar shelf --help` for the available commands.
 
 ## ✨ Features
 

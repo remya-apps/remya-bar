@@ -232,6 +232,13 @@ Future<void> shelfCopy({required List<int> ids}) =>
 Future<void> shelfOpen({required int id}) =>
     SystemRustLib.instance.api.crateApiShelfOpen(id: id);
 
+/// Opens the file manager with the item selected.
+Future<void> shelfOpenLocation({required int id}) =>
+    SystemRustLib.instance.api.crateApiShelfOpenLocation(id: id);
+
+Future<void> shelfEditText({required int id, required String text}) =>
+    SystemRustLib.instance.api.crateApiShelfEditText(id: id, text: text);
+
 Future<void> shelfRemove({required List<int> ids}) =>
     SystemRustLib.instance.api.crateApiShelfRemove(ids: ids);
 

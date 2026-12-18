@@ -10,6 +10,8 @@ class _ShelfRow extends StatefulWidget {
     required this.onHover,
     required this.onSelect,
     required this.onOpen,
+    required this.onEdit,
+    required this.onOpenLocation,
     required this.onCopy,
     required this.onKeep,
     required this.onRemove,
@@ -23,6 +25,8 @@ class _ShelfRow extends StatefulWidget {
   final VoidCallback onHover;
   final VoidCallback onSelect;
   final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onOpenLocation;
   final VoidCallback onCopy;
   final VoidCallback onKeep;
   final VoidCallback onRemove;
@@ -120,6 +124,14 @@ class _ShelfRowState extends State<_ShelfRow> {
             widget.onKeep,
           ),
         if (_hovered) ...[
+          if (text)
+            action('Edit', Icons.edit_rounded, widget.onEdit)
+          else
+            action(
+              'Open file location',
+              Icons.folder_open_rounded,
+              widget.onOpenLocation,
+            ),
           action('Copy', Icons.content_copy_rounded, widget.onCopy),
           action('Remove', Icons.close_rounded, widget.onRemove),
         ],
@@ -148,7 +160,7 @@ class _ShelfRowState extends State<_ShelfRow> {
             child: InkWell(
               canRequestFocus: false,
               onTap: widget.onSelect,
-              onDoubleTap: text && item.kind == 'text' ? null : widget.onOpen,
+              onDoubleTap: widget.onOpen,
               child: Padding(
                 padding: const .all(8),
                 child: LayoutBuilder(
@@ -259,6 +271,44 @@ class _ShelfPreviewState extends State<_ShelfPreview> {
   }
 }
 
+/// Edits a staged text in place of its preview.
+class _ShelfEditor extends StatelessWidget {
+  const _ShelfEditor({
+    required super.key,
+    required this.text,
+    required this.compact,
+    required this.focusNode,
+    required this.onChanged,
+  });
+
+  final String text;
+  final bool compact;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => RemyaPreviewFrame(
+    compact: compact,
+    child: TextFormField(
+      initialValue: text,
+      onChanged: onChanged,
+      focusNode: focusNode,
+      expands: true,
+      maxLines: null,
+      textAlignVertical: .top,
+      inputFormatters: [
+        // The shelf refuses larger texts, which would lose the edit on close.
+        TextInputFormatter.withFunction(
+          (old, next) =>
+              utf8.encode(next.text).length > shelfTextLimit ? old : next,
+        ),
+      ],
+      style: Theme.of(context).textTheme.bodyMedium,
+      decoration: const InputDecoration.collapsed(hintText: 'Text'),
+    ),
+  );
+}
+
 class _DropZone extends StatelessWidget {
   const _DropZone();
 
@@ -290,12 +340,12 @@ class _EmptyShelf extends StatelessWidget {
   const _EmptyShelf({
     required this.dragging,
     required this.error,
-    required this.close,
+    required this.actions,
   });
 
   final bool dragging;
   final String error;
-  final Widget close;
+  final Widget actions;
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +381,7 @@ class _EmptyShelf extends StatelessWidget {
                 child: SizedBox(width: emptyShelfSize.width - 48, child: hint),
               ),
             ),
-          Positioned(top: 8, right: 8, child: close),
+          Positioned(top: 8, right: 8, child: actions),
         ],
       ),
     );

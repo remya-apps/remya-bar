@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,12 +38,17 @@ class ShelfPanel extends StatefulWidget {
 
 class _ShelfPanelState extends State<ShelfPanel> {
   final _focus = FocusNode();
+  final _editorFocus = FocusNode();
   final _cursorKey = GlobalKey();
   List<ShelfItem> _ordered = const [];
   final _selected = <int>{};
   int? _cursor;
   int? _anchor;
   String? _error;
+
+  /// The text being edited. Closing the panel saves it like finishing does.
+  ({int id, String original})? _editing;
+  String _draft = '';
 
   ShelfBackend get _backend => widget.backend;
 
@@ -63,6 +69,9 @@ class _ShelfPanelState extends State<ShelfPanel> {
           : _ordered[index.clamp(0, _ordered.length - 1)].id;
     }
     if (!ids.contains(_anchor)) _anchor = _cursor;
+    if (_editing case final editing? when !ids.contains(editing.id)) {
+      _stopEditing();
+    }
   }
 
   @override
@@ -85,8 +94,13 @@ class _ShelfPanelState extends State<ShelfPanel> {
   void dispose() {
     _backend.removeListener(_changed);
     _backend.removal.removeListener(_changed);
-    unawaited(_run(_backend.closed));
+    unawaited(
+      _saveDraft()
+          .catchError((Object error) => debugPrint('Shelf edit: $error'))
+          .whenComplete(() => _run(_backend.closed)),
+    );
     _focus.dispose();
+    _editorFocus.dispose();
     super.dispose();
   }
 
@@ -108,6 +122,80 @@ class _ShelfPanelState extends State<ShelfPanel> {
       if (mounted) setState(() => _error = '$error');
     }
   }
+
+  Future<void> _edit(ShelfItem item) async {
+    if (_editing?.id == item.id || !await _finishEditing()) return;
+    await _run(() async {
+      final text = await _backend.text([item.id]);
+      if (!mounted || !_ordered.any((other) => other.id == item.id)) return;
+      _select(item.id);
+      setState(() {
+        _editing = (id: item.id, original: text);
+        _draft = text;
+      });
+      // Autofocus would not take the focus from the panel.
+      _editorFocus.requestFocus();
+      _holdOpen(true);
+    });
+  }
+
+  /// Blank text leaves the item as it was.
+  Future<void> _saveDraft() async {
+    final editing = _editing;
+    if (editing == null ||
+        _draft == editing.original ||
+        _draft.trim().isEmpty) {
+      return;
+    }
+    await _backend.editText(editing.id, _draft);
+  }
+
+  /// Returns false, and keeps the editor, when the text could not be saved.
+  Future<bool> _finishEditing() async {
+    if (_editing == null) return true;
+    try {
+      await _saveDraft();
+    } catch (error) {
+      if (mounted) setState(() => _error = '$error');
+      return false;
+    }
+    if (!mounted) return false;
+    setState(() {
+      _error = null;
+      _stopEditing();
+    });
+    return true;
+  }
+
+  void _stopEditing() {
+    if (_editing == null) return;
+    _editing = null;
+    _focus.requestFocus();
+    _holdOpen(false);
+  }
+
+  /// Keeps the card open while the pointer is elsewhere.
+  void _holdOpen(bool active) => unawaited(
+    widget.onAction({'action': 'shelf.editing', 'active': active}).catchError((
+      Object error,
+    ) {
+      debugPrint('Shelf edit: $error');
+      return null;
+    }),
+  );
+
+  void _open(ShelfItem item) => unawaited(
+    item.kind == 'text' ? _edit(item) : _run(() => _backend.open(item.id)),
+  );
+
+  void _openLocation(ShelfItem item) =>
+      unawaited(_run(() => _backend.openLocation(item.id)));
+
+  void _paste() => unawaited(
+    _finishEditing().then((done) async {
+      if (done) await _run(_backend.paste);
+    }),
+  );
 
   List<int> get _targets => _selected.isNotEmpty
       ? [
@@ -206,11 +294,16 @@ class _ShelfPanelState extends State<ShelfPanel> {
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return .ignored;
+    if (_editing != null) {
+      if (event.logicalKey != .escape) return .ignored;
+      unawaited(_finishEditing());
+      return .handled;
+    }
     final keyboard = HardwareKeyboard.instance;
     final key = event.logicalKey;
     if (keyboard.isControlPressed) {
       if (key == .keyV) {
-        unawaited(_run(_backend.paste));
+        _paste();
       } else if (key == .keyC) {
         _copy();
       } else if (key == .keyA) {
@@ -231,7 +324,15 @@ class _ShelfPanelState extends State<ShelfPanel> {
       case .arrowUp || .keyK:
         _move(-1, extend: shift);
       case .enter || .numpadEnter:
-        if (_cursor case final id?) unawaited(_run(() => _backend.open(id)));
+        if (_current case final item?) _open(item);
+      case .keyE:
+        if (_current case final item? when item.path.isEmpty) {
+          unawaited(_edit(item));
+        }
+      case .keyL:
+        if (_current case final item? when item.path.isNotEmpty) {
+          _openLocation(item);
+        }
       case .keyB:
         if (_current case final item?) {
           unawaited(_run(() => _backend.keep(item.id, !item.kept)));
@@ -273,19 +374,23 @@ class _ShelfPanelState extends State<ShelfPanel> {
       cursorKey: item.id == _cursor ? _cursorKey : null,
       onHover: () {
         // The preview follows the pointer without changing an explicit selection.
-        if (_cursor == item.id || widget.dragging) return;
+        if (_cursor == item.id || widget.dragging || _editing != null) return;
         setState(() => _cursor = item.id);
       },
-      onSelect: () {
-        _focus.requestFocus();
+      onSelect: () async {
+        if (_editing?.id == item.id) return;
         final keyboard = HardwareKeyboard.instance;
+        if (!await _finishEditing()) return;
+        _focus.requestFocus();
         _select(
           item.id,
           extend: keyboard.isShiftPressed,
           toggle: keyboard.isControlPressed,
         );
       },
-      onOpen: () => unawaited(_run(() => _backend.open(item.id))),
+      onOpen: () => _open(item),
+      onEdit: () => unawaited(_edit(item)),
+      onOpenLocation: () => _openLocation(item),
       onCopy: () => unawaited(_run(() => _backend.copy([item.id]))),
       onKeep: () => unawaited(_run(() => _backend.keep(item.id, !item.kept))),
       onRemove: () => _remove([item.id]),
@@ -308,10 +413,20 @@ class _ShelfPanelState extends State<ShelfPanel> {
         ],
       ),
     );
-    final close = BarPopupButton(
-      const Icon(Icons.close_rounded, size: 20),
-      'Close',
-      _close,
+    final actions = Row(
+      mainAxisSize: .min,
+      children: [
+        BarPopupButton(
+          const Icon(Icons.content_paste_rounded, size: 20),
+          'Paste',
+          _paste,
+        ),
+        BarPopupButton(
+          const Icon(Icons.close_rounded, size: 20),
+          'Close',
+          _close,
+        ),
+      ],
     );
     final current = _current;
     final panel = current == null
@@ -322,7 +437,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
                 child: _EmptyShelf(
                   dragging: widget.dragging,
                   error: error,
-                  close: close,
+                  actions: actions,
                 ),
               ),
               if (_backend.removal.pending case final pending?)
@@ -352,7 +467,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
                         ),
                       ),
                     ),
-                    close,
+                    actions,
                   ],
                 ),
                 Flexible(
@@ -362,6 +477,9 @@ class _ShelfPanelState extends State<ShelfPanel> {
                       list: list,
                       backend: _backend,
                       current: current,
+                      editorText: _editing?.original,
+                      editorFocus: _editorFocus,
+                      onEdited: (text) => _draft = text,
                     ),
                   ),
                 ),
@@ -371,13 +489,21 @@ class _ShelfPanelState extends State<ShelfPanel> {
                   spacing: 16,
                   runSpacing: 6,
                   children: [
-                    ...const [
-                      RemyaKeyHint(['Enter'], label: 'Open'),
-                      RemyaKeyHint(['B'], label: 'Keep'),
-                      RemyaKeyHint(['X'], label: 'Remove'),
+                    if (_editing != null)
+                      const RemyaKeyHint(['Esc'], label: 'Done')
+                    else ...[
+                      if (current.kind != 'text')
+                        const RemyaKeyHint(['Enter'], label: 'Open'),
+                      if (current.path.isEmpty)
+                        const RemyaKeyHint(['E'], label: 'Edit')
+                      else
+                        const RemyaKeyHint(['L'], label: 'Open file location'),
+                      const RemyaKeyHint(['B'], label: 'Keep'),
+                      const RemyaKeyHint(['X'], label: 'Remove'),
+                      const RemyaKeyHint(['Ctrl', 'V'], label: 'Paste'),
+                      if (_backend.removal.pending != null)
+                        const RemyaKeyHint(['U'], label: 'Undo'),
                     ],
-                    if (_backend.removal.pending != null)
-                      const RemyaKeyHint(['U'], label: 'Undo'),
                   ],
                 ),
               ],
@@ -396,11 +522,19 @@ class _ShelfBody extends StatelessWidget {
     required this.list,
     required this.backend,
     required this.current,
+    required this.editorText,
+    required this.editorFocus,
+    required this.onEdited,
   });
 
   final Widget list;
   final ShelfBackend backend;
   final ShelfItem current;
+
+  /// The text [current] is edited from, or null while it is previewed.
+  final String? editorText;
+  final FocusNode editorFocus;
+  final ValueChanged<String> onEdited;
 
   @override
   Widget build(BuildContext context) {
@@ -413,20 +547,30 @@ class _ShelfBody extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
+          final compact = width < RemyaSplitBody.minSplitWidth;
           return RemyaSplitBody.sideBySide(
             width: width,
             results: list,
-            sidebar: _ShelfPreview(
-              key: ValueKey((
-                current.id,
-                current.addedMs,
-                current.path,
-                current.size,
-              )),
-              item: current,
-              backend: backend,
-              compact: width < RemyaSplitBody.minSplitWidth,
-            ),
+            sidebar: switch (editorText) {
+              final text? => _ShelfEditor(
+                key: ValueKey(('edit', current.id)),
+                text: text,
+                compact: compact,
+                focusNode: editorFocus,
+                onChanged: onEdited,
+              ),
+              null => _ShelfPreview(
+                key: ValueKey((
+                  current.id,
+                  current.addedMs,
+                  current.path,
+                  current.size,
+                )),
+                item: current,
+                backend: backend,
+                compact: compact,
+              ),
+            },
           );
         },
       ),

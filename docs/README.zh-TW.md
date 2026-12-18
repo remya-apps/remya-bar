@@ -111,7 +111,7 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
-Shelf 接受透過拖放、剪貼簿貼上（Ctrl+V）或 `remya_bar shelf add` 放入的檔案和文字。可用命令見 `remya_bar shelf --help`。
+Shelf 接受透過拖放、剪貼簿貼上（Ctrl+V，也支援圖片）或 `remya_bar shelf add` 放入的檔案和文字。按 E 編輯已暫存的文字，按 L 開啟檔案所在位置。可用命令見 `remya_bar shelf --help`。
 
 ## ✨ 功能特色
 

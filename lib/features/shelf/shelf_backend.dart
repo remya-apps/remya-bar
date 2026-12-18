@@ -11,6 +11,9 @@ import '../../src/rust/system_bridge/api.dart' as api;
 
 typedef ShelfItem = api.ShelfItem;
 
+/// UTF-8 bytes of one text, as limited by the Rust shelf.
+const shelfTextLimit = 256 * 1024;
+
 /// Staged files and text; Rust owns the items and their expiry.
 class ShelfBackend extends ChangeNotifier {
   ShelfBackend({SettingsClient? settings})
@@ -154,6 +157,9 @@ class ShelfBackend extends ChangeNotifier {
   Future<void> paste() => api.shelfPaste();
   Future<void> copy(List<int> ids) => api.shelfCopy(ids: ids);
   Future<void> open(int id) => api.shelfOpen(id: id);
+  Future<void> openLocation(int id) => api.shelfOpenLocation(id: id);
+  Future<void> editText(int id, String text) =>
+      api.shelfEditText(id: id, text: text);
 
   /// The last removal, offered for undo; see docs/ui/undo.md.
   final removal = BarUndoWindow<int>();

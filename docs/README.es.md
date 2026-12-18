@@ -111,7 +111,7 @@ hl.bind(
 hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
 ```
 
-Shelf acepta archivos y texto arrastrándolos, pegándolos desde el portapapeles (Ctrl+V) o con `remya_bar shelf add`. Los comandos disponibles están en `remya_bar shelf --help`.
+Shelf acepta archivos y texto arrastrándolos, pegándolos desde el portapapeles (Ctrl+V) o con `remya_bar shelf add`. Al pegar también admite imágenes. Pulsa E para editar un texto guardado y L para abrir la ubicación de un archivo. Los comandos disponibles están en `remya_bar shelf --help`.
 
 ## ✨ Características
 

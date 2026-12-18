@@ -115,6 +115,42 @@ impl State {
         self.add(Kind::Text { text }, false, now_ms)
     }
 
+    pub fn edit_text(&mut self, id: u32, text: String, now_ms: i64) -> Result<(), String> {
+        validate_text(&text)?;
+        let index = self
+            .items
+            .iter()
+            .position(|item| item.id == id)
+            .ok_or("Shelf item not found")?;
+        let mut item = self.items[index].clone();
+        match &item.kind {
+            Kind::File { .. } => return Err("Only text can be edited".into()),
+            Kind::Text { text: old } if *old == text => return Ok(()),
+            Kind::Text { .. } => item.kind = Kind::Text { text },
+        }
+        item.added_ms = now_ms;
+        item.used = false;
+        // Texts are unique, so an equal item merges into the edited one.
+        item.kept |= self
+            .items
+            .iter()
+            .any(|other| other.kept && other.kind.same_entry(&item.kind));
+        self.items
+            .retain(|other| other.id == id || !other.kind.same_entry(&item.kind));
+        if let Some(edited) = self.items.iter_mut().find(|other| other.id == id) {
+            *edited = item;
+        }
+        Ok(())
+    }
+
+    /// Whether an item, or a removed one that undo can restore, is this file.
+    pub fn references(&self, path: &Path) -> bool {
+        self.items
+            .iter()
+            .chain(self.last_removed.iter().map(|(_, item)| item))
+            .any(|item| item.kind.path() == Some(path))
+    }
+
     fn add(&mut self, kind: Kind, auto: bool, now_ms: i64) -> Result<u32, String> {
         let item = if let Some(index) = self
             .items
@@ -389,6 +425,37 @@ mod tests {
             assert!(state.add_text(text, 0).is_err());
         }
         assert_eq!(state.add_text("é".repeat(TEXT_LIMIT / 2), 0), Ok(1));
+    }
+
+    #[test]
+    fn editing_text_merges_duplicates_and_rejects_invalid_edits() {
+        let mut state = State::default();
+        let first = state.add_text("first".into(), 1).unwrap();
+        let second = state.add_text("second".into(), 1).unwrap();
+        let file = state.add_file("/file".into(), META, false, 1).unwrap();
+        state.mark_used(&[first]);
+        state.edit_text(first, "changed".into(), 2).unwrap();
+        assert_eq!(ids(&state), [file, second, first]);
+        let item = &state.items[2];
+        assert_eq!((item.added_ms, item.used, item.kept), (2, false, false));
+        assert_eq!(
+            item.kind,
+            Kind::Text {
+                text: "changed".into()
+            }
+        );
+
+        let before = state.clone();
+        state.edit_text(first, "changed".into(), 3).unwrap();
+        for (id, text) in [(first, " "), (file, "text"), (99, "text")] {
+            assert!(state.edit_text(id, text.into(), 3).is_err());
+        }
+        assert_eq!(state, before);
+
+        state.keep(second, true).unwrap();
+        state.edit_text(first, "second".into(), 4).unwrap();
+        assert_eq!(ids(&state), [file, first]);
+        assert!(state.items[1].kept && state.valid());
     }
 
     #[test]

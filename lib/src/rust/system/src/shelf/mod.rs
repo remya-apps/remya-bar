@@ -12,6 +12,7 @@ pub(super) use worker::preview;
 use crate::api::{ShelfItem, ShelfSnapshot};
 use crate::frb_generated::StreamSink;
 use model::{ITEM_LIMIT, Item, Kind, Meta, State};
+use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -289,6 +290,28 @@ pub(super) async fn add_text(text: String) -> Result<u32, String> {
     mutate(|state| state.add_text(text, now_ms())).await
 }
 
+pub(super) async fn edit_text(id: u32, text: String) -> Result<(), String> {
+    mutate(move |state| state.edit_text(id, text, now_ms())).await
+}
+
+/// Stages clipboard image data as a file the shelf owns.
+async fn add_image(bytes: Vec<u8>, extension: &'static str) -> Result<u32, String> {
+    // Writing under the engine lock keeps a concurrent save from sweeping it.
+    mutate(move |state| {
+        let store = store::path().ok_or("No state directory")?;
+        let path = store::save_image(&store, &bytes, extension)
+            .map_err(|error| format!("Cannot save the image: {error}"))?;
+        let result = stat(&path)
+            .ok_or_else(|| "Cannot read the saved image".to_string())
+            .and_then(|meta| state.add_file(path.clone(), meta, false, now_ms()));
+        if result.is_err() {
+            let _ = fs::remove_file(&path);
+        }
+        result
+    })
+    .await
+}
+
 pub(super) async fn remove(ids: Vec<u32>) -> Result<(), String> {
     mutate(move |state| {
         state.remove(&ids);
@@ -385,17 +408,45 @@ pub(super) async fn text(ids: Vec<u32>) -> Result<String, String> {
 
 pub(super) async fn open(id: u32) -> Result<(), String> {
     let item = selected(&[id]).await?.remove(0);
-    let mut command = Command::new("xdg-open");
-    match item.kind {
-        Kind::File { path, .. } => command.arg(path),
+    let target = match item.kind {
+        Kind::File { path, .. } => path.into_os_string(),
         Kind::Text { text }
             if link_title(&text).is_some() && reqwest::Url::parse(&text).is_ok() =>
         {
-            command.arg(text)
+            text.into()
         }
         Kind::Text { .. } => return Err("Text cannot be opened".into()),
     };
-    let mut child = command
+    xdg_open(&target)?;
+    used(vec![id]).await;
+    Ok(())
+}
+
+pub(super) async fn open_location(id: u32) -> Result<(), String> {
+    let item = selected(&[id]).await?.remove(0);
+    let path = item.kind.path().ok_or("Text has no file location")?;
+    let shown = async {
+        zbus::Connection::session()
+            .await?
+            .call_method(
+                Some("org.freedesktop.FileManager1"),
+                "/org/freedesktop/FileManager1",
+                Some("org.freedesktop.FileManager1"),
+                "ShowItems",
+                &(vec![clipboard::file_uri(path)], ""),
+            )
+            .await
+    };
+    if let Err(error) = shown.await {
+        eprintln!("Bar shelf: cannot show the file: {error}");
+        xdg_open(path.parent().unwrap_or(path).as_os_str())?;
+    }
+    Ok(())
+}
+
+fn xdg_open(target: &OsStr) -> Result<(), String> {
+    let mut child = Command::new("xdg-open")
+        .arg(target)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -404,7 +455,6 @@ pub(super) async fn open(id: u32) -> Result<(), String> {
     tokio::spawn(async move {
         let _ = child.wait().await;
     });
-    used(vec![id]).await;
     Ok(())
 }
 

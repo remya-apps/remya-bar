@@ -398,6 +398,12 @@ void main() {
             expected: true,
           ),
           (
+            args: {'action': 'sidebar.auto-brightness', 'value': true},
+            key: 'auto-brightness',
+            select: (data) => (data['auto-brightness'] as Map)['enabled'],
+            expected: true,
+          ),
+          (
             args: {'action': 'sidebar.dark', 'value': true},
             key: 'theme',
             select: (data) =>
@@ -502,6 +508,7 @@ class _Settings extends SettingsClient {
     },
     'night-light': {'enabled': false},
     'power.keep-awake': {'value': false},
+    'auto-brightness': {'enabled': false},
     'theme': {
       'theme': {'theme_mode': 'light'},
     },

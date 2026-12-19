@@ -125,6 +125,7 @@ extension _PopupActions on _RemyaBarAppState {
             'bluetooth',
             'sound-volume',
             'power',
+            'display',
           }.contains(page)) {
         throw const FormatException('Invalid Settings page');
       }

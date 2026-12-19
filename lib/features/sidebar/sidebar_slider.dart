@@ -17,6 +17,7 @@ class _SidebarSlider extends StatefulWidget {
     this.muted = false,
     this.onChange,
     this.onIcon,
+    this.iconTooltip,
     this.onSecondary,
   });
 
@@ -34,6 +35,7 @@ class _SidebarSlider extends StatefulWidget {
   final bool muted;
   final ValueChanged<double>? onChange;
   final VoidCallback? onIcon;
+  final String? iconTooltip;
   final VoidCallback? onSecondary;
 
   @override
@@ -214,9 +216,7 @@ class _SidebarSliderState extends State<_SidebarSlider> {
                       child: Icon(widget.icon, size: 20, color: color),
                     )
                   : IconButton(
-                      tooltip: muted
-                          ? 'Unmute ${widget.label}'
-                          : 'Mute ${widget.label}',
+                      tooltip: widget.iconTooltip,
                       onPressed: widget.onIcon,
                       padding: .zero,
                       icon: Icon(widget.icon, size: 20, color: color),

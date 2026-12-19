@@ -294,7 +294,10 @@ class OsdController extends ChangeNotifier {
     }
     _backlightOff = _hardwareSupported && item['raw_value'] == 0;
     _hwBrightness = percent;
-    if (showChanges && changed && percent != null) {
+    if (showChanges &&
+        changed &&
+        percent != null &&
+        item['automatic'] != true) {
       _show(OsdState(type: .brightness, value: percent));
     }
     return percent;

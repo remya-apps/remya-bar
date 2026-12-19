@@ -46,6 +46,7 @@ class SidebarBackend extends ChangeNotifier {
           'theme' => 'theme',
           'sound' when change.value.containsKey('available') => 'sound',
           keepAwakeSettingId => 'keep-awake',
+          'auto-brightness' => 'auto-brightness',
           _ => null,
         };
         if (_writing || _queue.isNotEmpty) return;
@@ -151,6 +152,7 @@ class SidebarBackend extends ChangeNotifier {
         read('bluetooth', _settings.readBluetooth()),
         read('night-light', _settings.call('Get', ['night-light'])),
         read('power', _settings.readPower()),
+        read('auto-brightness', _settings.call('Get', ['auto-brightness'])),
         read('theme', _settings.call('Get', ['theme'])),
         read('keep-awake', _settings.readKeepAwake()),
         read(
@@ -350,6 +352,8 @@ class SidebarBackend extends ChangeNotifier {
         _data['bluetooth'] = bluetooth;
       case 'sidebar.night-light' when value is bool:
         patch('night-light', {'enabled': value});
+      case 'sidebar.auto-brightness' when value is bool:
+        patch('auto-brightness', {'enabled': value});
       case 'sidebar.keep-awake' when value is bool:
         patch('keep-awake', {'value': value});
       case 'sidebar.dnd' when value is bool:
@@ -534,6 +538,10 @@ class SidebarBackend extends ChangeNotifier {
       'sidebar.night-light' when value is bool => (
         'night-light',
         await _settings.call('Set', ['night-light.e32be03e', '$value']),
+      ),
+      'sidebar.auto-brightness' when value is bool => (
+        'auto-brightness',
+        await _settings.call('Set', ['auto-brightness.enabled', '$value']),
       ),
       'sidebar.keep-awake' when value is bool => (
         'keep-awake',

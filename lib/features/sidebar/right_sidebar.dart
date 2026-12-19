@@ -652,6 +652,12 @@ class _RightSidebarState extends State<RightSidebar> {
     final gamma = brightness['gamma'] as num?;
     final minimum = _osdPreferences.gammaMin;
     final offset = hardware == null ? 0 : 100;
+    final automatic = _map(widget.data['auto-brightness']);
+    final auto = automatic['enabled'] == true;
+    final autoUsable =
+        auto ||
+        _rowsOf<Map>(automatic['sources'])
+            .any((source) => source['available'] == true);
     final position =
         gamma != null && (hardware == null || hardware == 0 && gamma < 100)
         ? gamma - offset
@@ -660,7 +666,7 @@ class _RightSidebarState extends State<RightSidebar> {
         gamma != null && (hardware == null || value.round() < 0);
     return _SidebarSlider(
       key: ValueKey((brightness['output'], hardware != null)),
-      icon: Icons.brightness_6_rounded,
+      icon: auto ? Icons.brightness_auto_rounded : Icons.brightness_6_rounded,
       label: 'Brightness',
       percent: position,
       // One continuous 1:1 scale: software dimming sits below the hardware
@@ -684,6 +690,13 @@ class _RightSidebarState extends State<RightSidebar> {
                   ? {'gamma': value.round() + offset}
                   : value.round(),
             ),
+      iconTooltip: 'Auto brightness ${auto ? 'on' : 'off'}',
+      onIcon: edit || !autoUsable
+          ? null
+          : () => _send('sidebar.auto-brightness', value: !auto),
+      onSecondary: edit || !remyaSettingsInstalled()
+          ? null
+          : () => _send('sidebar.settings', target: 'display'),
     );
   }
 
@@ -729,6 +742,7 @@ class _RightSidebarState extends State<RightSidebar> {
               value: !muted,
             )
           : null,
+      iconTooltip: '${muted ? 'Unmute' : 'Mute'} $label',
       onSecondary: output && _draft == null ? () => _view('audio') : null,
     );
   }

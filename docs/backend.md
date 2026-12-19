@@ -386,7 +386,10 @@ Core's per-output `display-gamma:<output>` API for software dimming. An output
 with a usable gamma ramp can dim without hardware control. When its ramp is
 unavailable, Bar leaves only the hardware range if present. If applying gamma
 fails after a move to the hardware minimum, Bar attempts to restore the prior
-hardware brightness. The sidebar brightness track is one continuous 1:1 scale
+hardware brightness. The icon on the sidebar brightness track toggles Core's
+`auto-brightness.enabled`; it is inert when Core reports no usable light source.
+Observations with `automatic: true` update levels without showing the OSD. The
+sidebar brightness track is one continuous 1:1 scale
 over both ranges with a tick at the hardware minimum; the OSD shows them as two
 stages that brightness keys cross. Sliders throttle to 60 ms, send release values
 and hold them

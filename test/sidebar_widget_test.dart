@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -435,6 +436,47 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     },
   );
+
+  testWidgets('brightness icon toggles auto brightness only when usable', (
+    tester,
+  ) async {
+    final actions = <Map<String, Object?>>[];
+    Map<String, Object?> auto(bool enabled, bool available) => {
+      'auto-brightness': {
+        'enabled': enabled,
+        'sources': [
+          {'id': 'daylight', 'available': available},
+        ],
+      },
+    };
+    await showSidebar(tester, actions);
+    expect(find.byTooltip('Auto brightness off'), findsNothing);
+    await showSidebar(tester, actions, overrides: auto(false, false));
+    expect(find.byTooltip('Auto brightness off'), findsNothing);
+
+    await showSidebar(tester, actions, overrides: auto(false, true));
+    expect(find.byIcon(Icons.brightness_6_rounded), findsOneWidget);
+    await tester.tap(find.byTooltip('Auto brightness off'));
+    expect(actions.single, {
+      'action': 'sidebar.auto-brightness',
+      'value': true,
+      'target': null,
+    });
+
+    actions.clear();
+    await showSidebar(tester, actions, overrides: auto(true, false));
+    expect(find.byIcon(Icons.brightness_auto_rounded), findsOneWidget);
+    Focus.of(tester.element(find.byIcon(Icons.brightness_auto_rounded)))
+        .requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(.enter);
+    expect(actions.single['value'], false);
+
+    actions.clear();
+    await tester.tap(find.byType(Slider).first, buttons: kSecondaryButton);
+    expect(actions.single['target'], 'display');
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('sidebar exposes boost and software brightness ranges', (
     tester,

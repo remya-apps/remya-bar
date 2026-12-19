@@ -186,6 +186,15 @@ void main() {
       expect(controller.visible, isFalse);
     });
 
+    test('automatic brightness changes update the level silently', () async {
+      settings.emitBrightness(percent: 30, automatic: true);
+      await pumpEventQueue();
+      expect(controller.state, isNull);
+      settings.emitBrightness(percent: 35);
+      await pumpEventQueue();
+      expect(controller.state, const OsdState(type: .brightness, value: 35));
+    });
+
     testWidgets('brightness drag stays in the displayed range', (tester) async {
       settings.emitBrightness(percent: 60);
       await tester.pump();
@@ -593,7 +602,7 @@ class _FakeSettingsClient extends SettingsClient {
     changesController.add((topic: 'sound', value: _soundPayload()));
   }
 
-  void emitBrightness({required int percent}) {
+  void emitBrightness({required int percent, bool automatic = false}) {
     brightnessPercent = percent;
     changesController.add((
       topic: 'display-brightness',
@@ -603,6 +612,7 @@ class _FakeSettingsClient extends SettingsClient {
             'output': 'eDP-1',
             'percent': brightnessPercent,
             'backend': 'backlight',
+            'automatic': automatic,
             'reason': '',
           },
         ],

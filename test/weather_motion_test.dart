@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_bar/features/weather/weather_backend.dart';
 import 'package:remya_bar/features/weather/weather_motion.dart';
 import 'package:remya_bar/features/weather/weather_presentation.dart';
 
@@ -74,6 +75,54 @@ void main() {
       }
     });
   }
+
+  testWidgets('every condition seeds its card with the largest glyph accent', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    for (final condition in WeatherCondition.values) {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(condition),
+            theme: ThemeData(brightness: .dark),
+            home: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: WeatherIcon(condition, size: 96, color: Colors.grey),
+              ),
+            ),
+          ),
+        );
+        // The SVG decodes outside the fake clock.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+        final pixels = await _pixels(key);
+        expect(pixels.any((byte) => byte != 0), isTrue, reason: '$condition');
+        Color? largest;
+        var most = 0;
+        for (final accent in WeatherAccent.values) {
+          final area = _area(pixels, accent.dark);
+          if (area > most) (largest, most) = (accent.dark, area);
+        }
+        expect(weatherSeed(condition), largest, reason: '$condition');
+      });
+    }
+  });
+}
+
+int _area(Uint8List pixels, Color color) {
+  final argb = color.toARGB32();
+  var area = 0;
+  for (var pixel = 0; pixel < pixels.length; pixel += 4) {
+    if (pixels[pixel] == argb >> 16 & 0xFF &&
+        pixels[pixel + 1] == argb >> 8 & 0xFF &&
+        pixels[pixel + 2] == argb & 0xFF &&
+        pixels[pixel + 3] == 0xFF) {
+      area++;
+    }
+  }
+  return area;
 }
 
 Future<Uint8List> _pixels(GlobalKey key) async {

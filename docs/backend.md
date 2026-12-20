@@ -527,9 +527,10 @@ MD3E grouped menu yet, so its groups share one container. The card header
 switches between up to five recent saved locations from a menu. Opening the
 menu reads their cached weather and refreshes only stale entries. The hourly
 view draws temperature as a line, with sunrise and sunset marked between
-hours. Per-condition seed values from the
-[Weather design spec](https://www.figma.com/design/86FHxWxh0HF55G8pGU45cf/Remya-Bar?node-id=323-1746)
-are reused at runtime, with the global scheme variant, brightness and contrast.
+hours. With `weather.appearance` set to `weather`, the card and pill scheme is
+seeded by the largest accent of the condition's glyph (sun, moon, water, ice or
+bolt), with the global scheme variant, brightness and contrast. Cloudy and fog
+glyphs have no accent and use the app theme.
 
 Search text and forecast coordinates are sent to Open-Meteo's non-commercial
 API. Displayed values are rounded and localized by Remya. About lists the

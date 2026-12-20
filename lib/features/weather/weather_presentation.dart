@@ -12,32 +12,34 @@ import 'weather_backend.dart';
 
 const weatherSource = 'Weather data by Open-Meteo';
 
-// Card seed colours per condition, recorded in the Weather design spec.
+// Glyph, its largest accent and label per condition. The accent seeds the card;
+// glyphs without one are drawn in the ambient colour and keep the app theme.
 const _conditions = {
-  WeatherCondition.clear: ('clear-day', Color(0xFFF8AF18), 'Clear sky'),
+  WeatherCondition.clear: ('clear-day', WeatherAccent.sun, 'Clear sky'),
   WeatherCondition.partlyCloudy: (
     'partly-cloudy-day',
-    Color(0xFFE7EFFC),
+    WeatherAccent.sun,
     'Partly cloudy',
   ),
-  WeatherCondition.cloudy: ('overcast', Color(0xFF97A4BA), 'Cloudy'),
-  WeatherCondition.fog: ('fog', Color(0xFFEBF2FD), 'Fog'),
-  WeatherCondition.rain: ('rain', Color(0xFFA7C3F0), 'Rain'),
-  WeatherCondition.storm: ('thunderstorm', Color(0xFF58739A), 'Thunderstorm'),
-  WeatherCondition.snow: ('snow', Color(0xFFD6E8F7), 'Snow'),
+  WeatherCondition.cloudy: ('overcast', null, 'Cloudy'),
+  WeatherCondition.fog: ('fog', null, 'Fog'),
+  WeatherCondition.rain: ('rain', WeatherAccent.water, 'Rain'),
+  WeatherCondition.storm: ('thunderstorm', WeatherAccent.bolt, 'Thunderstorm'),
+  WeatherCondition.snow: ('snow', WeatherAccent.ice, 'Snow'),
   WeatherCondition.clearNight: (
     'clear-night',
-    Color(0xFF79BDD7),
+    WeatherAccent.moon,
     'Clear night',
   ),
   WeatherCondition.partlyCloudyNight: (
     'partly-cloudy-night',
-    Color(0xFFCBE2F3),
+    WeatherAccent.moon,
     'Partly cloudy night',
   ),
 };
 
-Color? weatherSeed(WeatherCondition? condition) => _conditions[condition]?.$2;
+Color? weatherSeed(WeatherCondition? condition) =>
+    _conditions[condition]?.$2?.dark;
 
 String weatherCondition(WeatherCondition? condition, int? code) =>
     switch (code) {

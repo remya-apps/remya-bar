@@ -358,6 +358,30 @@ void main() {
     ]);
   });
 
+  testWidgets('row buttons answer at once and double clicks open', (
+    tester,
+  ) async {
+    backend.show([_item(1, 'a.txt')]);
+    await pump(tester, panel());
+    await tester.pump();
+    final mouse = await tester.createGesture(kind: .mouse);
+    await mouse.addPointer(location: tester.getCenter(row(1)));
+    await tester.pump();
+    // Quick clicks on a button are two copies, not a double click on the row.
+    await tester.tap(find.byTooltip('Copy'));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byTooltip('Copy'));
+    await tester.pump();
+    expect(backend.calls, ['seen', 'copy [1]', 'copy [1]']);
+    final title = find.descendant(of: row(1), matching: find.text('a.txt'));
+    await tester.tap(title);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(title);
+    await tester.pump();
+    expect(backend.calls.last, 'open 1');
+    await mouse.removePointer();
+  });
+
   testWidgets('opens the location of files only', (tester) async {
     backend.show([_item(2, 'a.txt'), _item(1, 'note', kind: 'text')]);
     await pump(tester, panel());
@@ -367,8 +391,7 @@ void main() {
     await mouse.addPointer(location: tester.getCenter(row(2)));
     await tester.pump();
     await tester.tap(find.byTooltip('Open file location'));
-    // The row waits for a double click before its buttons get the tap.
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     await mouse.moveTo(tester.getCenter(row(1)));
     await tester.pump();
     expect(find.byTooltip('Open file location'), findsNothing);

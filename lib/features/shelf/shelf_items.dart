@@ -38,6 +38,21 @@ class _ShelfRow extends StatefulWidget {
 
 class _ShelfRowState extends State<_ShelfRow> {
   bool _hovered = false;
+  DateTime? _lastTap;
+
+  /// A double-tap recognizer would hold the gesture arena and delay the
+  /// action buttons, so double clicks are told apart by their timing here.
+  void _tap() {
+    final now = DateTime.now();
+    final last = _lastTap;
+    if (last != null && now.difference(last) < kDoubleTapTimeout) {
+      _lastTap = null;
+      widget.onOpen();
+    } else {
+      _lastTap = now;
+      widget.onSelect();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,8 +174,7 @@ class _ShelfRowState extends State<_ShelfRow> {
             onExit: (_) => setState(() => _hovered = false),
             child: InkWell(
               canRequestFocus: false,
-              onTap: widget.onSelect,
-              onDoubleTap: widget.onOpen,
+              onTap: _tap,
               child: Padding(
                 padding: const .all(8),
                 child: LayoutBuilder(

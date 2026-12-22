@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 via flake
 
-Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.5.0`.
+Add the release flake to your NixOS flake inputs. The module includes Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Add `inputs.remya-bar.nixosModules.default` to your system's `modules` list and rebuild.
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0). Verify the archive and run the bundled `tool/install.py`.
+First install [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0). Verify the archive and run the bundled `tool/install.py`.
 
 ```bash
 # Verify file checksum
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extract and install
-tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
-cd remya_bar-0.5.0-linux-x86_64
+tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
+cd remya_bar-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -270,9 +270,7 @@ A dedicated settings window covers the layout, weather, notifications, and AI qu
 
 ## ⚡ Performance
 
-**v0.5.0**: The resident bar uses 274 MiB and 5.6% of one CPU core while idle (3 displays, Intel Core Ultra 7 255H).
-
-Purpose, method and this result: [Benchmark](https://apps.remya.top/docs/bar/benchmark).
+**v0.6.0**: The resident bar uses 259 MiB and 9.1% of one CPU core while idle (3 displays, Intel Core Ultra 7 255H).
 
 ## ⌨️ Development
 
@@ -281,7 +279,7 @@ Stack, setup and checks are in the documentation:
 - [Development](https://apps.remya.top/docs/bar/development): stack, repository layout, bridge regeneration and checks
 - [Configuration and internals](https://apps.remya.top/docs/bar/internals): files, services and dependencies
 - [Command line](https://apps.remya.top/docs/bar/cli): flags, settings pages and shortcut signals
-- [Benchmark](https://apps.remya.top/docs/bar/benchmark): idle memory and CPU for v0.5.0
+- [Benchmark](https://apps.remya.top/docs/bar/benchmark): idle memory and CPU
 
 ## 📜 License
 

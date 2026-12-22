@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 über Flake
 
-Füge den Release-Flake zu den Eingaben deines NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.5.0`.
+Füge den Release-Flake zu den Eingaben deines NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Füge `inputs.remya-bar.nixosModules.default` zur `modules`-Liste deiner Systemkonfiguration hinzu und baue das System neu.
 
 ### 1c. Manuelle Installation unter Arch Linux aus dem Release-Archiv (x86_64)
 
-Installiere zuerst [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) oder neuer. Lade das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0) herunter. Prüfe das Archiv und führe das mitgelieferte `tool/install.py` aus.
+Installiere zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer. Lade das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0) herunter. Prüfe das Archiv und führe das mitgelieferte `tool/install.py` aus.
 
 ```bash
 # Datei-Prüfsumme verifizieren
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
-cd remya_bar-0.5.0-linux-x86_64
+tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
+cd remya_bar-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -270,9 +270,7 @@ Ein eigenes Einstellungsfenster umfasst Layout, Wetter, Benachrichtigungen und K
 
 ## ⚡ Leistung
 
-**v0.5.0**: Die residente Leiste belegt im Leerlauf 274 MiB und 5.6% eines CPU-Kerns (3 Bildschirme, Intel Core Ultra 7 255H).
-
-Zweck, Methode und dieses Ergebnis: [Benchmark](https://apps.remya.top/de/docs/bar/benchmark).
+**v0.6.0**: Die residente Leiste belegt im Leerlauf 259 MiB und 9.1% eines CPU-Kerns (3 Bildschirme, Intel Core Ultra 7 255H).
 
 ## ⌨️ Entwicklung
 
@@ -281,7 +279,7 @@ Stack, Einrichtung und Prüfungen stehen in der Dokumentation:
 - [Entwicklung](https://apps.remya.top/de/docs/bar/development): Stack, Repository, Bridge-Erzeugung und Prüfungen
 - [Konfiguration und Interna](https://apps.remya.top/de/docs/bar/internals): Dateien, Dienste und Abhängigkeiten
 - [Befehlszeile](https://apps.remya.top/de/docs/bar/cli): Flags, Einstellungsseiten und Kurzbefehle
-- [Benchmark](https://apps.remya.top/de/docs/bar/benchmark): freier Speicher und CPU für v0.5.0
+- [Benchmark](https://apps.remya.top/de/docs/bar/benchmark): Speicher- und CPU-Nutzung im Leerlauf
 
 ## 📜 Lizenz
 

@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 mediante flake
 
-Añade el flake de la versión a las entradas de tu flake de NixOS. El módulo incluye Remya Core `0.5.0`.
+Añade el flake de la versión a las entradas de tu flake de NixOS. El módulo incluye Remya Core `0.6.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema.
 
 ### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
 
-Instala primero [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) o posterior. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
+Instala primero [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) o posterior. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
-cd remya_bar-0.5.0-linux-x86_64
+tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
+cd remya_bar-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -270,9 +270,7 @@ Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificac
 
 ## ⚡ Rendimiento
 
-**v0.5.0**: La barra residente usa 274 MiB y el 5.6% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
-
-Propósito, método y este resultado: [Evaluación](https://apps.remya.top/es/docs/bar/benchmark).
+**v0.6.0**: La barra residente usa 259 MiB y el 9.1% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
 
 ## ⌨️ Desarrollo
 
@@ -281,7 +279,7 @@ La pila, la preparación y las comprobaciones están en la documentación:
 - [Desarrollo](https://apps.remya.top/es/docs/bar/development): pila, diseño del repositorio, regeneración del puente y comprobaciones
 - [Configuración e internos](https://apps.remya.top/es/docs/bar/internals): archivos, servicios y dependencias
 - [Línea de comandos](https://apps.remya.top/es/docs/bar/cli): opciones, páginas de ajustes y señales
-- [Evaluación](https://apps.remya.top/es/docs/bar/benchmark): memoria y CPU en reposo de la v0.5.0
+- [Evaluación](https://apps.remya.top/es/docs/bar/benchmark): memoria y CPU en reposo
 
 ## 📜 Licencia
 

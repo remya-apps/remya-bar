@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. 在 NixOS x86_64 上通过 flake 安装
 
-将发行版 flake 添加到 NixOS 配置的 flake 输入中。该模块包含 Remya Core `0.5.0`。
+将发行版 flake 添加到 NixOS 配置的 flake 输入中。该模块包含 Remya Core `0.6.0`。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
 ```
 
 在系统配置的 `modules` 列表中加入 `inputs.remya-bar.nixosModules.default`，然后重建系统。
 
 ### 1c. 在 Arch Linux 上使用发行压缩包手动安装（x86_64）
 
-请先安装 [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0) 下载 Linux x86_64 发行压缩包和 `SHA256SUMS`，校验后运行随附的 `tool/install.py`。
+请先安装 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更高版本。从 [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0) 下载 Linux x86_64 发行压缩包和 `SHA256SUMS`，校验后运行随附的 `tool/install.py`。
 
 ```bash
 # 校验文件哈希
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解压并安装
-tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
-cd remya_bar-0.5.0-linux-x86_64
+tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
+cd remya_bar-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -270,9 +270,7 @@ Shelf 接受通过拖放、剪贴板粘贴（Ctrl+V，也支持图片）或 `rem
 
 ## ⚡ 性能
 
-**v0.5.0**：常驻状态栏在空闲时占用 274 MiB 内存和单核 5.6% 的 CPU（3 台显示器，Intel Core Ultra 7 255H）。
-
-目的、方法和这次的结果： [性能测试](https://apps.remya.top/zh-CN/docs/bar/benchmark).
+**v0.6.0**：常驻状态栏在空闲时占用 259 MiB 内存和单核 9.1% 的 CPU（3 台显示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 开发
 
@@ -281,7 +279,7 @@ Shelf 接受通过拖放、剪贴板粘贴（Ctrl+V，也支持图片）或 `rem
 - [开发](https://apps.remya.top/zh-CN/docs/bar/development): 技术栈、仓库结构、桥接代码再生与检查
 - [配置与内部机制](https://apps.remya.top/zh-CN/docs/bar/internals): 文件、服务与依赖
 - [命令行](https://apps.remya.top/zh-CN/docs/bar/cli): 参数、设置页与快捷信号
-- [性能测试](https://apps.remya.top/zh-CN/docs/bar/benchmark): v0.5.0 的空闲内存与 CPU
+- [性能测试](https://apps.remya.top/zh-CN/docs/bar/benchmark): 空闲内存与 CPU
 
 ## 📜 许可证
 

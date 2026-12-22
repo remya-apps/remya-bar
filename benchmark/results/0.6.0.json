@@ -1,0 +1,25 @@
+{
+  "version": "0.6.0",
+  "measured_at": "2026-12-22T17:04:09+08:00",
+  "environment": {
+    "machine": "Intel Core Ultra 7 255H",
+    "displays": 3
+  },
+  "passed": true,
+  "summary": "The resident bar uses 259 MiB and 9.1% of one CPU core while idle (3 displays, Intel Core Ultra 7 255H).",
+  "metrics": [
+    {
+      "name": "memory",
+      "unit": "MiB",
+      "value": 259,
+      "limit": 375
+    },
+    {
+      "name": "cpu",
+      "unit": "% of one core",
+      "value": 9.1,
+      "limit": 16
+    }
+  ],
+  "bundle_sha256": "9cda07723b37683d6c5039dc4a9fb48fe7e527ae6a1d8207b7b96dc105334ffd"
+}

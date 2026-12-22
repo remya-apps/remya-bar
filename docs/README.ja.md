@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 に flake でインストール
 
-NixOS の flake 入力にリリースの flake を追加します。このモジュールには Remya Core `0.5.0` が含まれます。
+NixOS の flake 入力にリリースの flake を追加します。このモジュールには Remya Core `0.6.0` が含まれます。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.5.0/remya-bar-0.5.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
 ```
 
 NixOS 構成の `modules` リストに `inputs.remya-bar.nixosModules.default` を追加し、システムを再構築します。
 
 ### 1c. Arch Linux にリリースアーカイブから手動でインストール（x86_64）
 
-先に [Remya Core 0.5.0](https://github.com/remya-apps/remya-core/releases/tag/v0.5.0) 以降をインストールします。[Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.5.0) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
+先に [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 以降をインストールします。[Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0) から Linux x86_64 リリースアーカイブと `SHA256SUMS` をダウンロードします。アーカイブを検証し、同梱の `tool/install.py` を実行してください。
 
 ```bash
 # ファイルハッシュを検証
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 展開してインストール
-tar --zstd -xf remya_bar-0.5.0-linux-x86_64.tar.zst
-cd remya_bar-0.5.0-linux-x86_64
+tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
+cd remya_bar-0.6.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -270,9 +270,7 @@ Shelf は、ドラッグアンドドロップ、クリップボードからの�
 
 ## ⚡ パフォーマンス
 
-**v0.5.0**: 常駐するバーは、アイドル時に 274 MiB と CPU 1 コアの 5.6% を使います（ディスプレイ 3 台、Intel Core Ultra 7 255H）。
-
-目的、方法、今回の結果: [ベンチマーク](https://apps.remya.top/ja/docs/bar/benchmark).
+**v0.6.0**: 常駐するバーは、アイドル時に 259 MiB と CPU 1 コアの 9.1% を使います（ディスプレイ 3 台、Intel Core Ultra 7 255H）。
 
 ## ⌨️ 開発
 
@@ -281,7 +279,7 @@ Shelf は、ドラッグアンドドロップ、クリップボードからの�
 - [開発](https://apps.remya.top/ja/docs/bar/development): 技術構成、リポジトリ構成、ブリッジ再生成、確認
 - [構成と内部](https://apps.remya.top/ja/docs/bar/internals): ファイル、サービス、依存関係
 - [コマンドライン](https://apps.remya.top/ja/docs/bar/cli): フラグ、設定ページ、ショートカット信号
-- [ベンチマーク](https://apps.remya.top/ja/docs/bar/benchmark): v0.5.0 のアイドル時メモリと CPU
+- [ベンチマーク](https://apps.remya.top/ja/docs/bar/benchmark): アイドル時メモリと CPU
 
 ## 📜 ライセンス
 

@@ -8,6 +8,7 @@ import 'package:remya_bar/features/battery/battery_card.dart';
 import 'package:remya_bar/features/media/media_preview.dart';
 import 'package:remya_bar/features/popups/bar_popup.dart';
 import 'package:remya_bar/features/system/system_backend.dart';
+import 'package:remya_bar/widgets/bar_pill.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 Widget _host(Widget child, {double scale = 1}) => BarPopupScope(
@@ -189,10 +190,13 @@ void main() {
         .colorScheme;
     Color fillFor({bool low = false, bool saver = false}) =>
         batteryColors(scheme, isLow: low, isPowerSaver: saver).fill;
+    Color? cardSeed() =>
+        tester.widget<BarPill>(find.byType(BarPill)).card?.seedColor;
 
     expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
     expect(find.text('100'), findsOneWidget);
     expect(_batteryFillColor(tester), fillFor());
+    expect(cardSeed(), batterySeedColor(isLow: false, isPowerSaver: false));
     final track = tester.getRect(find.byType(Stack).last);
     expect(track.size, const Size(50, 24));
     expect(
@@ -206,6 +210,7 @@ void main() {
       _host(const BarBattery(level: 80, isPowerSaver: true, isCharging: false)),
     );
     expect(_batteryFillColor(tester), fillFor(saver: true));
+    expect(cardSeed(), batterySeedColor(isLow: false, isPowerSaver: true));
     expect(tester.getSize(_batteryFill()).width, closeTo(50 * 0.8, 0.01));
 
     await tester.pumpWidget(_host(const BarBattery(level: 3)));
@@ -228,6 +233,7 @@ void main() {
     expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
     expect(find.text('20'), findsOneWidget);
     expect(_batteryFillColor(tester), fillFor(low: true));
+    expect(cardSeed(), batterySeedColor(isLow: true, isPowerSaver: true));
 
     await tester.pumpWidget(
       _host(

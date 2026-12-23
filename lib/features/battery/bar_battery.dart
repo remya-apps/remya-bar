@@ -15,6 +15,18 @@ const _chargeSeed = 0xFF3FA34D;
 const _saverSeed = 0xFFF2C200;
 const _lowSeed = 0xFFD32F2F;
 
+/// Seed color for the battery state. Fixed hues keep low, power saver and
+/// normal distinct under any primary color, and also seed the battery card.
+@visibleForTesting
+Color batterySeedColor({required bool isLow, required bool isPowerSaver}) =>
+    Color(
+      isLow
+          ? _lowSeed
+          : isPowerSaver
+          ? _saverSeed
+          : _chargeSeed,
+    );
+
 /// Gauge colors from one tonal palette. One label tone reads on both the
 /// fill and the track, so the number never changes color at the fill edge.
 @visibleForTesting
@@ -23,12 +35,8 @@ const _lowSeed = 0xFFD32F2F;
   required bool isLow,
   required bool isPowerSaver,
 }) {
-  final seed = isLow
-      ? _lowSeed
-      : isPowerSaver
-      ? _saverSeed
-      : _chargeSeed;
-  final palette = TonalPalette.fromHct(Hct.fromInt(seed));
+  final seed = batterySeedColor(isLow: isLow, isPowerSaver: isPowerSaver);
+  final palette = TonalPalette.fromHct(Hct.fromInt(seed.toARGB32()));
   final dark = scheme.brightness == .dark;
   return (
     fill: Color(palette.get(dark ? 40 : 70)),
@@ -81,6 +89,7 @@ class BarBattery extends StatelessWidget {
     final powerSaver = isPowerSaver ?? false;
 
     final scheme = Theme.of(context).colorScheme;
+    final seed = batterySeedColor(isLow: low, isPowerSaver: powerSaver);
     final colors = batteryColors(scheme, isLow: low, isPowerSaver: powerSaver);
     final baseStyle =
         Theme.of(context).textTheme.labelLarge ?? const TextStyle();
@@ -94,6 +103,7 @@ class BarBattery extends StatelessWidget {
         card: BarPillCard(
           kind: 'battery',
           size: const Size(420, 560),
+          seedColor: seed,
           data: _batteryCardData(battery, power),
           loadData: cardSnapshot == null
               ? null

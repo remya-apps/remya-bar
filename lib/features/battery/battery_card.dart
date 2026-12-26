@@ -386,9 +386,9 @@ class _PowerModes extends StatelessWidget {
   });
 
   static const modes = {
-    'power-saver': 'Saver',
-    'balanced': 'Balanced',
-    'performance': 'Performance',
+    'power-saver': ('Saver', Icons.energy_savings_leaf_rounded),
+    'balanced': ('Balanced', Icons.balance_rounded),
+    'performance': ('Perf', Icons.speed_rounded),
   };
 
   final Object? selected;
@@ -427,7 +427,9 @@ class _PowerModes extends StatelessWidget {
                     borderRadius: selected == mode.key || stacked
                         ? .circular(20)
                         : .horizontal(
-                            left: const Radius.circular(8),
+                            left: Radius.circular(
+                              mode.key == 'power-saver' ? 20 : 8,
+                            ),
                             right: Radius.circular(
                               mode.key == 'performance' ? 20 : 8,
                             ),
@@ -444,7 +446,21 @@ class _PowerModes extends StatelessWidget {
                           });
                         }
                       },
-                child: Text(mode.value, textAlign: .center),
+                child: Row(
+                  mainAxisSize: .min,
+                  mainAxisAlignment: .center,
+                  spacing: 4,
+                  children: [
+                    Icon(mode.value.$2, size: 16),
+                    Flexible(
+                      child: Text(
+                        mode.value.$1,
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ];

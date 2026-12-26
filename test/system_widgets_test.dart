@@ -75,7 +75,7 @@ void main() {
       ),
     );
     final rows = {
-      for (final label in ['Saver', 'Balanced', 'Performance'])
+      for (final label in ['Saver', 'Balanced', 'Perf'])
         tester.getCenter(find.text(label)).dy,
     };
     expect(rows, hasLength(1));

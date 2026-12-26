@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 import '../clock/calendar_dates.dart';
 import '../../widgets/bar_setup_prompt.dart';
@@ -245,6 +246,7 @@ class _TasksBlockState extends State<TasksBlock> {
 
     final nonEmpty = groups.entries.where((group) => group.value.isNotEmpty);
     final local = MaterialLocalizations.of(context);
+    final formats = RemyaFormats.of(context);
     final email = store.account?.email;
     final theme = Theme.of(context);
     return [
@@ -272,7 +274,7 @@ class _TasksBlockState extends State<TasksBlock> {
             dateLabel:
                 (group == _TaskGroup.upcoming || group == _TaskGroup.later) &&
                     task.scheduled != null
-                ? _dateLabel(task.scheduled!, today, group)
+                ? _dateLabel(task.scheduled!, today, group, formats)
                 : null,
             first: index == 0,
             last: index == rows.length - 1,
@@ -445,15 +447,19 @@ void _sortByScheduled(List<GoogleTask> list) {
   });
 }
 
-String _dateLabel(DateTime due, DateTime today, _TaskGroup group) {
+String _dateLabel(
+  DateTime due,
+  DateTime today,
+  _TaskGroup group,
+  RemyaFormats formats,
+) {
   if (group == _TaskGroup.upcoming) {
     final offset = calendarDay(due).difference(today).inDays;
     return DateFormat(offset <= 3 ? 'EEE' : 'EEE d', 'en_US').format(due);
   }
-  return DateFormat(
-    due.year == today.year ? 'MMM d' : 'MMM d, y',
-    'en_US',
-  ).format(due);
+  return due.year == today.year
+      ? formats.monthDay(due)
+      : formats.shortDate(due);
 }
 
 class _TaskSkeleton extends StatelessWidget {

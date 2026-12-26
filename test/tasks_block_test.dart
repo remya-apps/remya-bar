@@ -6,6 +6,9 @@ import 'package:remya_bar/features/tasks/tasks_block.dart';
 import 'package:remya_bar/features/tasks/tasks_preferences.dart';
 import 'package:remya_bar/features/tasks/tasks_store.dart';
 import 'package:remya_client/remya_client.dart';
+import 'package:remya_ui/remya_ui.dart';
+
+import 'support/fixed_formats.dart';
 
 final _today = DateTime(2026, 11, 23);
 
@@ -112,6 +115,7 @@ Future<void> _mount(
   WidgetTester tester,
   _Tasks store, {
   TasksPreferences preferences = const TasksPreferences(),
+  FormatsConfig formatsConfig = const FormatsConfig(dateFormat: 'iso'),
   bool scrollable = true,
   double textScale = 1,
   VoidCallback? onSettings,
@@ -119,6 +123,8 @@ Future<void> _mount(
   await tester.binding.setSurfaceSize(const Size(420, 560));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   addTearDown(store.dispose);
+  final formats = await fixedFormats(formatsConfig);
+  addTearDown(formats.dispose);
   final block = TasksBlock(
     store: store,
     preferences: preferences,
@@ -130,7 +136,7 @@ Future<void> _mount(
     MaterialApp(
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: .linear(textScale)),
-        child: child!,
+        child: RemyaFormatsScope(controller: formats, child: child!),
       ),
       home: Material(
         child: Padding(
@@ -212,19 +218,6 @@ void main() {
       tester.getTopLeft(find.text('Without due date')).dy,
       greaterThan(tester.getTopLeft(find.text('Due Friday')).dy),
     );
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('Later this year'), findsOneWidget);
-    expect(find.text('Dec 1'), findsOneWidget);
-    expect(find.text('Next year'), findsOneWidget);
-    expect(find.text('Jan 7, 2027'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Later')).dy,
-      greaterThan(tester.getTopLeft(find.text('Without due date')).dy),
-    );
-    expect(
-      tester.getTopLeft(find.text('Later this year')).dy,
-      lessThan(tester.getTopLeft(find.text('Next year')).dy),
-    );
     for (final title in [
       'Overdue',
       'Already done',
@@ -246,6 +239,22 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Upcoming')).dy),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('Next year'),
+      120,
+      scrollable: find.byType(Scrollable),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('Later this year'), findsOneWidget);
+    expect(find.text('12-01'), findsOneWidget);
+    expect(find.text('Next year'), findsOneWidget);
+    expect(find.text('2027-01-07'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Later this year')).dy,
+      lessThan(tester.getTopLeft(find.text('Next year')).dy),
+    );
+
     await tester.pumpWidget(const SizedBox.shrink());
     expect(store.openCards, isEmpty);
   });
@@ -261,12 +270,13 @@ void main() {
       tester,
       store,
       preferences: const TasksPreferences(upcomingDays: 3),
+      formatsConfig: const FormatsConfig(dateFormat: 'dmy'),
     );
     expect(find.text('Today'), findsNothing);
     expect(find.text('No tasks'), findsNothing);
     expect(find.text('Later'), findsOneWidget);
     expect(find.text('Due Friday'), findsOneWidget);
-    expect(find.text('Nov 27'), findsOneWidget);
+    expect(find.text('27/11'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Later')).dy,
       greaterThan(tester.getTopLeft(find.text('No date')).dy),

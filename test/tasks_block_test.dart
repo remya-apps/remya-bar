@@ -184,7 +184,8 @@ void main() {
       _task('Without due date', days: null),
       _task('Due Tuesday', days: 1),
       _task('Due Friday', days: 4),
-      _task('Too far', days: 8),
+      _task('Next year', days: 45),
+      _task('Later this year', days: 8),
       _task('Overdue', days: -1),
       _task('Already done', completed: true),
       _task('Hidden list', list: 'home'),
@@ -211,8 +212,20 @@ void main() {
       tester.getTopLeft(find.text('Without due date')).dy,
       greaterThan(tester.getTopLeft(find.text('Due Friday')).dy),
     );
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('Later this year'), findsOneWidget);
+    expect(find.text('Dec 1'), findsOneWidget);
+    expect(find.text('Next year'), findsOneWidget);
+    expect(find.text('Jan 7, 2027'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Later')).dy,
+      greaterThan(tester.getTopLeft(find.text('Without due date')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('Later this year')).dy,
+      lessThan(tester.getTopLeft(find.text('Next year')).dy),
+    );
     for (final title in [
-      'Too far',
       'Overdue',
       'Already done',
       'Hidden list',
@@ -251,7 +264,13 @@ void main() {
     );
     expect(find.text('Today'), findsNothing);
     expect(find.text('No tasks'), findsNothing);
-    expect(find.text('Due Friday'), findsNothing);
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('Due Friday'), findsOneWidget);
+    expect(find.text('Nov 27'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Later')).dy,
+      greaterThan(tester.getTopLeft(find.text('No date')).dy),
+    );
     final semantics = tester.ensureSemantics();
     await tester.pump();
     try {
@@ -264,10 +283,11 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Upcoming')).dy),
     );
 
-    await tester.tap(find.byTooltip('Working on'));
+    await tester.tap(find.byTooltip('Working on').first);
     await tester.pumpAndSettle();
     expect(find.text('Upcoming'), findsNothing);
     expect(find.text('No date'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove from Working on'));
     await tester.pumpAndSettle();

@@ -235,22 +235,13 @@ class _TasksBlockState extends State<TasksBlock> {
       } else if (days == null ||
           (days > 0 && days <= preferences.upcomingDays)) {
         groups[_TaskGroup.upcoming]!.add(task);
+      } else if (days > preferences.upcomingDays) {
+        groups[_TaskGroup.later]!.add(task);
       }
     }
 
-    final upcoming = groups[_TaskGroup.upcoming]!;
-    final order = {
-      for (final (index, task) in upcoming.indexed) task.key: index,
-    };
-    upcoming.sort((a, b) {
-      final due = switch ((a.scheduled, b.scheduled)) {
-        (final a?, final b?) => a.compareTo(b),
-        (null, null) => 0,
-        (null, _) => 1,
-        (_, null) => -1,
-      };
-      return due != 0 ? due : order[a.key]!.compareTo(order[b.key]!);
-    });
+    _sortByScheduled(groups[_TaskGroup.upcoming]!);
+    _sortByScheduled(groups[_TaskGroup.later]!);
 
     final nonEmpty = groups.entries.where((group) => group.value.isNotEmpty);
     final local = MaterialLocalizations.of(context);
@@ -278,8 +269,10 @@ class _TasksBlockState extends State<TasksBlock> {
             dueLabel: task.scheduled == null
                 ? null
                 : local.formatFullDate(task.scheduled!),
-            dateLabel: group == _TaskGroup.upcoming && task.scheduled != null
-                ? _upcomingLabel(task.scheduled!, today)
+            dateLabel:
+                (group == _TaskGroup.upcoming || group == _TaskGroup.later) &&
+                    task.scheduled != null
+                ? _dateLabel(task.scheduled!, today, group)
                 : null,
             first: index == 0,
             last: index == rows.length - 1,
@@ -431,16 +424,36 @@ class _TaskListClip extends CustomClipper<Rect> {
 enum _TaskGroup {
   workingOn('Working on'),
   today('Today'),
-  upcoming('Upcoming');
+  upcoming('Upcoming'),
+  later('Later');
 
   const _TaskGroup(this.label);
 
   final String label;
 }
 
-String _upcomingLabel(DateTime due, DateTime today) {
-  final offset = calendarDay(due).difference(today).inDays;
-  return DateFormat(offset <= 3 ? 'EEE' : 'EEE d', 'en_US').format(due);
+void _sortByScheduled(List<GoogleTask> list) {
+  final order = {for (final (index, task) in list.indexed) task.key: index};
+  list.sort((a, b) {
+    final due = switch ((a.scheduled, b.scheduled)) {
+      (final a?, final b?) => a.compareTo(b),
+      (null, null) => 0,
+      (null, _) => 1,
+      (_, null) => -1,
+    };
+    return due != 0 ? due : order[a.key]!.compareTo(order[b.key]!);
+  });
+}
+
+String _dateLabel(DateTime due, DateTime today, _TaskGroup group) {
+  if (group == _TaskGroup.upcoming) {
+    final offset = calendarDay(due).difference(today).inDays;
+    return DateFormat(offset <= 3 ? 'EEE' : 'EEE d', 'en_US').format(due);
+  }
+  return DateFormat(
+    due.year == today.year ? 'MMM d' : 'MMM d, y',
+    'en_US',
+  ).format(due);
 }
 
 class _TaskSkeleton extends StatelessWidget {

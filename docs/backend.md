@@ -543,8 +543,10 @@ weather data and location search sources. See
 ## Google Tasks
 
 The clock card is the only Tasks surface. It groups incomplete tasks as Working
-on, Today and Upcoming. Undated tasks appear after dated tasks in Upcoming and
-are included at every Upcoming range. Tasks and Calendar share the Google account,
+on, Today, Upcoming and Later. Undated tasks appear after dated tasks in
+Upcoming and are included at every Upcoming range; tasks scheduled beyond the
+Upcoming range appear in Later sorted by due date. Tasks and Calendar share the
+Google account,
 browser authorization and account selection in Google app links. Bar sends
 calendar and task URLs directly to the desktop OpenURI portal over the session
 bus, including signed meeting links. Settings →

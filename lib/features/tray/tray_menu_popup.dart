@@ -1,7 +1,73 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'tray_icon.dart';
+
+const trayMenuMaxHeight = 480.0;
+
+TextStyle? _rowStyle(ThemeData theme) =>
+    theme.textTheme.bodySmall?.copyWith(fontSize: 14);
+
+TextStyle? _titleStyle(ThemeData theme) =>
+    theme.textTheme.bodySmallEmphasized?.copyWith(fontSize: 12);
+
+/// The window width that fits the labels of one menu page, within limits.
+double trayMenuWidth(BuildContext context, Map<String, Object?> data) {
+  final theme = Theme.of(context);
+  final scaler = MediaQuery.textScalerOf(context);
+  final scale = scaler.scale(14) / 14;
+  final minWidth = (160 * scale).clamp(160.0, 420.0);
+  final maxWidth = (280 * scale).clamp(280.0, 420.0);
+  final painter = TextPainter(
+    textDirection: Directionality.of(context),
+    textScaler: scaler,
+    maxLines: 1,
+  );
+  var width = minWidth;
+  void fit(String label, TextStyle? style, double chrome) {
+    if (width >= maxWidth) return;
+    painter
+      ..text = TextSpan(text: label, style: style)
+      ..layout();
+    // One spare pixel keeps rounding from truncating the widest label.
+    width = math.max(width, painter.width.ceilToDouble() + 1 + chrome);
+  }
+
+  // Menu and row padding, the icon slot and its gap.
+  const row = 8 + 24 + 18 + 12.0;
+  final style = _rowStyle(theme);
+  final root = data['parent'] == 0;
+  fit(
+    data['title'] as String,
+    root ? _titleStyle(theme) : style,
+    root ? 8 + 24 + 18 + 8 : row,
+  );
+  if (root && data['canFold'] == true) {
+    fit(_foldLabel(data), style, row);
+  }
+  if (data['nativeMenu'] == true) {
+    fit(_openLabel, style, row);
+    fit(_nativeLabel, style, row);
+  }
+  for (final entry in (data['entries'] as List).whereType<Map>()) {
+    if (entry['separator'] == true) continue;
+    fit(
+      entry['label'] as String,
+      style,
+      entry['submenu'] == true ? row + 12 + 18 : row,
+    );
+  }
+  painter.dispose();
+  return math.min(width, maxWidth);
+}
+
+const _openLabel = 'Open application';
+const _nativeLabel = 'Application menu';
+
+String _foldLabel(Map<String, Object?> data) =>
+    data['folded'] == true ? 'Pin to tray' : 'Move to overflow';
 
 class TrayMenuPopup extends StatefulWidget {
   const TrayMenuPopup({super.key, required this.data, required this.onAction});
@@ -14,6 +80,42 @@ class TrayMenuPopup extends StatefulWidget {
 
 class _TrayMenuPopupState extends State<TrayMenuPopup> {
   bool _busy = false;
+  final _focus = FocusNode(debugLabel: 'Tray menu', skipTraversal: true);
+
+  @override
+  void didUpdateWidget(TrayMenuPopup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Changing page removes the focused row.
+    if (oldWidget.data['parent'] != widget.data['parent']) {
+      _focus.requestFocus();
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _focusEdge({required bool last}) {
+    final rows = _focus.traversalDescendants;
+    if (rows.isEmpty) return;
+    final row = last ? rows.last : rows.first;
+    row.requestFocus();
+    Scrollable.ensureVisible(
+      row.context!,
+      alignmentPolicy: last ? .keepVisibleAtEnd : .keepVisibleAtStart,
+    );
+  }
+
+  void _moveFocus({required bool forward}) {
+    final row = FocusManager.instance.primaryFocus;
+    if (row == null || row == _focus) {
+      _focusEdge(last: !forward);
+    } else {
+      forward ? row.nextFocus() : row.previousFocus();
+    }
+  }
 
   Future<void> _dispatch(String action, [Map<String, Object?>? entry]) async {
     if (_busy && action != 'close') return;
@@ -37,14 +139,24 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
     final lastDivider = entries.lastIndexWhere(
       (entry) => entry['separator'] == true,
     );
-    final destructiveIndex = entries.indexWhere(_isDestructive);
-    final foldIndex = lastDivider == -1 ? destructiveIndex : lastDivider;
+    final tailStart = lastDivider == -1
+        ? entries.indexWhere(_isDestructive)
+        : lastDivider + 1;
+    final pinTail =
+        root &&
+        tailStart != -1 &&
+        entries.length - tailStart <= 3 &&
+        entries.skip(tailStart).any(_isDestructive);
+    final tail = pinTail ? entries.sublist(tailStart) : const <Map>[];
+    final body = !pinTail
+        ? entries
+        : entries.sublist(0, lastDivider == -1 ? tailStart : lastDivider);
     final canFold = root && data['canFold'] == true;
     final colors = Theme.of(context).colorScheme;
-    final titleStyle = Theme.of(context).textTheme.bodySmallEmphasized
-        ?.copyWith(fontSize: 12, color: colors.onSurfaceVariant);
+    final titleStyle = _titleStyle(Theme.of(context))
+        ?.copyWith(color: colors.onSurfaceVariant);
     final fold = _MenuRow(
-      label: data['folded'] == true ? 'Pin to tray' : 'Move to overflow',
+      label: _foldLabel(data),
       icon: data['folded'] == true
           ? const Icon(Icons.push_pin_outlined)
           : const _DrawerIcon(),
@@ -57,86 +169,115 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
         if (!root)
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
               _dispatch('tray.back'),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _moveFocus(forward: true),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            _moveFocus(forward: false),
+        const SingleActivator(LogicalKeyboardKey.home): () =>
+            _focusEdge(last: false),
+        const SingleActivator(LogicalKeyboardKey.end): () =>
+            _focusEdge(last: true),
       },
-      child: Focus(
-        autofocus: true,
-        child: Material(
-          color: colors.surfaceContainer,
-          borderRadius: .circular(16),
-          elevation: 2,
-          clipBehavior: .antiAlias,
-          child: Padding(
-            padding: const .all(4),
-            child: Column(
-              mainAxisSize: .min,
-              crossAxisAlignment: .stretch,
-              children: [
-                if (root)
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 32),
-                    padding: const .symmetric(horizontal: 12, vertical: 5),
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        TrayIcon(data: data['artwork'] as Map, size: 18),
-                        Expanded(
-                          child: Text(
-                            data['title'] as String,
-                            style: titleStyle,
-                            overflow: .ellipsis,
-                          ),
+      // Reading order would mix clipped rows with the pinned ones below them.
+      child: FocusTraversalGroup(
+        policy: WidgetOrderTraversalPolicy(),
+        child: Focus(
+          focusNode: _focus,
+          autofocus: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: trayMenuMaxHeight),
+            child: Material(
+              color: colors.surfaceContainer,
+              borderRadius: .circular(16),
+              elevation: 2,
+              clipBehavior: .antiAlias,
+              child: Padding(
+                padding: const .all(4),
+                child: Column(
+                  mainAxisSize: .min,
+                  crossAxisAlignment: .stretch,
+                  children: [
+                    if (root)
+                      Container(
+                        constraints: const BoxConstraints(minHeight: 32),
+                        padding: const .symmetric(horizontal: 12, vertical: 5),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            TrayIcon(data: data['artwork'] as Map, size: 18),
+                            Expanded(
+                              child: Text(
+                                data['title'] as String,
+                                style: titleStyle,
+                                overflow: .ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  )
-                else
-                  _MenuRow(
-                    label: data['title'] as String,
-                    icon: const Icon(Icons.chevron_left_rounded),
-                    onTap: _busy ? null : () => _dispatch('tray.back'),
-                  ),
-                const _MenuDivider(),
-                if (data['nativeMenu'] == true) ...[
-                  _MenuRow(
-                    label: 'Open application',
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    onTap: _busy ? null : () => _dispatch('tray.activate'),
-                  ),
-                  _MenuRow(
-                    label: 'Application menu',
-                    icon: const Icon(Icons.more_horiz_rounded),
-                    onTap: _busy ? null : () => _dispatch('tray.context'),
-                  ),
-                ],
-                for (final (index, entry) in entries.indexed) ...[
-                  if (index == foldIndex && canFold) ...[
-                    fold,
-                    if (lastDivider == -1) const _MenuDivider(),
+                      )
+                    else
+                      _MenuRow(
+                        label: data['title'] as String,
+                        icon: const Icon(Icons.chevron_left_rounded),
+                        onTap: _busy ? null : () => _dispatch('tray.back'),
+                      ),
+                    if (body.isNotEmpty ||
+                        data['nativeMenu'] == true ||
+                        !root) ...[
+                      const _MenuDivider(),
+                      Flexible(
+                        child: _MenuScroll(
+                          key: PageStorageKey((data['token'], data['parent'])),
+                          children: [
+                            if (data['nativeMenu'] == true) ...[
+                              _MenuRow(
+                                label: _openLabel,
+                                icon: const Icon(Icons.open_in_new_rounded),
+                                onTap: _busy
+                                    ? null
+                                    : () => _dispatch('tray.activate'),
+                              ),
+                              _MenuRow(
+                                label: _nativeLabel,
+                                icon: const Icon(Icons.more_horiz_rounded),
+                                onTap: _busy
+                                    ? null
+                                    : () => _dispatch('tray.context'),
+                              ),
+                            ],
+                            for (final entry in body) _entry(entry),
+                            if (entries.isEmpty && !root)
+                              const _MenuRow(label: 'No menu items'),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (canFold) ...[const _MenuDivider(), fold],
+                    if (tail.isNotEmpty) ...[
+                      const _MenuDivider(),
+                      for (final entry in tail) _entry(entry),
+                    ],
+                    if (data['error'] case final String error)
+                      Padding(
+                        padding: const .all(12),
+                        child: Text(
+                          error,
+                          style: TextStyle(color: colors.error),
+                        ),
+                      ),
                   ],
-                  if (entry['separator'] == true)
-                    const _MenuDivider()
-                  else
-                    _applicationRow(entry),
-                ],
-                if (entries.isEmpty && !root)
-                  const _MenuRow(label: 'No menu items'),
-                if (canFold && foldIndex == -1) ...[
-                  if (entries.isNotEmpty || data['nativeMenu'] == true)
-                    const _MenuDivider(),
-                  fold,
-                ],
-                if (data['error'] case final String error)
-                  Padding(
-                    padding: const .all(12),
-                    child: Text(error, style: TextStyle(color: colors.error)),
-                  ),
-              ],
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _entry(Map entry) => entry['separator'] == true
+      ? const _MenuDivider()
+      : _applicationRow(entry);
 
   Widget _applicationRow(Map entry) {
     final label = entry['label'] as String;
@@ -222,6 +363,45 @@ class _DrawerPainter extends CustomPainter {
   bool shouldRepaint(_DrawerPainter oldDelegate) => oldDelegate.color != color;
 }
 
+class _MenuScroll extends StatefulWidget {
+  const _MenuScroll({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  State<_MenuScroll> createState() => _MenuScrollState();
+}
+
+class _MenuScrollState extends State<_MenuScroll> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+    child: Scrollbar(
+      controller: _controller,
+      thumbVisibility: true,
+      thickness: 4,
+      child: SingleChildScrollView(
+        controller: _controller,
+        // Scrolling moves one layer instead of repainting every row.
+        child: RepaintBoundary(
+          child: Column(
+            mainAxisSize: .min,
+            crossAxisAlignment: .stretch,
+            children: widget.children,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _MenuDivider extends StatelessWidget {
   const _MenuDivider();
 
@@ -269,7 +449,7 @@ class _MenuRow extends StatelessWidget {
         shape: .all(RoundedRectangleBorder(borderRadius: .circular(12))),
         // A menu row, not a button: no expressive disabled container.
         backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-        textStyle: .all(theme.textTheme.bodySmall?.copyWith(fontSize: 14)),
+        textStyle: .all(_rowStyle(theme)),
         foregroundColor: .resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? theme.colorScheme.onSurface.withValues(alpha: .38)
@@ -295,10 +475,37 @@ class _MenuRow extends StatelessWidget {
               child: icon ?? const SizedBox.shrink(),
             ),
           ),
-          Expanded(child: Text(label, maxLines: 2, overflow: .ellipsis)),
+          Expanded(child: _MenuLabel(label)),
           if (submenu) const Icon(Icons.chevron_right_rounded, size: 18),
         ],
       ),
     );
   }
+}
+
+class _MenuLabel extends StatelessWidget {
+  const _MenuLabel(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: DefaultTextStyle.of(context).style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout(maxWidth: constraints.maxWidth);
+      final truncated = painter.didExceedMaxLines;
+      painter.dispose();
+      final text = Text(label, maxLines: 1, overflow: .ellipsis);
+      return truncated
+          ? Tooltip(
+              message: label,
+              waitDuration: const Duration(milliseconds: 500),
+              child: text,
+            )
+          : text;
+    },
+  );
 }

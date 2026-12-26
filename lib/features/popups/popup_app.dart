@@ -363,8 +363,8 @@ class _BarPopupAppState extends State<BarPopupApp>
             )
           : _kind == 'datetime'
           ? _content(details, textScale)
-          : _ScrollUnlessCard(
-              card: _card,
+          : _PopupOverflow(
+              scrollsBody: _card || _kind == 'tray-menu',
               bottom: _bottom,
               child: PopupMeasure(
                 generation: _fitsInput ? _opening : _contentGeneration,
@@ -583,20 +583,20 @@ class _TooltipContent extends StatelessWidget {
   }
 }
 
-/// Scrolls overlong popups as a whole. Cards instead keep their shape and
-/// header fixed and scroll only their body.
-class _ScrollUnlessCard extends StatelessWidget {
-  const _ScrollUnlessCard({
-    required this.card,
+/// Scrolls overlong popups as a whole. Cards and tray menus instead keep their
+/// shape and header fixed and scroll only their body.
+class _PopupOverflow extends StatelessWidget {
+  const _PopupOverflow({
+    required this.scrollsBody,
     required this.bottom,
     required this.child,
   });
   final bool bottom;
-  final bool card;
+  final bool scrollsBody;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => card
+  Widget build(BuildContext context) => scrollsBody
       ? Align(alignment: bottom ? .bottomCenter : .topCenter, child: child)
       : SingleChildScrollView(child: child);
 }

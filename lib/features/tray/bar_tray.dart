@@ -15,6 +15,7 @@ import '../../widgets/bar_tooltip.dart';
 import '../popups/bar_popup.dart';
 import 'tray_backend.dart';
 import 'tray_icon.dart';
+import 'tray_menu_popup.dart';
 
 const _menuKind = 'tray-menu';
 const _motion = Duration(milliseconds: 240);
@@ -225,8 +226,8 @@ class BarTrayState extends State<BarTray> {
       ],
     };
     final size = Size(
-      (200 * _textScale).clamp(200, 420),
-      ((entries?.length ?? 2) * 36.0 + 98).clamp(64, 720),
+      trayMenuWidth(context, data),
+      ((entries?.length ?? 2) * 36.0 + 98).clamp(64, trayMenuMaxHeight),
     );
     final popup = widget.popup;
     if (popup == null) return;

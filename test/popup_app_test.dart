@@ -108,6 +108,29 @@ void main() {
     expect(fitted.last, greaterThan(initial.single));
   });
 
+  testWidgets('long tray menu fits a short output and keeps its footer', (
+    tester,
+  ) async {
+    final calls = await _popup(tester, const Size(280, 300));
+    await _content(tester, 'tray-menu', {
+      'token': 1,
+      'parent': 0,
+      'title': 'App',
+      'artwork': const <String, Object?>{},
+      'canFold': true,
+      'folded': false,
+      'entries': [
+        for (var id = 1; id <= 40; id++)
+          {'id': id, 'label': 'Item $id', 'enabled': true},
+      ],
+    }, opening: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Move to overflow').hitTestable(), findsOneWidget);
+    expect(calls.lastWhere((call) => call.method == 'resize').arguments, {
+      'height': 480,
+    });
+  });
+
   testWidgets('notification popup clears hidden content and can reopen', (
     tester,
   ) async {

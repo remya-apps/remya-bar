@@ -343,6 +343,13 @@ and path matched (or refreshes the item list on watcher or owner changes) and
 emits only changed snapshots; Dart re-runs icon lookup only when item icon
 names or paths change or the GTK icon theme invalidates. Passive or
 disconnected items hide.
+
+Each tray menu page is as wide as its longest label needs, from 160 to 280 px at
+100% text scale, and at most 480 px high, or the usable output height if smaller. The application header (Back in submenus) and the overflow action stay
+fixed while application entries scroll with a persistent scrollbar. A trailing
+group of up to three entries that contains Quit is pinned below them. Labels use
+one line and show their full text in a tooltip when truncated. Up and Down move
+between enabled rows, Home and End jump to the first and last.
 Icons validate ARGB or resolve through GTK. Menus load one level at a time with
 AboutToShow/GetLayout and revalidate enabled leaf actions before Event. Activation,
 secondary activation and scrolling target the current D-Bus owner. Without a

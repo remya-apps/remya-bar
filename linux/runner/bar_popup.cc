@@ -119,6 +119,23 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
     fl_value_set_string_take(details, "keyboardOpen", fl_value_new_bool(open_keyboard != nullptr));
     fl_value_set_string(content, "data", details);
   }
+  // Each tray menu page has its own width.
+  if (!opening && state->window != nullptr && g_strcmp0(kind_of(content), "tray-menu") == 0) {
+    FlValue* size = fl_value_lookup_string(content, "size");
+    FlValue* anchor = fl_value_lookup_string(content, "anchor");
+    int requested, x, height = 1;
+    if (size != nullptr && fl_value_get_type(size) == FL_VALUE_TYPE_LIST &&
+        fl_value_get_length(size) == 2 && int_at(size, 0, 1, 2048, &requested) &&
+        anchor != nullptr && fl_value_get_type(anchor) == FL_VALUE_TYPE_LIST &&
+        fl_value_get_length(anchor) == 4 && int_at(anchor, 0, 0, G_MAXINT / 2, &x)) {
+      state->width = MIN(requested, MAX(1, state->monitor_width - 16));
+      gtk_widget_get_size_request(GTK_WIDGET(state->view), nullptr, &height);
+      gtk_widget_set_size_request(GTK_WIDGET(state->view), state->width, height);
+      gtk_window_resize(GTK_WINDOW(state->window), state->width, height);
+      gtk_layer_set_margin(GTK_WINDOW(state->window), GTK_LAYER_SHELL_EDGE_LEFT,
+          CLAMP(x, 0, MAX(0, state->monitor_width - state->width)));
+    }
+  }
   if (is_card(kind_of(content))) {
     // Keep an open shelf anchored when the first item arrives or the last leaves.
     if (!opening && g_strcmp0(kind_of(content), "shelf") == 0) {

@@ -210,7 +210,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(find.text('Move to overflow')).dy,
-      lessThan(tester.getTopLeft(find.text('Alerts')).dy),
+      greaterThan(tester.getTopLeft(find.text('Alerts')).dy),
     );
     await tester.tap(find.text('Unavailable'));
     expect(actions, isEmpty);
@@ -227,5 +227,181 @@ void main() {
       {'action': 'tray.fold', 'token': 7},
       {'action': 'close', 'token': 7},
     ]);
+  });
+
+  Future<List<Map<String, Object?>>> pumpMenu(
+    WidgetTester tester,
+    Map<String, Object?> data,
+  ) async {
+    final actions = <Map<String, Object?>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 280,
+            child: TrayMenuPopup(
+              data: {
+                'token': 7,
+                'parent': 0,
+                'title': 'App',
+                'artwork': const <String, Object?>{},
+                'canFold': true,
+                'folded': false,
+                ...data,
+              },
+              onAction: (action) async => actions.add(action),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return actions;
+  }
+
+  Map<String, Object?> entry(int id, String label) => {
+    'id': id,
+    'label': label,
+    'enabled': true,
+  };
+  bool focused(WidgetTester tester, String label) =>
+      Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
+
+  testWidgets('long tray menu scrolls between a fixed header and footer', (
+    tester,
+  ) async {
+    final long = 'A conversation title far too long ' * 3;
+    final root = {
+      'entries': [
+        entry(1, long),
+        for (var id = 2; id <= 40; id++) entry(id, 'Item $id'),
+        {'id': 41, 'separator': true},
+        entry(42, 'Quit'),
+      ],
+    };
+    await pumpMenu(tester, root);
+    final menu = tester.getRect(find.byType(TrayMenuPopup));
+    expect(menu.height, trayMenuMaxHeight);
+    expect(find.byTooltip(long), findsOneWidget);
+    expect(find.byTooltip('Item 2'), findsNothing);
+    expect(
+      tester
+          .getSize(
+            find.ancestor(
+              of: find.text(long),
+              matching: find.byType(TextButton),
+            ),
+          )
+          .height,
+      36,
+    );
+    final header = tester.getRect(find.text('App'));
+    final quit = tester.getRect(find.text('Quit'));
+    expect(quit.bottom, lessThan(menu.bottom));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(focused(tester, long), isTrue);
+    for (var i = 0; i < 39; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+    }
+    expect(focused(tester, 'Item 40'), isTrue);
+    expect(find.text('Item 40').hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.text('App')), header);
+    expect(tester.getRect(find.text('Quit')), quit);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(focused(tester, 'Move to overflow'), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pumpAndSettle();
+    expect(find.text(long).hitTestable(), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    expect(focused(tester, 'Quit'), isTrue);
+
+    // A submenu starts at its top and keeps the keyboard; Back restores.
+    await tester.drag(find.text('Item 2'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final offset = tester.getTopLeft(find.text('Item 10'));
+    final actions = await pumpMenu(tester, {
+      'parent': 5,
+      'canFold': false,
+      'entries': [for (var id = 50; id < 90; id++) entry(id, 'Sub $id')],
+    });
+    expect(find.text('Sub 50').hitTestable(), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(actions.single['action'], 'tray.back');
+    await pumpMenu(tester, root);
+    expect(tester.getTopLeft(find.text('Item 10')), offset);
+  });
+
+  testWidgets('tray menu pins only a short trailing group that quits', (
+    tester,
+  ) async {
+    await pumpMenu(tester, {
+      'entries': [
+        entry(1, 'Open'),
+        {'id': 2, 'separator': true},
+        for (var id = 3; id < 40; id++) entry(id, 'Item $id'),
+        entry(40, 'Quit'),
+      ],
+    });
+    expect(find.text('Quit').hitTestable(), findsNothing);
+    expect(find.text('Move to overflow').hitTestable(), findsOneWidget);
+
+    await pumpMenu(tester, {
+      'entries': [entry(1, 'Quit')],
+    });
+    expect(find.text('Quit').hitTestable(), findsOneWidget);
+    expect(find.byType(Divider), findsNWidgets(2));
+  });
+
+  testWidgets('tray menu width follows its labels without truncating them', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (value) {
+            context = value;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    Map<String, Object?> page(String label) => {
+      'token': 1,
+      'parent': 0,
+      'title': 'App',
+      'artwork': const <String, Object?>{},
+      'canFold': false,
+      'entries': [
+        {...entry(1, label), 'submenu': true},
+      ],
+    };
+    final short = trayMenuWidth(context, page('Show'));
+    final fitted = trayMenuWidth(context, page('Twelve chars'));
+    expect(short, 160);
+    expect(fitted, inExclusiveRange(160, 280));
+    expect(trayMenuWidth(context, page('Long ' * 30)), 280);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: fitted,
+            child: TrayMenuPopup(
+              data: page('Twelve chars'),
+              onAction: (_) async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Tooltip), findsNothing);
   });
 }

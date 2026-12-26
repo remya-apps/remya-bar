@@ -32,7 +32,7 @@ class BatteryCard extends StatelessWidget {
               style: theme.textTheme.headlineSmall?.copyWith(
                 height: 1.25,
                 fontWeight: .bold,
-                color: _emphasis(theme),
+                color: theme.colorScheme.primary,
               ),
             ),
           ),
@@ -233,7 +233,7 @@ class _BatteryHero extends StatelessWidget {
                   painter: WaveProgressPainter(
                     fraction: percent / 100,
                     active: colors.primary,
-                    track: colors.surfaceContainerHighest,
+                    track: colors.surfaceContainerLowest,
                   ),
                 ),
               ),
@@ -257,7 +257,7 @@ class _Stat extends StatelessWidget {
     final valueStyle = theme.textTheme.titleLargeEmphasized?.copyWith(
       fontSize: 20,
       height: 1.25,
-      color: _emphasis(theme),
+      color: theme.colorScheme.onSurface,
     );
     return _BatteryTile(
       padding: const .symmetric(horizontal: 16, vertical: 12),
@@ -345,7 +345,7 @@ class _PowerControls extends StatelessWidget {
                         : null,
                     value: 'Auto battery saver',
                     valueStyle: theme.textTheme.titleMedium?.copyWith(
-                      color: _emphasis(theme),
+                      color: theme.colorScheme.onSurface,
                       fontSize: 16,
                       height: 1.25,
                     ),
@@ -410,11 +410,11 @@ class _PowerModes extends StatelessWidget {
               child: FilledButton.tonal(
                 style: FilledButton.styleFrom(
                   backgroundColor: selected == mode.key
-                      ? colors.secondary
-                      : colors.secondaryContainer,
+                      ? colors.primary
+                      : colors.surfaceContainerHigh,
                   foregroundColor: selected == mode.key
-                      ? colors.onSecondary
-                      : colors.onSecondaryContainer,
+                      ? colors.onPrimary
+                      : colors.onSurfaceVariant,
                   disabledBackgroundColor: selected == mode.key
                       ? colors.onSurface.withValues(alpha: .20)
                       : null,
@@ -471,7 +471,7 @@ class _BatteryTile extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       borderRadius: .circular(20),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
     ),
     child: Padding(padding: padding, child: child),
   );
@@ -517,10 +517,6 @@ class _BatteryLabel extends StatelessWidget {
     );
   }
 }
-
-Color _emphasis(ThemeData theme) => theme.brightness == .dark
-    ? theme.colorScheme.primaryFixed
-    : theme.colorScheme.onSurface;
 
 double? _number(Object? value) =>
     value is num && value.isFinite && value >= 0 ? value.toDouble() : null;

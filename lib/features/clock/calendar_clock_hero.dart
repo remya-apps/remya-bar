@@ -1,6 +1,8 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'bar_clock.dart';
 import 'calendar_dates.dart';
 
@@ -56,8 +58,6 @@ class _CalendarClockHeroState extends State<CalendarClockHero> {
     final zone =
         'UTC${offset.isNegative ? '-' : '+'}'
         '${_pad(minutes ~/ 60)}:${_pad(minutes % 60)}';
-    final date = const DefaultMaterialLocalizations().formatFullDate(local);
-    final separator = date.indexOf(', ');
     final formats = RemyaFormats.of(context);
     final secondary = TextStyle(
       color: foreground.withValues(alpha: .7),
@@ -102,7 +102,7 @@ class _CalendarClockHeroState extends State<CalendarClockHero> {
                 zone,
                 semanticsLabel: widget.onSettings == null
                     ? zone
-                    : '$zone, Date and time settings',
+                    : l10n.dateAndTimeSettings(zone: zone),
                 style: _type(context, 12, colors.onPrimary, .w500),
               ),
             ),
@@ -110,13 +110,13 @@ class _CalendarClockHeroState extends State<CalendarClockHero> {
         ),
       ),
       Text(
-        date.substring(0, separator),
+        DateFormat.EEEE(remyaIntlLocale).format(local),
         style: _type(context, 16, foreground, .w500),
       ),
       Tooltip(
-        message: 'Day $dayOfYear of the year',
+        message: l10n.dayOfYear(day: dayOfYear),
         child: Text(
-          date.substring(separator + 2),
+          DateFormat.yMMMMd(remyaIntlLocale).format(local),
           style: _type(context, 12, foreground),
         ),
       ),

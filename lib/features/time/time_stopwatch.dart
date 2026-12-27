@@ -52,12 +52,12 @@ class TimeStopwatch extends StatelessWidget {
             spacing: 8,
             children: [
               button(
-                'Reset',
+                l10n.reset,
                 Icons.replay_rounded,
                 backend.stopwatchActive ? () => onAction('reset') : null,
               ),
               IconButton.filled(
-                tooltip: running ? 'Pause' : 'Start',
+                tooltip: running ? l10n.pause : l10n.start,
                 onPressed: () => onAction('toggle'),
                 icon: Icon(
                   running ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -65,12 +65,12 @@ class TimeStopwatch extends StatelessWidget {
                 style: roundIconStyle(48),
               ),
               button(
-                'Lap',
+                l10n.lap,
                 Icons.flag_rounded,
                 running ? () => onAction('lap') : null,
               ),
               button(
-                pinned ? 'Unpin' : 'Pin',
+                pinned ? l10n.unpin : l10n.pin,
                 pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                 onPin,
               ),
@@ -104,7 +104,7 @@ class _Laps extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Lap ${index + 1}',
+                    l10n.lapNumber(number: index + 1),
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/data_freshness.dart';
 import '../google/google_links.dart';
@@ -120,7 +121,7 @@ class _DatetimeCardState extends State<DatetimeCard> {
       await openGoogleBrowser(uri);
       if (mounted && _linkError != null) setState(() => _linkError = null);
     } catch (_) {
-      if (mounted) setState(() => _linkError = 'Could not open this link.');
+      if (mounted) setState(() => _linkError = l10n.couldNotOpenThisLink);
     }
   }
 
@@ -200,10 +201,10 @@ class _DatetimeCardState extends State<DatetimeCard> {
     final error =
         _linkError ??
         switch (snapshot.error) {
-          'auth' => 'Google sign-in expired',
-          'offline' => 'Offline',
-          'unavailable' => 'Google Calendar unavailable',
-          String() => 'Couldn’t refresh',
+          'auth' => l10n.googleSignInExpired,
+          'offline' => l10n.offline,
+          'unavailable' => l10n.googleCalendarUnavailable,
+          String() => l10n.couldntRefresh,
           _ => connected ? null : _integration.accountError,
         };
     final synced = snapshot.syncedAt;
@@ -219,9 +220,9 @@ class _DatetimeCardState extends State<DatetimeCard> {
               ? BarSetupPrompt(
                   inline: true,
                   icon: Icons.event_busy_rounded,
-                  title: 'Calendar unavailable',
-                  detail: 'Check your connection and try again.',
-                  action: 'Retry',
+                  title: l10n.calendarUnavailable,
+                  detail: l10n.checkYourConnectionAndTryAgain,
+                  action: l10n.retry,
                   tonal: true,
                   onAction: _refresh,
                 )
@@ -248,9 +249,9 @@ class _DatetimeCardState extends State<DatetimeCard> {
       spacing: 16,
       children: [
         ClockCardHeader(
-          title: 'Calendar',
-          newTooltip: 'New event',
-          googleLabel: 'Open in Google Calendar',
+          title: l10n.calendar,
+          newTooltip: l10n.newEvent,
+          googleLabel: l10n.openInGoogleCalendar,
           onNew: _new,
           onGoogle: _home,
           onRefresh: _refresh,
@@ -281,12 +282,12 @@ class _DatetimeCardState extends State<DatetimeCard> {
                 ? Icons.cloud_off_outlined
                 : Icons.error_outline,
             action: _linkError != null
-                ? 'Dismiss'
+                ? l10n.dismiss
                 : snapshot.error == 'auth'
                 ? _integration.account?.pending == true
-                      ? 'Cancel sign-in'
-                      : 'Reconnect'
-                : 'Retry',
+                      ? l10n.cancelSignIn
+                      : l10n.reconnect
+                : l10n.retry,
             onAction: _linkError != null
                 ? () => setState(() => _linkError = null)
                 : snapshot.error == 'auth'
@@ -299,10 +300,10 @@ class _DatetimeCardState extends State<DatetimeCard> {
           )
         else if (stale)
           BarStatusBanner(
-            message: 'Showing saved events',
+            message: l10n.showingSavedEvents,
             detail: age,
             icon: Icons.cloud_off_outlined,
-            action: 'Retry',
+            action: l10n.retry,
             onAction: _refresh,
           ),
       ],
@@ -460,20 +461,20 @@ class _ConnectCalendar extends StatelessWidget {
   Widget build(BuildContext context) => BarSetupPrompt(
     inline: true,
     icon: Icons.event_available,
-    title: 'Connect Google Calendar',
+    title: l10n.connectGoogleCalendar,
     detail: pending
-        ? 'Finish signing in in your browser.'
+        ? l10n.finishSigningInInYourBrowser
         : configured
-        ? 'See your events under the clock.'
-        : 'Google sign-in is unavailable on this installation.',
-    action: pending ? 'Cancel sign-in' : 'Connect',
+        ? l10n.seeYourEventsUnderTheClock
+        : l10n.googleSignInIsUnavailableOnThis,
+    action: pending ? l10n.cancelSignIn : l10n.connect,
     tonal: pending,
     onAction: pending
         ? onCancel
         : configured
         ? onConnect
         : null,
-    secondary: 'Not now',
+    secondary: l10n.notNow,
     onSecondary: onDismiss,
   );
 }

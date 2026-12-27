@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'weather_backend.dart';
 import 'weather_controller.dart';
 import 'weather_presentation.dart';
@@ -44,7 +45,7 @@ class WeatherLocationMenu extends StatelessWidget {
           style: _itemStyle(),
           leadingIcon: const Icon(Icons.add_rounded),
           onPressed: onAdd,
-          child: const Text('Add location'),
+          child: Text(l10n.addLocation),
         ),
       ],
       builder: (context, menu, _) {
@@ -69,7 +70,7 @@ class WeatherLocationMenu extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 120),
                   child: Text(
-                    selected?.name ?? 'Location',
+                    selected?.name ?? l10n.location,
                     maxLines: 1,
                     overflow: .ellipsis,
                   ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/data_freshness.dart';
 import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_tiles.dart';
@@ -64,16 +65,16 @@ class TasksSettings extends StatelessWidget {
             if (settings.error(tasksClockPreferenceKey) case final error?)
               SettingsErrorCard(
                 message: error,
-                actionLabel: 'Reload',
+                actionLabel: l10n.reload,
                 onRetry: busy
                     ? null
                     : () => settings.reloadKey(tasksClockPreferenceKey),
               ),
             SettingsGroup(
-              title: 'Google account',
+              title: l10n.googleAccount,
               children: [
                 settingTile(
-                  status?.email ?? 'Google Tasks',
+                  status?.email ?? l10n.googleTasks,
                   leading: Image.asset(
                     'assets/icons/google.png',
                     width: 20,
@@ -81,13 +82,13 @@ class TasksSettings extends StatelessWidget {
                     excludeFromSemantics: true,
                   ),
                   detail: switch (status) {
-                    null => 'Checking the Google connection…',
-                    _ when connecting => 'Continue in your browser',
+                    null => l10n.checkingTheGoogleConnection,
+                    _ when connecting => l10n.continueInYourBrowser,
                     _ when !status.configured =>
-                      'Google sign-in is unavailable on this installation',
+                      l10n.googleSignInIsUnavailableOnThisInstallation,
                     _ when connected && store.state != .authRequired =>
-                      'Google Tasks can sync with this account.',
-                    _ => 'Allow Remya to view tasks and update their completion status.',
+                      l10n.googleTasksCanSyncWithThisAccount,
+                    _ => l10n.allowRemyaToViewTasksAndUpdate,
                   },
                   control: Wrap(
                     spacing: 8,
@@ -99,21 +100,21 @@ class TasksSettings extends StatelessWidget {
                           variant: .filled,
                           onPressed: () => _runTaskAction(
                             context,
-                            'Couldn’t update the Google connection',
+                            l10n.couldntUpdateTheGoogleConnection,
                             store.connect,
                           ),
                           label: connected || store.state == .authRequired
-                              ? 'Reconnect'
-                              : 'Connect Google Tasks',
+                              ? l10n.reconnect
+                              : l10n.connectGoogleTasks,
                         ),
                       if (connecting)
                         SettingsButton(
                           onPressed: () => _runTaskAction(
                             context,
-                            'Couldn’t cancel Google sign-in',
+                            l10n.couldntCancelGoogleSignIn,
                             store.cancelAuthorization,
                           ),
-                          label: 'Cancel sign-in',
+                          label: l10n.cancelSignIn,
                         ),
                       if (accountId != null)
                         SettingsButton(
@@ -130,14 +131,14 @@ class TasksSettings extends StatelessWidget {
                                   if (context.mounted) {
                                     await _runTaskAction(
                                       context,
-                                      'Couldn’t update the Google connection',
+                                      l10n.couldntUpdateTheGoogleConnection,
                                       () async {
                                         await store.disconnect();
                                       },
                                     );
                                   }
                                 },
-                          label: 'Disconnect',
+                          label: l10n.disconnect,
                         ),
                     ],
                   ),
@@ -146,7 +147,7 @@ class TasksSettings extends StatelessWidget {
                   settingTile(error),
                 if (lastSync != null)
                   settingTile(
-                    'Last synced',
+                    l10n.lastSynced,
                     detail:
                         '${local.formatMediumDate(lastSync)} · '
                         '${RemyaFormats.of(context).time(lastSync)}',
@@ -156,10 +157,10 @@ class TasksSettings extends StatelessWidget {
             if (settings.values[tasksClockPreferenceKey]
                 case final Map raw) ...[
               SettingsGroup(
-                title: 'Lists and view',
+                title: l10n.listsAndView,
                 children: [
                   settingTile(
-                    'Visible lists',
+                    l10n.visibleLists,
                     control: SettingsButton(
                       onPressed: busy || accountId == null || lists.isEmpty
                           ? null
@@ -189,29 +190,29 @@ class TasksSettings extends StatelessWidget {
                               }, revision: revision);
                             },
                       label: visible.isEmpty
-                          ? 'All lists'
-                          : '${visible.length} selected',
+                          ? l10n.allLists
+                          : l10n.selectedCount(count: visible.length),
                     ),
                   ),
-                  choose('Upcoming range', preferences.upcomingDays, const {
-                    3: '3 days',
-                    7: '7 days',
-                    14: '14 days',
+                  choose(l10n.upcomingRange, preferences.upcomingDays, {
+                    3: l10n.days(count: 3),
+                    7: l10n.days(count: 7),
+                    14: l10n.days(count: 14),
                   }, (value) => update('upcoming-days', value)),
                   toggle(
-                    'Show assigned tasks',
+                    l10n.showAssignedTasks,
                     'show-assigned',
                     preferences.showAssigned,
-                    detail: 'Assigned tasks are read-only in Remya Bar',
+                    detail: l10n.assignedTasksAreReadOnlyInRemya,
                   ),
                 ],
               ),
               SettingsGroup(
-                title: 'Updates',
+                title: l10n.updates,
                 children: [
                   settingTile(
                     staleAfterTitle,
-                    detail: 'Older tasks show a notice in the calendar',
+                    detail: l10n.olderTasksShowANoticeInThe,
                     control: SettingChoice<int>(
                       selected: preferences.staleAfter,
                       choices: staleAfterLabels(syncStaleChoices),
@@ -246,7 +247,7 @@ Future<void> _runTaskAction(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: Text(l10n.ok),
           ),
         ],
       ),
@@ -264,26 +265,26 @@ Future<bool> confirmGoogleDisconnect(
   final action = await showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Disconnect Google account?'),
+      title: Text(l10n.disconnectGoogleAccount),
       content: Text(
         count == 0
-            ? 'This removes Google access for Remya Apps on this account.'
-            : 'This removes Google access for Remya Apps. You have task completions waiting to sync.',
+            ? l10n.thisRemovesGoogleAccessForRemyaApps
+            : l10n.thisRemovesGoogleAccessForRemyaAppsYouHaveTaskCompletionsWaiting,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(count == 0 ? 'Cancel' : 'Keep syncing'),
+          child: Text(count == 0 ? l10n.cancel : l10n.keepSyncing),
         ),
         if (count > 0)
           TextButton(
             onPressed: () => Navigator.pop(context, 'discard'),
-            child: const Text('Discard and disconnect'),
+            child: Text(l10n.discardAndDisconnect),
           ),
         FilledButton(
           onPressed: () => Navigator.pop(context, 'keep'),
           child: Text(
-            count == 0 ? 'Disconnect' : 'Keep local changes and disconnect',
+            count == 0 ? l10n.disconnect : l10n.keepLocalChangesAndDisconnect,
           ),
         ),
       ],
@@ -302,14 +303,12 @@ Future<bool> confirmGoogleDisconnect(
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Couldn’t discard local changes'),
-          content: const Text(
-            'Wait for the current sync to finish, then try again.',
-          ),
+          title: Text(l10n.couldntDiscardLocalChanges),
+          content: Text(l10n.waitForTheCurrentSyncToFinish),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
+              child: Text(l10n.ok),
             ),
           ],
         ),
@@ -342,7 +341,7 @@ class _VisibleListsState extends State<_VisibleLists> {
         .where((row) => row.value.toLowerCase().contains(_query))
         .toList();
     return AlertDialog(
-      title: const Text('Visible lists'),
+      title: Text(l10n.visibleLists),
       content: SizedBox(
         width: 360,
         height: 350,
@@ -350,13 +349,13 @@ class _VisibleListsState extends State<_VisibleLists> {
           spacing: 8,
           children: [
             TextField(
-              decoration: const InputDecoration(labelText: 'Search lists'),
+              decoration: InputDecoration(labelText: l10n.searchLists),
               onChanged: (value) =>
                   setState(() => _query = value.trim().toLowerCase()),
             ),
             Expanded(
               child: rows.isEmpty
-                  ? const Center(child: Text('No matching lists'))
+                  ? Center(child: Text(l10n.noMatchingLists))
                   : ListView.builder(
                       itemCount: rows.length,
                       itemBuilder: (context, index) {
@@ -379,11 +378,11 @@ class _VisibleListsState extends State<_VisibleLists> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, <String>[]),
-          child: const Text('Show all'),
+          child: Text(l10n.showAll),
         ),
         FilledButton(
           onPressed: _selected.isEmpty
@@ -394,7 +393,7 @@ class _VisibleListsState extends State<_VisibleLists> {
                       ? <String>[]
                       : _selected.toList(),
                 ),
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

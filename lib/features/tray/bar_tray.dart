@@ -9,6 +9,7 @@ import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
@@ -323,7 +324,7 @@ class BarTrayState extends State<BarTray> {
   }
 
   String _title(api.TrayItem item) =>
-      item.title.isEmpty ? 'Application' : item.title;
+      item.title.isEmpty ? l10n.application : item.title;
 
   Widget _button(api.TrayItem item) => _TrayButton(
     key: ValueKey(item.id),
@@ -442,7 +443,7 @@ class _TrayToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final label = expanded ? 'Collapse tray apps' : 'Expand tray apps';
+    final label = expanded ? l10n.collapseTrayApps : l10n.expandTrayApps;
     return BarTooltip(
       message: label,
       trayStyle: true,

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../settings/bar_preferences.dart';
 
 /// Each action's Remya application, its arguments and its display name.
@@ -83,15 +84,15 @@ class AppActions {
       } else {
         throw PlatformException(
           code: 'app-unavailable',
-          message: 'Needs Remya $name',
+          message: l10n.needsRemya(name: name),
         );
       }
     } on ProcessException catch (error) {
       throw PlatformException(
         code: 'app-failed',
         message: custom == null
-            ? 'Could not open Remya $name'
-            : 'Command failed',
+            ? l10n.couldNotOpenRemya(name: name)
+            : l10n.commandFailed,
         details: error.message,
       );
     }

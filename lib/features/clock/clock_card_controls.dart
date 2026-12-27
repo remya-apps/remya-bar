@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 const clockCardWideWidth = 816.0;
 const clockCardNarrowWidth = 420.0;
 const clockCardMaxHeight = 720.0;
@@ -64,14 +66,11 @@ class ClockCardHeader extends StatelessWidget {
         MenuAnchor(
           menuChildren: [
             MenuItemButton(onPressed: onGoogle, child: Text(googleLabel)),
-            MenuItemButton(onPressed: onRefresh, child: const Text('Refresh')),
-            MenuItemButton(
-              onPressed: onSettings,
-              child: const Text('Settings'),
-            ),
+            MenuItemButton(onPressed: onRefresh, child: Text(l10n.refresh)),
+            MenuItemButton(onPressed: onSettings, child: Text(l10n.settings)),
           ],
           builder: (context, controller, _) => _ClockHeaderButton(
-            tooltip: '$title menu',
+            tooltip: l10n.menuOf(title: title),
             onPressed: () =>
                 controller.isOpen ? controller.close() : controller.open(),
             icon: Icons.more_vert,

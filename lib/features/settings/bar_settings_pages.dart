@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../ai_usage/ai_usage_data.dart';
 import '../ai_usage/ai_quota_ring.dart';
 import '../../widgets/data_freshness.dart';
@@ -61,7 +62,7 @@ class BarSettingsPage extends StatelessWidget {
         if (controller.error(key) case final message?)
           SettingsErrorCard(
             message: message,
-            actionLabel: 'Reload',
+            actionLabel: l10n.reload,
             onRetry: controller.busy(key)
                 ? null
                 : () => controller.reloadKey(key),
@@ -118,12 +119,11 @@ class BarSettingsPage extends StatelessWidget {
         ),
       if (preview != null)
         SettingsGroup(
-          title: 'On-screen keyboard',
+          title: l10n.onScreenKeyboard,
           children: [
             settingSwitch(
-              'Show touch key previews',
-              'Show a character preview when pressing a key on a '
-                  'touchscreen.',
+              l10n.showTouchKeyPreviews,
+              l10n.showACharacterPreviewWhenPressingA,
               preview,
               controller.busy('keyboard-preview')
                   ? null
@@ -145,7 +145,7 @@ class BarSettingsPage extends StatelessWidget {
   }) => switch (id) {
     'clock' when seconds != null => [
       settingSwitch(
-        'Show seconds',
+        l10n.showSeconds,
         null,
         seconds,
         controller.busy('clock-seconds')
@@ -155,8 +155,8 @@ class BarSettingsPage extends StatelessWidget {
     ],
     'shelf' when controller.values['shelf-downloads'] is bool => [
       settingSwitch(
-        'Stage new downloads',
-        'They leave when used, or after a day.',
+        l10n.stageNewDownloads,
+        l10n.theyLeaveWhenUsedOrAfterA,
         controller.values['shelf-downloads'] as bool,
         controller.busy('shelf-downloads')
             ? null
@@ -165,7 +165,7 @@ class BarSettingsPage extends StatelessWidget {
     ],
     'workspaces' => [
       settingTile(
-        'Workspaces shown',
+        l10n.workspacesShown,
         control: SettingsNumberField(
           value: layout.workspaceCount,
           min: 1,
@@ -183,7 +183,7 @@ class BarSettingsPage extends StatelessWidget {
           crossAxisAlignment: .start,
           spacing: 12,
           children: [
-            const SettingLabel('Shown metrics'),
+            SettingLabel(l10n.shownMetrics),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -217,8 +217,8 @@ class BarSettingsPage extends StatelessWidget {
       ),
       if (resources != null) ...[
         settingTile(
-          'Refresh rate',
-          detail: 'How often usage updates',
+          l10n.refreshRate,
+          detail: l10n.howOftenUsageUpdates,
           control: SettingChoice<int>(
             selected: resources.refreshIntervalMs,
             choices: const {
@@ -237,16 +237,16 @@ class BarSettingsPage extends StatelessWidget {
           ),
         ),
         settingTile(
-          'Graph history',
-          detail: 'Time range of the System card graphs',
+          l10n.graphHistory,
+          detail: l10n.timeRangeOfTheSystemCardGraphs,
           control: SettingChoice<int>(
             selected: resources.timeRangeSeconds,
-            choices: const {
+            choices: {
               30: '30 s',
-              60: '1 min',
-              120: '2 min',
-              300: '5 min',
-              600: '10 min',
+              60: l10n.n1Min,
+              120: l10n.n2Min,
+              300: l10n.n5Min,
+              600: l10n.n10Min,
             },
             onSelected: controller.busy('resources')
                 ? null
@@ -269,8 +269,8 @@ class BarSettingsPage extends StatelessWidget {
     ],
     'media' => [
       settingSwitch(
-        'Scroll long titles',
-        'Experimental; uses more power',
+        l10n.scrollLongTitles,
+        l10n.experimentalUsesMorePower,
         layout.mediaMarquee,
         onLayout == null
             ? null
@@ -279,7 +279,7 @@ class BarSettingsPage extends StatelessWidget {
     ],
     'window' => [
       settingSwitch(
-        'Show app name',
+        l10n.showAppName,
         null,
         layout.windowAppName,
         onLayout == null
@@ -288,14 +288,9 @@ class BarSettingsPage extends StatelessWidget {
       ),
     ],
     'tray' when folded != null => [
-      settingTile(
-        'Folded apps',
-        detail:
-            'Folded apps are hidden from the bar. Fold an app from its '
-            'tray menu, and pin it here to show it again.',
-      ),
+      settingTile(l10n.foldedApps, detail: l10n.foldedAppsAreHiddenFromTheBar),
       if (folded.isEmpty)
-        settingTile('No folded apps')
+        settingTile(l10n.noFoldedApps)
       else
         for (final id in [...folded.cast<String>()]..sort())
           settingTile(
@@ -308,7 +303,7 @@ class BarSettingsPage extends StatelessWidget {
                         if (other != id) other,
                     ]),
               icon: const Icon(Icons.push_pin_outlined),
-              label: 'Pin to tray',
+              label: l10n.pinToTray,
             ),
           ),
     ],
@@ -335,35 +330,33 @@ class BarSettingsPage extends StatelessWidget {
     );
     return [
       SettingsGroup(
-        title: 'Shortcuts',
+        title: l10n.shortcuts,
         children: [
           slider(
             'volume-step',
-            'Volume step size',
-            'Percentage changed by each volume shortcut step.',
+            l10n.volumeStepSize,
+            l10n.percentageChangedByEachVolumeShortcutStep,
             1,
             25,
           ),
           slider(
             'volume-max',
-            'Maximum volume',
-            'Highest output volume reachable from the bar. Above 100% boosts '
-                'and may distort.',
+            l10n.maximumVolume,
+            l10n.highestOutputVolumeReachableFromTheBar,
             100,
             150,
           ),
           slider(
             'brightness-step',
-            'Brightness step size',
-            'Percentage changed by each brightness or gamma shortcut step.',
+            l10n.brightnessStepSize,
+            l10n.percentageChangedByEachBrightnessOrGamma,
             1,
             25,
           ),
           slider(
             'gamma-min',
-            'Minimum gamma',
-            'Lowest software gamma level reached after hardware brightness '
-                'hits its minimum.',
+            l10n.minimumGamma,
+            l10n.lowestSoftwareGammaLevelReachedAfterHardware,
             10,
             90,
           ),
@@ -391,21 +384,18 @@ class BarSettingsPage extends StatelessWidget {
     return [
       if (notifications != null)
         SettingsGroup(
-          title: 'Popups and sounds',
+          title: l10n.popupsAndSounds,
           children: [
             toggle(
               notifications,
               'notifications',
               'do-not-disturb',
-              'Do not disturb',
-              'Hide notification popups and sounds. Critical and priority '
-                  'notifications still show.',
+              l10n.doNotDisturb,
+              l10n.hideNotificationPopupsAndSoundsCriticalAnd,
             ),
             settingTile(
-              'Popup duration',
-              detail:
-                  'How long popups stay when the sender does not set a '
-                  'duration. Critical notifications stay until closed.',
+              l10n.popupDuration,
+              detail: l10n.howLongPopupsStayWhenTheSender,
               control: SettingsNumberField(
                 value: notifications['popup-duration'] as int,
                 min: 1,
@@ -415,11 +405,11 @@ class BarSettingsPage extends StatelessWidget {
               ),
             ),
             settingTile(
-              'Popup position',
-              detail: 'Which side of the screen shows notification popups.',
+              l10n.popupPosition,
+              detail: l10n.whichSideOfTheScreenShowsNotification,
               control: SettingChoice<String>(
                 selected: notifications['toast-side'] as String? ?? 'left',
-                choices: const {'left': 'Left', 'right': 'Right'},
+                choices: {'left': l10n.left, 'right': l10n.right},
                 onSelected: _edit<String>('notifications', 'toast-side'),
               ),
             ),
@@ -427,13 +417,12 @@ class BarSettingsPage extends StatelessWidget {
               notifications,
               'notifications',
               'sounds',
-              'Play sounds',
-              'Play the sound a notification requests, or the theme\'s '
-                  'message sound. Senders can ask for silence.',
+              l10n.playSounds,
+              l10n.playTheSoundANotificationRequestsOr,
             ),
             settingSwitch(
-              'Clear all also removes critical notifications',
-              'Resident notifications must be dismissed individually.',
+              l10n.clearAllAlsoRemovesCriticalNotifications,
+              l10n.residentNotificationsMustBeDismissedIndividuallySentence,
               notifications['clear-critical'] as bool? ?? false,
               _edit<bool>('notifications', 'clear-critical'),
             ),
@@ -441,40 +430,38 @@ class BarSettingsPage extends StatelessWidget {
         ),
       if (quiet != null)
         SettingsGroup(
-          title: 'Automatic Do Not Disturb',
+          title: l10n.automaticDoNotDisturb,
           children: [
             toggle(
               quiet,
               'quiet-schedule',
               'enabled',
-              'During these times',
-              'Turn on Do Not Disturb between the start and end times.',
+              l10n.duringTheseTimes,
+              l10n.turnOnDoNotDisturbBetweenThe,
             ),
             // Schedule details are hidden while the schedule is off.
             if (quiet['enabled'] == true) ...[
               SettingTimeTile(
-                title: 'Start time',
-                detail: '24-hour time, such as 22:00.',
+                title: l10n.startTime,
+                detail: l10n.n24HourTimeSuchAs2200,
                 value: quiet['start'] as String,
                 onChanged: _edit<String>('quiet-schedule', 'start'),
               ),
               SettingTimeTile(
-                title: 'End time',
-                detail:
-                    '24-hour time; earlier than the start ends on the '
-                    'next day.',
+                title: l10n.endTime,
+                detail: l10n.n24HourTimeEarlierThanTheStart,
                 value: quiet['end'] as String,
                 onChanged: _edit<String>('quiet-schedule', 'end'),
               ),
               settingTile(
-                'Repeat',
-                detail: 'Days on which the schedule starts.',
+                l10n.repeat,
+                detail: l10n.daysOnWhichTheScheduleStarts,
                 control: SettingChoice<String>(
                   selected: quiet['repeat'] as String,
-                  choices: const {
-                    'every-day': 'Every day',
-                    'weekdays': 'Weekdays',
-                    'weekends': 'Weekends',
+                  choices: {
+                    'every-day': l10n.everyDay,
+                    'weekdays': l10n.weekdays,
+                    'weekends': l10n.weekends,
                   },
                   onSelected: _edit<String>('quiet-schedule', 'repeat'),
                 ),
@@ -484,22 +471,21 @@ class BarSettingsPage extends StatelessWidget {
               quiet,
               'quiet-schedule',
               'fullscreen',
-              'When an app is full screen',
-              'Turn on Do Not Disturb while any display shows a full screen '
-                  'window.',
+              l10n.whenAnAppIsFullScreen,
+              l10n.turnOnDoNotDisturbWhileAny,
             ),
           ],
         ),
       if (priority != null)
         SettingsGroup(
-          title: 'Priority notifications',
+          title: l10n.priorityNotifications,
           children: [
             toggle(
               priority,
               'priority-notifications',
               'calls',
-              'Incoming calls',
-              'Show call notifications during Do Not Disturb.',
+              l10n.incomingCalls,
+              l10n.showCallNotificationsDuringDoNotDisturb,
             ),
             BarPriorityApps(
               apps: [for (final Map app in priority['apps'] as List) app],
@@ -537,18 +523,15 @@ class BarSettingsPage extends StatelessWidget {
       if (controller.aiError case final message?)
         SettingsErrorCard(
           message: message,
-          actionLabel: 'Reload',
+          actionLabel: l10n.reload,
           onRetry: controller.loadAi,
         ),
       if (providers != null) ...[
         SettingsGroup(
-          title: "Shown in Remy'a Bar",
+          title: l10n.shownInRemyaBar,
           children: [
             if (pinned.isEmpty)
-              settingTile(
-                'No providers pinned. The bar shows all '
-                'tracked providers that report usage.',
-              )
+              settingTile(l10n.noProvidersPinnedTheBarShowsAll)
             else
               ReorderableListView.builder(
                 shrinkWrap: true,
@@ -573,7 +556,7 @@ class BarSettingsPage extends StatelessWidget {
                   actions: [
                     if (i > 0)
                       IconButton(
-                        tooltip: 'Move up',
+                        tooltip: l10n.moveUp,
                         onPressed: busy
                             ? null
                             : () => pin(
@@ -584,7 +567,7 @@ class BarSettingsPage extends StatelessWidget {
                         icon: const Icon(Icons.arrow_upward_rounded),
                       ),
                     IconButton(
-                      tooltip: 'Hide from bar',
+                      tooltip: l10n.hideFromBar,
                       onPressed: busy
                           ? null
                           : () => pin([...pinned]..removeAt(i)),
@@ -597,7 +580,7 @@ class BarSettingsPage extends StatelessWidget {
         ),
         if (others.isNotEmpty)
           SettingsGroup(
-            title: 'Other tracked providers',
+            title: l10n.otherTrackedProviders,
             children: [
               for (final id in others)
                 _ProviderTile(
@@ -608,7 +591,7 @@ class BarSettingsPage extends StatelessWidget {
                     SettingsButton(
                       onPressed: busy ? null : () => pin([...pinned, id]),
                       icon: const Icon(Icons.push_pin_outlined),
-                      label: 'Show in bar',
+                      label: l10n.showInBar,
                     ),
                   ],
                 ),
@@ -616,25 +599,25 @@ class BarSettingsPage extends StatelessWidget {
           ),
       ],
       SettingsGroup(
-        title: 'Bar display',
+        title: l10n.barDisplay,
         children: [
           settingTile(
-            'Quota metric',
-            detail: 'Show remaining or used quota',
+            l10n.quotaMetric,
+            detail: l10n.showRemainingOrUsedQuota,
             control: SettingChoice<bool>(
               selected: ring['show-used'] as bool,
-              choices: const {false: 'Remaining', true: 'Used'},
+              choices: {false: l10n.remaining, true: l10n.used},
               onSelected: busy
                   ? null
                   : (value) => controller.update('ai-ring', 'show-used', value),
             ),
           ),
           settingTile(
-            'Quota rings',
-            detail: 'Which window sits on the outer ring',
+            l10n.quotaRings,
+            detail: l10n.whichWindowSitsOnTheOuterRing,
             control: SettingChoice<String>(
               selected: ring['ring-order'] as String,
-              choices: const {'5h-outer': 'Outer 5h', '5h-inner': 'Outer 1w'},
+              choices: {'5h-outer': l10n.outer5h, '5h-inner': l10n.outer1w},
               onSelected: busy
                   ? null
                   : (value) =>
@@ -656,11 +639,11 @@ class BarSettingsPage extends StatelessWidget {
         ],
       ),
       SettingsGroup(
-        title: 'Alerts',
+        title: l10n.alerts,
         children: [
           SettingsSliderTile(
-            title: 'Low quota warning',
-            detail: 'Warn when a window has this much quota or less left.',
+            title: l10n.lowQuotaWarning,
+            detail: l10n.warnWhenAWindowHasThisMuch,
             value: ring['low-percent'] as int,
             min: 1,
             max: 100,
@@ -671,7 +654,7 @@ class BarSettingsPage extends StatelessWidget {
       Padding(
         padding: const .only(top: 16),
         child: Text(
-          "Usage comes from CodexBar. Track providers in Remy'a Settings.",
+          l10n.usageComesFromCodexbarTrackProvidersIn,
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),

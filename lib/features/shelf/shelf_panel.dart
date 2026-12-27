@@ -8,6 +8,7 @@ import 'package:remya_file_icons/remya_file_icons.dart';
 import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_undo.dart';
 import '../popups/bar_popup.dart';
 import '../popups/bar_popup_button.dart';
@@ -406,9 +407,12 @@ class _ShelfPanelState extends State<ShelfPanel> {
           if (error.isNotEmpty)
             Text(error, style: TextStyle(color: colors.error)),
           if (widget.dragging) const _DropZone(),
-          if (fresh.isNotEmpty) ...[label('New downloads'), ...fresh.map(row)],
+          if (fresh.isNotEmpty) ...[
+            label(l10n.newDownloads),
+            ...fresh.map(row),
+          ],
           if (rest.isNotEmpty) ...[
-            if (fresh.isNotEmpty) label('Staged'),
+            if (fresh.isNotEmpty) label(l10n.staged),
             ...rest.map(row),
           ],
         ],
@@ -419,12 +423,12 @@ class _ShelfPanelState extends State<ShelfPanel> {
       children: [
         BarPopupButton(
           const Icon(Icons.content_paste_rounded, size: 20),
-          'Paste',
+          l10n.paste,
           _paste,
         ),
         BarPopupButton(
           const Icon(Icons.close_rounded, size: 20),
-          'Close',
+          l10n.close,
           _close,
         ),
       ],
@@ -462,7 +466,7 @@ class _ShelfPanelState extends State<ShelfPanel> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Shelf',
+                        l10n.shelf,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: .bold,
                         ),
@@ -491,19 +495,19 @@ class _ShelfPanelState extends State<ShelfPanel> {
                   runSpacing: 6,
                   children: [
                     if (_editing != null)
-                      const RemyaKeyHint(['Esc'], label: 'Done')
+                      RemyaKeyHint(const ['Esc'], label: l10n.done)
                     else ...[
                       if (current.kind != 'text')
-                        const RemyaKeyHint(['Enter'], label: 'Open'),
+                        RemyaKeyHint(const ['Enter'], label: l10n.open),
                       if (current.path.isEmpty)
-                        const RemyaKeyHint(['E'], label: 'Edit')
+                        RemyaKeyHint(const ['E'], label: l10n.edit)
                       else
-                        const RemyaKeyHint(['L'], label: 'Open file location'),
-                      const RemyaKeyHint(['B'], label: 'Keep'),
-                      const RemyaKeyHint(['X'], label: 'Remove'),
-                      const RemyaKeyHint(['Ctrl', 'V'], label: 'Paste'),
+                        RemyaKeyHint(const ['L'], label: l10n.openFileLocation),
+                      RemyaKeyHint(const ['B'], label: l10n.keep),
+                      RemyaKeyHint(const ['X'], label: l10n.remove),
+                      RemyaKeyHint(const ['Ctrl', 'V'], label: l10n.paste),
                       if (_backend.removal.pending != null)
-                        const RemyaKeyHint(['U'], label: 'Undo'),
+                        RemyaKeyHint(const ['U'], label: l10n.undo),
                     ],
                   ],
                 ),

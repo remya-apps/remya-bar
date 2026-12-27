@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_popup.dart';
 import 'time_backend.dart';
@@ -53,48 +54,62 @@ class BarTime extends StatelessWidget {
       final late = item == null ? 0 : now.millisecondsSinceEpoch - item.dueMs;
       final (detail, actions) = switch (item?.status) {
         null => (
-          running ? null : 'Paused',
+          running ? null : l10n.paused,
           [
             if (running) ...[
-              ('Lap', Icons.flag_rounded, () => _stopwatch('lap')),
-              ('Pause', Icons.pause_rounded, () => _stopwatch('toggle')),
+              (l10n.lap, Icons.flag_rounded, () => _stopwatch('lap')),
+              (l10n.pause, Icons.pause_rounded, () => _stopwatch('toggle')),
             ] else ...[
-              ('Reset', Icons.replay_rounded, () => _stopwatch('reset')),
-              ('Resume', Icons.play_arrow_rounded, () => _stopwatch('toggle')),
+              (l10n.reset, Icons.replay_rounded, () => _stopwatch('reset')),
+              (
+                l10n.resume,
+                Icons.play_arrow_rounded,
+                () => _stopwatch('toggle'),
+              ),
             ],
           ],
         ),
         'ringing' => (
-          'now',
+          l10n.rightNow,
           [
-            ('Snooze', Icons.snooze_rounded, () => _act(item!.id, 'snooze')),
-            ('Dismiss', Icons.check_rounded, () => _act(item!.id, 'dismiss')),
+            (l10n.snooze, Icons.snooze_rounded, () => _act(item!.id, 'snooze')),
+            (
+              l10n.dismiss,
+              Icons.check_rounded,
+              () => _act(item!.id, 'dismiss'),
+            ),
           ],
         ),
         'missed' => (
-          '${formatDistance(late)} ago',
-          [('Dismiss', Icons.check_rounded, () => _act(item!.id, 'dismiss'))],
+          l10n.timeAgo(time: formatDistance(late)),
+          [
+            (
+              l10n.dismiss,
+              Icons.check_rounded,
+              () => _act(item!.id, 'dismiss'),
+            ),
+          ],
         ),
         'finished' => (
-          'Done',
-          [('Repeat', Icons.replay_rounded, () => _act(item!.id, 'reset'))],
+          l10n.done,
+          [(l10n.repeat, Icons.replay_rounded, () => _act(item!.id, 'reset'))],
         ),
         'running' when item!.alarm => (
-          'in ${formatDistance(item.remaining(now))}',
-          [('Cancel', Icons.close_rounded, () => _act(item.id, 'cancel'))],
+          l10n.inTime(time: formatDistance(item.remaining(now))),
+          [(l10n.cancel, Icons.close_rounded, () => _act(item.id, 'cancel'))],
         ),
         _ => (
-          item!.status == 'paused' ? 'Paused' : null,
+          item!.status == 'paused' ? l10n.paused : null,
           [
             if (item.status == 'paused')
               (
-                'Resume',
+                l10n.resume,
                 Icons.play_arrow_rounded,
                 () => _act(item.id, 'resume'),
               )
             else
-              ('Pause', Icons.pause_rounded, () => _act(item.id, 'pause')),
-            ('Cancel', Icons.close_rounded, () => _act(item.id, 'cancel')),
+              (l10n.pause, Icons.pause_rounded, () => _act(item.id, 'pause')),
+            (l10n.cancel, Icons.close_rounded, () => _act(item.id, 'cancel')),
           ],
         ),
       };
@@ -113,7 +128,7 @@ class BarTime extends StatelessWidget {
         color: container,
         padding: const .symmetric(horizontal: 12),
         expandedPadding: .only(left: 12, right: actions.isEmpty ? 14 : 8),
-        semanticsLabel: item == null ? 'Stopwatch' : item.title,
+        semanticsLabel: item == null ? l10n.stopwatch : item.title,
         semanticsHint: text,
         onSecondaryTap: () => item == null
             ? _stopwatch('toggle')

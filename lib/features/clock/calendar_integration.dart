@@ -4,6 +4,7 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_controller.dart';
 import '../formats/bar_formats.dart';
@@ -212,7 +213,7 @@ class CalendarIntegration extends ChangeNotifier {
     } catch (_) {
       if (_disposed || read != _accountRead) return;
       accountRead = true;
-      accountError = 'Could not read the Google account.';
+      accountError = l10n.couldNotReadTheGoogleAccount;
       notifyListeners();
     }
   }
@@ -223,7 +224,7 @@ class CalendarIntegration extends ChangeNotifier {
       await _readAccount();
     } catch (_) {
       if (_disposed) return;
-      accountError = 'Could not start Google Calendar sign-in.';
+      accountError = l10n.couldNotStartGoogleCalendarSignIn;
       notifyListeners();
     }
   }
@@ -234,7 +235,7 @@ class CalendarIntegration extends ChangeNotifier {
       await _readAccount();
     } catch (_) {
       if (_disposed) return;
-      accountError = 'Could not cancel Google sign-in.';
+      accountError = l10n.couldNotCancelGoogleSignIn;
       notifyListeners();
     }
   }

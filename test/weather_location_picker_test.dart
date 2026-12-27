@@ -78,8 +78,6 @@ void main() {
     tester,
   ) async {
     final weather = _Weather();
-    tester.binding.platformDispatcher.localeTestValue = const Locale('zh');
-    addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
     var closed = false;
     await _showPicker(tester, weather, onClose: () => closed = true);
     final field = find.byType(TextField);
@@ -91,7 +89,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 349));
     expect(weather.backend.requests, isEmpty);
     await tester.pump(const Duration(milliseconds: 1));
-    expect(weather.backend.languages, ['zh']);
+    expect(weather.backend.languages, ['en']);
 
     await tester.enterText(field, '台中');
     await tester.pump(const Duration(milliseconds: 350));

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 
 typedef Countdown = api.CountdownItem;
@@ -124,12 +125,14 @@ String formatElapsed(int milliseconds, {bool tenths = false}) {
 /// A rough distance such as `42 min`, for alarms.
 String formatDistance(int milliseconds) {
   final minutes = (milliseconds.abs() / 60000).ceil();
-  if (minutes < 60) return '$minutes min';
+  if (minutes < 60) return l10n.minutes(minutes: minutes);
   if (minutes < 48 * 60) {
     final rest = minutes % 60;
-    return rest == 0 ? '${minutes ~/ 60} h' : '${minutes ~/ 60} h $rest min';
+    return rest == 0
+        ? l10n.hours(hours: minutes ~/ 60)
+        : l10n.hoursMinutes(hours: minutes ~/ 60, minutes: rest);
   }
-  return '${minutes ~/ (24 * 60)} days';
+  return l10n.days(count: minutes ~/ (24 * 60));
 }
 
 int stopwatchElapsed(api.StopwatchState? state, DateTime now) => state == null
@@ -143,8 +146,8 @@ extension CountdownView on Countdown {
   String get title => label.isNotEmpty
       ? label
       : alarm
-      ? 'Alarm'
-      : 'Timer';
+      ? l10n.alarm
+      : l10n.timer;
 
   bool get needsDismiss => status == 'ringing' || status == 'missed';
 

@@ -63,3 +63,6 @@ __pycache__/
 
 # Showcase scratch output (artwork, draft hero video)
 /showcase/out/
+
+# Generated from lib/l10n/*.arb
+/lib/l10n/generated/

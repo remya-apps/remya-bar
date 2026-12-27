@@ -8,6 +8,7 @@ import 'package:remya_ui/preview_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../../bar_theme.dart';
+import '../../l10n/l10n.dart';
 import '../formats/bar_formats.dart';
 import '../keyboard/keyboard_panel.dart';
 import '../ai_usage/ai_usage_data.dart';
@@ -182,7 +183,7 @@ class _BarPopupAppState extends State<BarPopupApp>
           }.contains(arguments['kind'])) {
         throw PlatformException(
           code: 'invalid-content',
-          message: 'Invalid popup content',
+          message: l10n.invalidPopupContent,
         );
       }
       final baseTheme = RemyaTheme.fromConfig(
@@ -211,7 +212,7 @@ class _BarPopupAppState extends State<BarPopupApp>
           (data['message'] is! String || data['scale'] is! num)) {
         throw PlatformException(
           code: 'invalid-content',
-          message: 'Invalid tooltip content',
+          message: l10n.invalidTooltipContent,
         );
       }
       if (arguments['kind'] == _kind && !data.containsKey('scale')) {
@@ -285,6 +286,9 @@ class _BarPopupAppState extends State<BarPopupApp>
       debugShowCheckedModeBanner: false,
       navigatorKey: _navigator,
       navigatorObservers: [_panelRoutes],
+      locale: remyaLocale,
+      supportedLocales: remyaSupportedLocales,
+      localizationsDelegates: remyaLocalizationsDelegates,
       theme: barTheme(theme.theme(.light)),
       darkTheme: barTheme(theme.theme(.dark)),
       themeMode: theme.mode,
@@ -410,7 +414,7 @@ class _BarPopupAppState extends State<BarPopupApp>
           actions: [
             TextButton(
               onPressed: () => setState(() => _actionError = null),
-              child: const Text('Dismiss'),
+              child: Text(l10n.dismiss),
             ),
           ],
         ),
@@ -531,7 +535,7 @@ class _BarPopupAppState extends State<BarPopupApp>
     } catch (error) {
       debugPrint('Bar popup action: $error');
       if (mounted && _kind == kind && _data['token'] == token) {
-        setState(() => _actionError = 'Action failed. Please try again.');
+        setState(() => _actionError = l10n.actionFailedPleaseTryAgain);
       }
     } finally {
       if (mounted && battery) setState(() => _batteryActionPending = false);

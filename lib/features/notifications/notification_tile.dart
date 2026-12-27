@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/percent_text.dart';
 import '../../widgets/wave_progress.dart';
 import 'notification_artwork.dart';
@@ -168,7 +169,7 @@ class _NotificationTileState extends State<NotificationTile> {
     final heading = _NotificationHeading(
       label: widget.expanded
           ? appName.isEmpty
-                ? 'Notification'
+                ? l10n.notification
                 : appName
           : summary,
       style: widget.expanded ? meta?.copyWith(fontWeight: .w500) : title,
@@ -451,7 +452,7 @@ class _NotificationHeading extends StatelessWidget {
                     borderRadius: .circular(6),
                   ),
                   child: Text(
-                    'Critical',
+                    l10n.critical,
                     style: meta?.copyWith(
                       color: colors.onErrorContainer,
                       fontSize: 11,
@@ -480,7 +481,7 @@ class _NotificationProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Progress $value%',
+      label: l10n.progress(value: value),
       excludeSemantics: true,
       child: Row(
         spacing: 12,
@@ -619,14 +620,16 @@ DateTime? _notificationDate(Object? received) =>
 String _relativeTime(BuildContext context, DateTime received) {
   final now = DateTime.now();
   final minutes = now.difference(received).inMinutes;
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return '${minutes}m';
-  if (DateUtils.isSameDay(now, received)) return '${minutes ~/ 60}h';
+  if (minutes < 1) return l10n.rightNow;
+  if (minutes < 60) return l10n.durationMinutes(minutes: minutes);
+  if (DateUtils.isSameDay(now, received)) {
+    return l10n.durationHours(hours: minutes ~/ 60);
+  }
   if (DateUtils.isSameDay(
     DateTime(now.year, now.month, now.day - 1),
     received,
   )) {
-    return 'Yesterday';
+    return l10n.yesterday;
   }
   return MaterialLocalizations.of(context).formatShortDate(received);
 }
@@ -641,8 +644,8 @@ String notificationAccessibleName(BuildContext context, Map data) {
       .join();
   final received = _notificationDate(data['received']);
   return [
-    if (data['urgency'] == 2) 'Critical',
-    app.isEmpty ? 'Notification' : app,
+    if (data['urgency'] == 2) l10n.critical,
+    app.isEmpty ? l10n.notification : app,
     if (title.isNotEmpty) title,
     if (body.isNotEmpty) body,
     if (received != null) _relativeTime(context, received),

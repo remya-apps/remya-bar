@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'calendar_dates.dart';
 import 'calendar_events.dart';
 
@@ -139,6 +140,7 @@ class _CalendarGridState extends State<CalendarGrid> {
     final month = DateTime.utc(selected.year, selected.month);
     final start = calendarWeekStart(widget.week ? selected : month, first);
     final currentWeek = calendarWeekStart(widget.today, first);
+    final weekdays = l10n.weekdayColumns.split(' ');
     final weekStyle = TextStyle(fontSize: 11, color: colors.onSurfaceVariant);
     final rows = widget.week ? 1 : 6;
     return Listener(
@@ -204,12 +206,12 @@ class _CalendarGridState extends State<CalendarGrid> {
                           textStyle: const TextStyle(fontSize: 12),
                         ),
                         onPressed: () => widget.onSelect(widget.today),
-                        child: const Text('Today'),
+                        child: Text(l10n.today),
                       ),
                     for (final step in [-1, 1])
                       IconButton.filledTonal(
                         tooltip: widget.week
-                            ? (step == -1 ? 'Previous week' : 'Next week')
+                            ? (step == -1 ? l10n.previousWeek : l10n.nextWeek)
                             : (step == -1
                                   ? labels.previousMonthTooltip
                                   : labels.nextMonthTooltip),
@@ -236,13 +238,15 @@ class _CalendarGridState extends State<CalendarGrid> {
                     if (widget.showWeekNumbers)
                       SizedBox(
                         width: 24,
-                        child: Center(child: Text('W', style: weekStyle)),
+                        child: Center(
+                          child: Text(l10n.weekColumn, style: weekStyle),
+                        ),
                       ),
                     for (var column = 0; column < 7; column++)
                       Expanded(
                         child: Center(
                           child: Text(
-                            calendarWeekdays[(first - 1 + column) % 7],
+                            weekdays[(first - 1 + column) % 7],
                             style: weekStyle.copyWith(fontSize: 12),
                           ),
                         ),
@@ -377,9 +381,11 @@ class _DayCell extends StatelessWidget {
       _ => (colors.onSurface, FontWeight.w400),
     };
     return Semantics(
-      label:
-          '$date, $count ${count == 1 ? 'event' : 'events'}'
-          '${selected ? ', selected' : ''}',
+      label: [
+        date,
+        l10n.eventCount(count: count),
+        if (selected) l10n.selected,
+      ].join(', '),
       selected: selected,
       button: true,
       onTap: onSelect,

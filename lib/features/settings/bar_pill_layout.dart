@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_popup.dart';
 import 'bar_live_pills.dart';
 import 'bar_pill_panel.dart';
 import 'bar_preference_models.dart';
 
-const barResourceNames = {
+Map<String, String> get barResourceNames => {
   'cpu': 'CPU',
-  'memory': 'Memory',
+  'memory': l10n.memory,
   'gpu': 'GPU',
-  'network': 'Network',
-  'disk': 'Storage',
+  'network': l10n.network,
+  'disk': l10n.storage,
 };
 
 /// Position of the bar, then each group as a card with one row per pill, a
@@ -71,25 +72,25 @@ class _BarPillLayoutEditorState extends State<BarPillLayoutEditor> {
         crossAxisAlignment: .stretch,
         children: [
           SettingsGroup(
-            title: 'Bar',
+            title: l10n.bar,
             children: [
               SettingRow(
                 id: 'position',
-                label: const SettingLabel(
-                  'Position',
-                  description: 'Screen edge the bar sits on',
+                label: SettingLabel(
+                  l10n.position,
+                  description: l10n.screenEdgeTheBarSitsOn,
                 ),
                 control: SettingsSegmentedButton<bool>(
-                  segments: const [
+                  segments: [
                     SettingsSegment(
                       false,
-                      'Top',
-                      icon: Icon(Icons.vertical_align_top_rounded),
+                      l10n.top,
+                      icon: const Icon(Icons.vertical_align_top_rounded),
                     ),
                     SettingsSegment(
                       true,
-                      'Bottom',
-                      icon: Icon(Icons.vertical_align_bottom_rounded),
+                      l10n.bottom,
+                      icon: const Icon(Icons.vertical_align_bottom_rounded),
                     ),
                   ],
                   selected: widget.bottom,
@@ -99,20 +100,19 @@ class _BarPillLayoutEditorState extends State<BarPillLayoutEditor> {
             ],
           ),
           SettingsSectionTitle(
-            'Pills',
+            l10n.pills,
             trailing: TextButton.icon(
               onPressed: set == null || reset == layout
                   ? null
                   : () => set(reset),
               icon: const Icon(Icons.restart_alt_rounded),
-              label: const Text('Reset'),
+              label: Text(l10n.reset),
             ),
           ),
           Padding(
             padding: const .only(bottom: 8),
             child: Text(
-              'Groups run left to right across the bar. Drag pills to '
-              'rearrange them.',
+              l10n.groupsRunLeftToRightAcrossThe,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -245,12 +245,12 @@ class _Gap extends StatelessWidget {
                   children: [
                     Icon(Icons.add_rounded, color: color),
                     Text(
-                      'New group',
+                      l10n.newGroup,
                       style: text.labelLarge?.copyWith(color: color),
                     ),
                     if (!active)
                       Text(
-                        '· Drop a pill here',
+                        l10n.dropAPillHere,
                         style: text.bodyMedium?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -329,9 +329,9 @@ class _Group extends StatelessWidget {
     final center = layout.center;
     final side = switch (center) {
       null => null,
-      _ when center == index => 'Centered',
-      _ when index < center => 'Left side',
-      _ => 'Right side',
+      _ when center == index => l10n.centered,
+      _ when index < center => l10n.leftSide,
+      _ => l10n.rightSide,
     };
     // Index after the dragged pill leaves this group.
     int target(String id, int position) {
@@ -361,14 +361,14 @@ class _Group extends StatelessWidget {
                 ),
               ),
               child: Tooltip(
-                message: 'Drag to reorder groups',
+                message: l10n.dragToReorderGroups,
                 child: _Handle(visible: hovered, enabled: rows.enabled),
               ),
             ),
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  text: 'Group ${index + 1}',
+                  text: l10n.groupNumber(number: index + 1),
                   children: [
                     if (side != null)
                       TextSpan(
@@ -384,8 +384,8 @@ class _Group extends StatelessWidget {
               ),
             ),
             FilterChip(
-              label: const Text('Center'),
-              tooltip: 'Center this group on the bar',
+              label: Text(l10n.center),
+              tooltip: l10n.centerThisGroupOnTheBar,
               selected: center == index,
               onSelected: rows.enabled
                   ? (on) => rows.set(layout.withCenter(on ? index : null))
@@ -486,18 +486,18 @@ class _InsertTarget extends StatelessWidget {
 
 /// A pill's one-line role, so its trigger reads without opening it.
 String _summary(String id, BarLayout layout) {
-  if (layout.hidden.contains(id)) return 'Hidden';
+  if (layout.hidden.contains(id)) return l10n.hidden;
   if (barCardPillIds.contains(id)) {
     return layout.clickCards.contains(id)
-        ? 'Card opens on click'
-        : 'Card opens on hover';
+        ? l10n.cardOpensOnClick
+        : l10n.cardOpensOnHover;
   }
   return switch (id) {
-    'notifications' => 'Click for notifications',
-    'sidebar' => 'Click for quick settings',
-    'workspaces' => '${layout.workspaceCount} workspaces',
-    'window' => 'Focused window',
-    _ => 'Running apps',
+    'notifications' => l10n.clickForNotifications,
+    'sidebar' => l10n.clickForQuickSettings,
+    'workspaces' => l10n.workspaceCount(count: layout.workspaceCount),
+    'window' => l10n.focusedWindow,
+    _ => l10n.runningApps,
   };
 }
 
@@ -522,13 +522,13 @@ class _PillRow extends StatelessWidget {
     // Quick settings is the way back to everything else.
     final action = switch ((hidden, id)) {
       (true, _) => (
-        tip: 'Show',
+        tip: l10n.showLabel,
         icon: Icons.visibility_outlined,
         next: () => layout.insertGroup(id, layout.groups.length),
       ),
       (false, 'sidebar') => null,
       _ => (
-        tip: 'Hide',
+        tip: l10n.hideLabel,
         icon: Icons.visibility_off_outlined,
         next: () => layout.hidePill(id),
       ),
@@ -688,10 +688,10 @@ class _HiddenPills extends StatelessWidget {
                 Expanded(
                   child: Text.rich(
                     TextSpan(
-                      text: 'Hidden',
+                      text: l10n.hidden,
                       children: [
                         TextSpan(
-                          text: '   Drop a pill here to hide it',
+                          text: l10n.dropAPillHereToHideIt,
                           style: text.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),

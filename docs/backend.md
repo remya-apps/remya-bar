@@ -17,8 +17,8 @@ Compiled bundles do not require sibling checkouts.
 
 [linux/packaging/remya-bar.json](../linux/packaging/remya-bar.json) owns schemas,
 defaults and pages, including `layout`, `sidebar`, `osd`, `notifications`, `ai-ring`,
-`calendar` and `tasks`. The `material-theme` and `account` pages use Core’s
-shared theme and avatar editors. An avatar saved in either the Bar Account page
+`calendar` and `tasks`. The `language`, `material-theme` and `account` pages use Core’s
+shared language, theme and avatar editors. An avatar saved in either the Bar Account page
 or Remya Settings updates Bar’s sidebar profile. The Account page also uses Core's Google OAuth
 service for identity-only sign-in. Bar links to the [Remya Apps privacy policy](https://apps.remya.top/privacy),
 and allows users to disconnect the shared authorization. The profile picture

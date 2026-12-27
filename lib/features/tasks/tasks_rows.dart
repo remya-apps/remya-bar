@@ -49,14 +49,19 @@ class _TaskRowState extends State<_TaskRow> {
       first: widget.first,
       last: widget.last,
     );
-    final bookmark = widget.workingOn ? 'Remove from Working on' : 'Working on';
+    final bookmark = widget.workingOn
+        ? l10n.removeFromWorkingOn
+        : l10n.workingOn;
     final semanticsLabel = [
       task.title,
-      if (widget.dueLabel case final date?) 'due $date',
-      task.completed ? 'done' : 'not done',
-      if (widget.workingOn) 'Working on',
-      if (task.assigned) 'assigned',
-      if (task.syncError) 'couldn’t sync' else if (task.pending) 'pending',
+      if (widget.dueLabel case final date?) l10n.dueDate(date: date),
+      task.completed ? l10n.taskDone : l10n.taskNotDone,
+      if (widget.workingOn) l10n.workingOn,
+      if (task.assigned) l10n.taskAssigned,
+      if (task.syncError)
+        l10n.taskCouldNotSync
+      else if (task.pending)
+        l10n.taskPending,
     ].join(', ');
     return Padding(
       padding: .only(bottom: widget.last ? 0 : 2),
@@ -65,19 +70,16 @@ class _TaskRowState extends State<_TaskRow> {
         menuChildren: [
           MenuItemButton(
             onPressed: widget.onOpen,
-            child: const Text('Open in Google Tasks'),
+            child: Text(l10n.openInGoogleTasks),
           ),
           if (widget.onBookmark != null)
             MenuItemButton(onPressed: widget.onBookmark, child: Text(bookmark)),
           MenuItemButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: task.title)),
-            child: const Text('Copy title'),
+            child: Text(l10n.copyTitle),
           ),
           if (widget.onSource case final openSource?)
-            MenuItemButton(
-              onPressed: openSource,
-              child: const Text('Open source'),
-            ),
+            MenuItemButton(onPressed: openSource, child: Text(l10n.openSource)),
         ],
         builder: (context, menu, _) => CallbackShortcuts(
           bindings: {
@@ -132,8 +134,8 @@ class _TaskRowState extends State<_TaskRow> {
                               child: Checkbox(
                                 value: task.completed,
                                 semanticLabel: task.completed
-                                    ? 'Mark incomplete'
-                                    : 'Mark complete',
+                                    ? l10n.markIncomplete
+                                    : l10n.markComplete,
                                 onChanged: widget.onComplete == null
                                     ? null
                                     : (_) => widget.onComplete!(),
@@ -167,8 +169,8 @@ class _TaskRowState extends State<_TaskRow> {
                             if (task.syncError || task.pending)
                               Tooltip(
                                 message: task.syncError
-                                    ? 'Couldn’t sync'
-                                    : 'Pending',
+                                    ? l10n.couldntSync
+                                    : l10n.pending,
                                 excludeFromSemantics: true,
                                 child: Icon(
                                   task.syncError

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_card_surface.dart';
 import 'shelf_backend.dart';
@@ -50,8 +51,8 @@ class BarShelfState extends State<BarShelf> {
         color: tinted ? colors.tertiaryContainer : null,
         foreground: tinted ? colors.onTertiaryContainer : null,
         padding: .symmetric(horizontal: widget.dragging ? 48 : 12),
-        semanticsLabel: 'Shelf',
-        semanticsHint: '$count items',
+        semanticsLabel: l10n.shelf,
+        semanticsHint: l10n.itemCount(count: count),
         card: BarPillCard(
           kind: shelfKind,
           size: shelfSize(widget.backend),
@@ -66,7 +67,7 @@ class BarShelfState extends State<BarShelf> {
             letterSpacing: 0,
           );
           final text = widget.dragging
-              ? 'Drop to shelf'
+              ? l10n.dropToShelf
               : arrival?.title ?? (count > 0 ? '$count' : null);
           return Row(
             mainAxisSize: .min,
@@ -93,7 +94,10 @@ class BarShelfState extends State<BarShelf> {
                   fresh > 0 &&
                   arrival == null &&
                   !widget.dragging)
-                Text('$fresh new', style: style?.copyWith(fontSize: 13)),
+                Text(
+                  l10n.newCount(count: fresh),
+                  style: style?.copyWith(fontSize: 13),
+                ),
             ],
           );
         },

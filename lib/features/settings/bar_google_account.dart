@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../tasks/tasks_settings.dart';
 import '../tasks/tasks_store.dart';
 import 'bar_settings_controller.dart';
@@ -99,7 +100,7 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
     }
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open the privacy policy.')),
+        SnackBar(content: Text(l10n.unableToOpenThePrivacyPolicy)),
       );
     }
   }
@@ -115,11 +116,11 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
         if (_error case final error?)
           SettingsErrorCard(message: error, onRetry: _busy ? null : _refresh),
         SettingsSection(
-          title: 'Google account',
+          title: l10n.googleAccount,
           trailing: TextButton.icon(
             onPressed: _openPrivacyPolicy,
             icon: const Icon(Icons.open_in_new_rounded),
-            label: const Text('Privacy policy'),
+            label: Text(l10n.privacyPolicy),
           ),
           children: [
             if ((_error, status?.error) case (null, final String error))
@@ -128,7 +129,7 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
               padding: .zero,
               child: settingsRows([
                 settingTile(
-                  email ?? 'Connect a Google account',
+                  email ?? l10n.connectAGoogleAccount,
                   leading: Image.asset(
                     'assets/icons/google.png',
                     width: 20,
@@ -137,10 +138,10 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
                   ),
                   detail: switch (status) {
                     null =>
-                      _busy ? 'Checking connection…' : 'Status unavailable',
-                    _ when pending => 'Continue in your browser',
+                      _busy ? l10n.checkingConnection : l10n.statusUnavailable,
+                    _ when pending => l10n.continueInYourBrowser,
                     _ when !status.configured =>
-                      'Google sign-in is unavailable on this installation',
+                      l10n.googleSignInIsUnavailableOnThisInstallation,
                     _ => null,
                   },
                   control: Wrap(
@@ -154,7 +155,7 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
                               : () => _run(
                                   widget.client.cancelGoogleAuthorization,
                                 ),
-                          label: 'Cancel sign-in',
+                          label: l10n.cancelSignIn,
                         ),
                       if (status?.configured == true &&
                           !pending &&
@@ -164,13 +165,13 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
                           onPressed: _busy
                               ? null
                               : () => _run(widget.client.connectGoogleAccount),
-                          label: 'Connect',
+                          label: l10n.connect,
                         ),
                       if (email != null && !pending)
                         SettingsButton(
                           variant: .destructive,
                           onPressed: _busy ? null : _disconnect,
-                          label: 'Disconnect',
+                          label: l10n.disconnect,
                         ),
                     ],
                   ),
@@ -180,13 +181,11 @@ class _BarGoogleAccountState extends State<BarGoogleAccount> {
           ],
         ),
         SettingsGroup(
-          title: 'Profile picture',
+          title: l10n.profilePicture,
           children: [
             settingSwitch(
-              'Sync with Google account',
-              email == null
-                  ? 'Connect a Google account to sync your picture'
-                  : null,
+              l10n.syncWithGoogleAccount,
+              email == null ? l10n.connectAGoogleAccountToSyncYour : null,
               status?.avatarSync ?? false,
               _busy || pending || email == null
                   ? null

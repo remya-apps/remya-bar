@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../settings/remya_settings_installed.dart';
 
 import '../ai_usage/ai_usage_card.dart';
@@ -96,7 +97,7 @@ class BarDetailCard extends StatelessWidget {
         'notifications' => BarCardSections(
           children: [NotificationCenterCard(data: data, onAction: onAction)],
         ),
-        _ => const BarCardSections(children: [Text('Unavailable')]),
+        _ => BarCardSections(children: [Text(l10n.unavailable)]),
       },
     );
   }

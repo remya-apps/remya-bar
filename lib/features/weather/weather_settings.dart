@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/data_freshness.dart';
 import '../settings/bar_preferences.dart';
 import '../settings/bar_settings_tiles.dart';
@@ -83,16 +84,16 @@ class WeatherSettings extends StatelessWidget {
             }.nonNulls)
               SettingsErrorCard(
                 message: error,
-                actionLabel: 'Reload',
+                actionLabel: l10n.reload,
                 onRetry: weather.reload,
               ),
             SettingsGroup(
-              title: 'Weather',
+              title: l10n.weather,
               children: [
                 settingTile(
-                  'Location',
+                  l10n.location,
                   detail: location == null
-                      ? 'Choose a location'
+                      ? l10n.chooseALocation
                       : [
                           location.name,
                           weatherRegion(location),
@@ -103,20 +104,20 @@ class WeatherSettings extends StatelessWidget {
                             weather.savingLocation
                         ? null
                         : () => _pick(context),
-                    label: location == null ? 'Add location' : 'Change',
+                    label: location == null ? l10n.addLocation : l10n.change,
                   ),
                 ),
               ],
             ),
             if (weather.saved.isNotEmpty)
               SettingsGroup(
-                title: 'Saved locations',
+                title: l10n.savedLocations,
                 children: [
                   for (final entry in weather.saved)
                     settingTile(
                       entry.name,
                       detail: [
-                        if (sameWeatherLocation(location, entry)) 'Active',
+                        if (sameWeatherLocation(location, entry)) l10n.active,
                         if (weatherRegion(entry).isNotEmpty)
                           weatherRegion(entry),
                       ].join(' · '),
@@ -132,10 +133,10 @@ class WeatherSettings extends StatelessWidget {
                                       entry,
                                       weather.locationRevision!,
                                     ),
-                              label: 'Use location',
+                              label: l10n.useLocation,
                             ),
                           IconButton(
-                            tooltip: 'Remove ${entry.name}',
+                            tooltip: l10n.removeWithName(name: entry.name),
                             onPressed: weather.savingLocation
                                 ? null
                                 : () => weather.remove(entry),
@@ -147,63 +148,65 @@ class WeatherSettings extends StatelessWidget {
                 ],
               ),
             SettingsGroup(
-              title: 'Units',
+              title: l10n.units,
               children: [
-                choice('Temperature', 'temperature', const {
-                  'system': 'System',
+                choice(l10n.temperature, 'temperature', {
+                  'system': l10n.system,
                   'c': '°C',
                   'f': '°F',
-                }, detail: 'Temperature unit · ${format.unit}'),
-                choice('Wind speed', 'wind', const {
+                }, detail: l10n.temperatureUnit(unit: format.unit)),
+                choice(l10n.windSpeed, 'wind', const {
                   'km/h': 'km/h',
                   'm/s': 'm/s',
                   'mph': 'mph',
                   'kn': 'kn',
                 }),
-                choice(
-                  'Precipitation',
-                  'precipitation',
-                  const {'mm': 'mm', 'in': 'in'},
-                  detail: 'Precipitation probability is always shown as a percentage',
-                ),
+                choice(l10n.precipitation, 'precipitation', const {
+                  'mm': 'mm',
+                  'in': 'in',
+                }, detail: l10n.precipitationProbabilityIsAlwaysShownAsA),
               ],
             ),
             SettingsGroup(
-              title: 'Appearance',
+              title: l10n.appearance,
               children: [
-                choice('Weather appearance', 'appearance', const {
-                  'weather': 'Follow weather',
-                  'app': 'Use app theme',
+                choice(l10n.weatherAppearance, 'appearance', {
+                  'weather': l10n.followWeather,
+                  'app': l10n.useAppTheme,
                 }),
                 toggle(
-                  'Color the weather pill',
+                  l10n.colorTheWeatherPill,
                   'color-pill',
                   allowed: followWeather,
                 ),
-                choice('Pill content', 'pill', const {
-                  'both': 'Icon + temperature',
-                  'icon': 'Icon only',
-                  'temperature': 'Temperature only',
+                choice(l10n.pillContent, 'pill', {
+                  'both': l10n.iconTemperature,
+                  'icon': l10n.iconOnly,
+                  'temperature': l10n.temperatureOnly,
                 }),
                 toggle(
-                  'Show unit in pill',
+                  l10n.showUnitInPill,
                   'show-unit',
                   allowed: settings['pill'] != 'icon',
                 ),
-                choice('Default forecast', 'forecast', const {
-                  'hourly': 'Hourly',
-                  'daily': '7 days',
+                choice(l10n.defaultForecast, 'forecast', {
+                  'hourly': l10n.hourly,
+                  'daily': l10n.n7Days,
                 }),
               ],
             ),
             SettingsGroup(
-              title: 'Updates',
+              title: l10n.updates,
               children: [
                 settingTile(
-                  'Refresh interval',
+                  l10n.refreshInterval,
                   control: SettingChoice<int>(
                     selected: settings['interval'] as int,
-                    choices: const {15: '15 min', 30: '30 min', 60: '60 min'},
+                    choices: {
+                      15: l10n.minutes(minutes: 15),
+                      30: l10n.minutes(minutes: 30),
+                      60: l10n.minutes(minutes: 60),
+                    },
                     onSelected: busy
                         ? null
                         : (value) => weather.writeSettings({
@@ -230,10 +233,9 @@ class WeatherSettings extends StatelessWidget {
                   detail: staleAfterDetail,
                 ),
                 toggle(
-                  'Background refresh',
+                  l10n.backgroundRefresh,
                   'background',
-                  detail:
-                      'Update the forecast while the weather card is closed',
+                  detail: l10n.updateTheForecastWhileTheWeatherCard,
                 ),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/data_freshness.dart';
 import '../clock/calendar_integration.dart';
 import '../formats/bar_formats.dart';
@@ -63,7 +64,7 @@ class BarCalendarSettings extends StatelessWidget {
         if (preferences != null) ...[
           if (accountId != null && integration.calendars.isNotEmpty)
             SettingsGroup(
-              title: 'Calendars',
+              title: l10n.calendars,
               children: [
                 for (final calendar in integration.calendars)
                   settingSwitch(
@@ -87,36 +88,36 @@ class BarCalendarSettings extends StatelessWidget {
               ],
             ),
           SettingsGroup(
-            title: 'View',
+            title: l10n.view,
             children: [
-              choose('Default view', 'default-view', const {
-                'month': 'Month',
-                'week': 'Week',
-                'remember': 'Remember last',
+              choose(l10n.defaultView, 'default-view', {
+                'month': l10n.month,
+                'week': l10n.week,
+                'remember': l10n.rememberLast,
               }),
               RemyaFormatRow(controller: barFormats, id: firstWeekdaySettingId),
-              toggle('Show week numbers', 'show-week-numbers'),
-              toggle('Show seconds', 'show-seconds'),
+              toggle(l10n.showWeekNumbers, 'show-week-numbers'),
+              toggle(l10n.showSeconds, 'show-seconds'),
             ],
           ),
           SettingsGroup(
-            title: 'Agenda',
+            title: l10n.agenda,
             children: [
-              choose('Agenda range', 'agenda-range', const {
-                7: '7 days',
-                14: '14 days',
-                30: '30 days',
+              choose(l10n.agendaRange, 'agenda-range', {
+                7: l10n.n7Days,
+                14: l10n.n14Days,
+                30: l10n.n30Days,
               }),
-              toggle('Show declined events', 'show-declined'),
-              toggle('Fold finished events', 'fold-finished'),
+              toggle(l10n.showDeclinedEvents, 'show-declined'),
+              toggle(l10n.foldFinishedEvents, 'fold-finished'),
             ],
           ),
           SettingsGroup(
-            title: 'Updates',
+            title: l10n.updates,
             children: [
               settingTile(
                 staleAfterTitle,
-                detail: 'Older events show a notice in the calendar',
+                detail: l10n.olderEventsShowANoticeInThe,
                 control: SettingChoice<int>(
                   selected: preferences['stale-after'] as int,
                   choices: staleAfterLabels(syncStaleChoices),
@@ -202,10 +203,10 @@ class _CalendarConnectionState extends State<_CalendarConnection> {
     final authorized = status?.calendar == true;
     final expired = widget.integration.authRequired;
     return SettingsGroup(
-      title: 'Google account',
+      title: l10n.googleAccount,
       children: [
         settingTile(
-          status?.email ?? 'Google Calendar',
+          status?.email ?? l10n.googleCalendar,
           leading: Image.asset(
             'assets/icons/google.png',
             width: 20,
@@ -215,14 +216,14 @@ class _CalendarConnectionState extends State<_CalendarConnection> {
           detail: switch (status) {
             null =>
               widget.integration.accountRead
-                  ? 'Status unavailable'
-                  : 'Checking the Google connection…',
-            _ when pending => 'Continue in your browser',
+                  ? l10n.statusUnavailable
+                  : l10n.checkingTheGoogleConnection,
+            _ when pending => l10n.continueInYourBrowser,
             _ when !status.configured =>
-              'Google sign-in is unavailable on this installation',
-            _ when expired => 'Google sign-in expired',
-            _ when authorized => 'Google Calendar is connected',
-            _ => 'Allow Remya to view your Google Calendar events',
+              l10n.googleSignInIsUnavailableOnThisInstallation,
+            _ when expired => l10n.googleSignInExpired,
+            _ when authorized => l10n.googleCalendarIsConnected,
+            _ => l10n.allowRemyaToViewYourGoogleCalendar,
           },
           control: Wrap(
             spacing: 8,
@@ -236,20 +237,20 @@ class _CalendarConnectionState extends State<_CalendarConnection> {
                   onPressed: _busy
                       ? null
                       : () => _run(widget.client.connectGoogleCalendar),
-                  label: expired ? 'Reconnect' : 'Connect Google Calendar',
+                  label: expired ? l10n.reconnect : l10n.connectGoogleCalendar,
                 ),
               if (pending)
                 SettingsButton(
                   onPressed: _busy
                       ? null
                       : () => _run(widget.client.cancelGoogleAuthorization),
-                  label: 'Cancel sign-in',
+                  label: l10n.cancelSignIn,
                 ),
               if (accountId != null && !pending)
                 SettingsButton(
                   variant: .destructive,
                   onPressed: _busy ? null : () => _disconnect(accountId),
-                  label: 'Disconnect',
+                  label: l10n.disconnect,
                 ),
             ],
           ),

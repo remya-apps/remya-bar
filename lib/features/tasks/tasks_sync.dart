@@ -143,7 +143,7 @@ extension _TasksSync on TasksStore {
     final code = error is GoogleTasksException ? error.code : null;
     if (code == 'auth') {
       _nextPull = null;
-      _setProblem(.authRequired, 'Reconnect to sync your changes.');
+      _setProblem(.authRequired, l10n.reconnectToSyncYourChangesSentence);
       return;
     }
     final offline =
@@ -158,10 +158,10 @@ extension _TasksSync on TasksStore {
     _setProblem(
       offline ? .offline : .error,
       offline
-          ? 'Offline'
+          ? l10n.offline
           : storage
-          ? 'Could not save Tasks data on this device.'
-          : 'Couldn’t sync. Your changes are saved on this device.',
+          ? l10n.couldNotSaveTasksDataOnThis
+          : l10n.couldntSyncYourChangesAreSavedOn,
     );
   }
 
@@ -391,7 +391,7 @@ extension _TasksSync on TasksStore {
 
   void _pruneWorkingOn(_TaskAccount data, {required bool full}) {
     if (!data.workingOnReadable) {
-      _workingOnError = 'Saved Working on tasks could not be loaded.';
+      _workingOnError = l10n.savedWorkingOnTasksCouldNotBe;
       return;
     }
     if (data.workingOn.isEmpty) return;

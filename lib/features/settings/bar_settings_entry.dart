@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../tasks/tasks_settings.dart';
 import 'bar_google_account.dart';
 import '../formats/bar_formats.dart';
@@ -23,46 +24,47 @@ const _accountPage = 'account';
 const _tasksPage = 'tasks';
 
 /// Bar preference pages in navigation order.
-const barSettingsPages = [
+List<({RemyaSettingsCategory category, IconData icon, String id, String title})>
+get barSettingsPages => [
   (
     id: 'layout',
-    title: 'Layout',
+    title: l10n.layout,
     icon: Icons.view_agenda_rounded,
     category: RemyaSettingsCategory.personalization,
   ),
   (
     id: 'sidebar',
-    title: 'Sidebar',
+    title: l10n.sidebar,
     icon: Icons.view_sidebar_rounded,
     category: RemyaSettingsCategory.personalization,
   ),
   (
     id: 'osd',
-    title: 'On-screen display',
+    title: l10n.onScreenDisplay,
     icon: Icons.tune_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'weather',
-    title: 'Weather',
+    title: l10n.weather,
     icon: Icons.cloud_outlined,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'calendar',
-    title: 'Calendar',
+    title: l10n.calendar,
     icon: Icons.calendar_month_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'notifications',
-    title: 'Notifications',
+    title: l10n.notifications,
     icon: Icons.notifications_rounded,
     category: RemyaSettingsCategory.system,
   ),
   (
     id: 'ai-ring',
-    title: 'AI quota rings',
+    title: l10n.aiQuotaRings,
     icon: Icons.donut_large_rounded,
     category: RemyaSettingsCategory.system,
   ),
@@ -98,6 +100,7 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
   void _open(String page) {
     if (page == remyaMaterialThemePageId ||
         page == remyaFormatsPageId ||
+        page == remyaLanguagePageId ||
         page == _accountPage ||
         page == _tasksPage ||
         barSettingsPages.any((entry) => entry.id == page)) {
@@ -136,6 +139,9 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
       return MaterialApp(
         title: _title,
         debugShowCheckedModeBanner: false,
+        locale: remyaLocale,
+        supportedLocales: remyaSupportedLocales,
+        localizationsDelegates: remyaLocalizationsDelegates,
         theme: theme.theme(.light),
         darkTheme: theme.theme(.dark),
         themeMode: theme.mode,
@@ -176,16 +182,17 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
                     ),
                   RemyaSettingsPage(
                     id: _tasksPage,
-                    title: 'Tasks',
+                    title: l10n.tasks,
                     icon: Icons.task_alt_rounded,
                     category: .system,
                     builder: (_) => const TasksSettings(),
                   ),
                   remyaMaterialThemePage(client: _controller.client),
                   remyaFormatsPage(client: _controller.client),
+                  remyaLanguagePage(client: _controller.client),
                   RemyaSettingsPage(
                     id: _accountPage,
-                    title: 'Account',
+                    title: l10n.account,
                     icon: Icons.person_outline_rounded,
                     category: .privacy,
                     builder: (context) => BarGoogleAccount(
@@ -200,13 +207,13 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
                 footerPages: [
                   RemyaSettingsPage(
                     id: 'about',
-                    title: 'About',
+                    title: l10n.about,
                     icon: Icons.info_outline_rounded,
                     tabs: false,
                     children: [
                       RemyaSettingsPage(
                         id: 'about',
-                        title: 'About',
+                        title: l10n.about,
                         icon: Icons.info_outline_rounded,
                         builder: (context) => _About(
                           version: _version,
@@ -215,7 +222,7 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
                       ),
                       RemyaSettingsPage(
                         id: 'licenses',
-                        title: 'Licenses',
+                        title: l10n.licenses,
                         icon: Icons.description_outlined,
                         fill: true,
                         builder: (context) => const RemyaLicensesView(),
@@ -233,7 +240,7 @@ class _BarSettingsEntryState extends State<BarSettingsEntry> {
   );
 }
 
-const _title = "Remy'a Bar Settings";
+String get _title => l10n.remyaBarSettings;
 const _appIcon = 'assets/icons/app_icon.svg';
 
 class _About extends StatelessWidget {
@@ -251,7 +258,7 @@ class _About extends StatelessWidget {
         builder: (context, snapshot) => RemyaAboutHeader(
           icon: SvgPicture.asset(
             _appIcon,
-            semanticsLabel: "Remy'a Bar application icon",
+            semanticsLabel: l10n.remyaBarApplicationIcon,
           ),
           name: "Remy'a Bar",
           version: snapshot.data,
@@ -280,24 +287,27 @@ class _WeatherAttribution extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsGroup(
-    title: 'Source and licence',
+    title: l10n.sourceAndLicence,
     children: [
-      for (final (title, detail, url) in const [
+      for (final (title, detail, url) in [
         (
           'Open-Meteo',
-          'Weather data · CC BY 4.0 · Rounded and localised by Remya',
+          l10n.weatherDataCcBy40Rounded,
           'https://open-meteo.com/en/licence',
         ),
         (
           'GeoNames',
-          'Location search via Open-Meteo',
+          l10n.locationSearchViaOpenMeteo,
           'https://www.geonames.org/',
         ),
       ])
         settingTile(
           title,
           detail: detail,
-          control: SettingsButton(onPressed: () => _open(url), label: 'View'),
+          control: SettingsButton(
+            onPressed: () => _open(url),
+            label: l10n.view,
+          ),
         ),
     ],
   );

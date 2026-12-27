@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_empty_state.dart';
 import '../popups/popup_measure.dart';
 import 'notification_flow.dart';
@@ -266,15 +267,16 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
     final dnd = widget.data['dnd'] as bool?;
     final quiet = widget.data['quietReason'];
     final status = switch ((quiet, widget.data['quietUntilMinutes'])) {
-      ('schedule', final int minutes) =>
-        'Do not disturb · until ${_scheduleTime(context, minutes)}',
-      ('schedule', _) => 'Do not disturb · schedule',
-      ('fullscreen', _) => 'Do not disturb · fullscreen app',
-      ('manual', _) => 'Do not disturb',
+      ('schedule', final int minutes) => l10n.doNotDisturbUntil(
+        time: _scheduleTime(context, minutes),
+      ),
+      ('schedule', _) => l10n.doNotDisturbSchedule,
+      ('fullscreen', _) => l10n.doNotDisturbFullscreenApp,
+      ('manual', _) => l10n.doNotDisturb,
       _ => switch (items.length) {
-        0 => 'You’re all caught up',
-        1 => '1 notification',
-        final count => '$count notifications',
+        0 => l10n.youreAllCaughtUp,
+        1 => l10n.notificationCount(count: 1),
+        final count => l10n.notificationCount(count: count),
       },
     };
     final panel = widget.onHeight != null;
@@ -284,9 +286,8 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
       spacing: 16,
       children: [
         if (quiet != null)
-          const _StatusBanner(
-            message:
-                'Notifications arrive silently. Critical alerts still show.',
+          _StatusBanner(
+            message: l10n.notificationsArriveSilentlyCriticalAlertsStillShow,
           ),
         if (error != null)
           _StatusBanner(
@@ -296,9 +297,9 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
                 widget.onAction(const {'action': 'notification.retry'}),
           )
         else if (items.isEmpty)
-          const BarEmptyState(
+          BarEmptyState(
             icon: Icons.notifications_none_rounded,
-            label: 'No notifications',
+            label: l10n.noNotifications,
           ),
         if (widget.actionError case final message?)
           _StatusBanner(message: message, error: true),
@@ -419,8 +420,8 @@ class _NotificationCenterCardState extends State<NotificationCenterCard> {
                             }),
                             onClear: canClear ? _clear : null,
                             clearHint: criticalRemains && !clearCritical
-                                ? 'Critical notifications must be dismissed individually'
-                                : 'Resident notifications must be dismissed individually',
+                                ? l10n.criticalNotificationsMustBeDismissedIndividually
+                                : l10n.residentNotificationsMustBeDismissedIndividually,
                           ),
                         ),
                       ),
@@ -455,7 +456,7 @@ class _NotificationHeader extends StatelessWidget {
             spacing: 2,
             children: [
               Text(
-                'Notifications',
+                l10n.notifications,
                 style: theme.textTheme.headlineSmall?.copyWith(
                   height: 30 / 24,
                   fontWeight: .bold,
@@ -467,7 +468,7 @@ class _NotificationHeader extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Settings',
+          tooltip: l10n.settings,
           onPressed: onSettings,
           icon: const Icon(Icons.settings_outlined, size: 20),
         ),
@@ -496,7 +497,7 @@ class _NotificationFooter extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final clear = FilledButton.tonal(
       onPressed: onClear,
-      child: const Text('Clear all'),
+      child: Text(l10n.clearAll),
     );
     return Wrap(
       alignment: .spaceBetween,
@@ -515,7 +516,7 @@ class _NotificationFooter extends StatelessWidget {
                   ),
             onPressed: dnd == null ? null : () => onDnd(!dnd!),
             icon: const Icon(Icons.do_not_disturb_on_outlined, size: 20),
-            label: const Text('Do not disturb'),
+            label: Text(l10n.doNotDisturb),
           ),
         ),
         if (showClear)
@@ -541,14 +542,14 @@ class _SilentHeader extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Silent',
+                l10n.silent,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
             IconButton(
-              tooltip: 'Clear section',
+              tooltip: l10n.clearSection,
               onPressed: onClear,
               icon: const Icon(Icons.close_rounded, size: 20),
             ),
@@ -600,7 +601,7 @@ class _StatusBanner extends StatelessWidget {
               ),
             ),
             if (onRetry != null)
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
+              TextButton(onPressed: onRetry, child: Text(l10n.retry)),
           ],
         ),
       ),

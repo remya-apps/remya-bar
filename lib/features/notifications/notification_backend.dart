@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../widgets/bar_icon_cache.dart';
 
@@ -82,7 +83,7 @@ class NotificationBackend extends ChangeNotifier {
       [...?center?.notifications.where((item) => item.popup)]
         ..sort((a, b) => b.popupSequence.compareTo(a.popupSequence));
   String? get error =>
-      center == null ? 'Notification service starting' : center!.error;
+      center == null ? l10n.notificationServiceStarting : center!.error;
 
   void start() {
     if (_disposed || _subscription != null) return;

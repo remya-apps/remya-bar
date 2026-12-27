@@ -42,37 +42,41 @@ class CountdownRow extends StatelessWidget {
     final mode = item.ring == item.alarm
         ? ''
         : item.ring
-        ? 'rings'
-        : 'notifies';
+        ? l10n.ringsLower
+        : l10n.notifiesLower;
     final ticking =
         !item.alarm && (item.status == 'running' || item.status == 'paused');
     final (title, details) = switch (item.status) {
-      'ringing' => (item.title, [due, 'now']),
-      'missed' => (item.title, [due, '${formatDistance(late)} ago']),
-      'finished' => (item.title, ['Done']),
+      'ringing' => (item.title, [due, l10n.rightNow]),
+      'missed' => (item.title, [due, l10n.timeAgo(time: formatDistance(late))]),
+      'finished' => (item.title, [l10n.done]),
       'running' when item.alarm => (
         due,
-        [item.title, 'in ${formatDistance(item.remaining(now))}', mode],
+        [
+          item.title,
+          l10n.inTime(time: formatDistance(item.remaining(now))),
+          mode,
+        ],
       ),
       'paused' => (
         formatRemaining(item.remaining(now)),
-        [item.title, 'paused'],
+        [item.title, l10n.pausedLower],
       ),
       _ => (
         formatRemaining(item.remaining(now)),
-        [item.title, 'ends $due', mode],
+        [item.title, l10n.endsAt(time: due), mode],
       ),
     };
     final actions = <(String, IconData, VoidCallback, bool)>[
       if (urgent) ...[
-        ('Snooze', Icons.snooze_rounded, () => onAction('snooze'), false),
-        ('Dismiss', Icons.check_rounded, () => onAction('dismiss'), false),
+        (l10n.snooze, Icons.snooze_rounded, () => onAction('snooze'), false),
+        (l10n.dismiss, Icons.check_rounded, () => onAction('dismiss'), false),
       ] else if (item.status == 'finished') ...[
-        ('Repeat', Icons.replay_rounded, () => onAction('reset'), false),
-        ('Dismiss', Icons.check_rounded, () => onAction('dismiss'), false),
+        (l10n.repeat, Icons.replay_rounded, () => onAction('reset'), false),
+        (l10n.dismiss, Icons.check_rounded, () => onAction('dismiss'), false),
       ] else ...[
         (
-          pinned ? 'Unpin' : 'Pin',
+          pinned ? l10n.unpin : l10n.pin,
           pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
           onPin,
           pinned,
@@ -80,13 +84,18 @@ class CountdownRow extends StatelessWidget {
         if (!item.alarm)
           item.status == 'paused'
               ? (
-                  'Resume',
+                  l10n.resume,
                   Icons.play_arrow_rounded,
                   () => onAction('resume'),
                   false,
                 )
-              : ('Pause', Icons.pause_rounded, () => onAction('pause'), false),
-        ('Cancel', Icons.close_rounded, () => onAction('cancel'), false),
+              : (
+                  l10n.pause,
+                  Icons.pause_rounded,
+                  () => onAction('pause'),
+                  false,
+                ),
+        (l10n.cancel, Icons.close_rounded, () => onAction('cancel'), false),
       ],
     ];
     final titleStyle = theme.textTheme.titleLarge!.copyWith(

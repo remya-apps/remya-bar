@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_card_surface.dart';
 
 import 'weather_backend.dart';
@@ -54,13 +56,11 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
     });
     if (!canSearch) return;
 
-    final language = View.of(context).platformDispatcher.locale.languageCode
-        .toLowerCase();
     _debounce = Timer(const Duration(milliseconds: 350), () async {
       try {
         final matches = await _weather.backend.search(
           query,
-          language: language.length == 2 ? language : 'en',
+          language: remyaLocale.languageCode,
         );
         if (!mounted || generation != _searchGeneration) return;
         setState(() {
@@ -70,7 +70,7 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
       } catch (_) {
         if (!mounted || generation != _searchGeneration) return;
         setState(() {
-          _searchError = 'Could not find locations. Try again.';
+          _searchError = l10n.couldNotFindLocationsTryAgain;
           _searching = false;
         });
       }
@@ -90,8 +90,8 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
       if (mounted) widget.onClose();
     } else if (mounted) {
       setState(
-        () => _saveError =
-            _weather.locationError ?? 'Could not save the location.',
+        () =>
+            _saveError = _weather.locationError ?? l10n.couldNotSaveTheLocation,
       );
     }
   }
@@ -123,12 +123,12 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
           children: [
             Expanded(
               child: Text(
-                _manual ? 'Enter coordinates' : 'Locations',
+                _manual ? l10n.enterCoordinates : l10n.locations,
                 style: theme.textTheme.headlineSmall,
               ),
             ),
             IconButton(
-              tooltip: 'Close location picker',
+              tooltip: l10n.closeLocationPicker,
               onPressed: _weather.savingLocation ? null : widget.onClose,
               icon: const Icon(Icons.close_rounded, size: 20),
             ),
@@ -139,7 +139,7 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
               case final error?)
             _PickerError(
               message: error,
-              action: 'Reload',
+              action: l10n.reload,
               onAction: _reloadLocations,
             ),
           if (_manual)
@@ -162,7 +162,7 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
               },
               textInputAction: .search,
               decoration: InputDecoration(
-                hintText: 'Search city or postal code',
+                hintText: l10n.searchCityOrPostalCode,
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
                 fillColor: colors.surfaceContainerHigh,
@@ -177,20 +177,20 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
               ),
             ),
             if (_searching)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Searching for locations',
+              LinearProgressIndicator(
+                semanticsLabel: l10n.searchingForLocations,
               )
             else if (_searchError case final error?)
               _PickerError(
                 message: error,
-                action: 'Retry',
+                action: l10n.retry,
                 onAction: () => _searchChanged(_search.text),
               )
             else if (_matches case final results?)
               if (results.isEmpty)
                 Semantics(
                   liveRegion: true,
-                  child: const Text('No matching locations'),
+                  child: Text(l10n.noMatchingLocations),
                 )
               else
                 for (final result in results)
@@ -200,7 +200,7 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
                     onTap: canSelect ? () => _select(result) : null,
                   )
             else if (_weather.saved.isNotEmpty) ...[
-              Text('Saved', style: theme.textTheme.labelLarge),
+              Text(l10n.saved, style: theme.textTheme.labelLarge),
               for (final entry in _weather.saved)
                 _LocationResult(
                   location: entry,
@@ -214,14 +214,11 @@ class _WeatherLocationPickerState extends State<WeatherLocationPicker> {
                 onPressed: _weather.savingLocation
                     ? null
                     : () => _setManual(true),
-                child: const Text('Enter coordinates'),
+                child: Text(l10n.enterCoordinates),
               ),
             ),
           ],
-          Text(
-            'Searches and coordinates are sent to Open-Meteo.',
-            style: supporting,
-          ),
+          Text(l10n.searchesAndCoordinatesAreSentToOpen, style: supporting),
         ],
       );
     },
@@ -341,7 +338,7 @@ class _ManualLocationFormState extends State<_ManualLocationForm> {
     final parsed = _parse(value);
     return parsed != null && parsed >= -bound && parsed <= bound
         ? null
-        : 'Enter a value from −$bound to $bound.';
+        : l10n.enterAValueBetween(bound: bound);
   }
 
   void _submit() {
@@ -367,13 +364,13 @@ class _ManualLocationFormState extends State<_ManualLocationForm> {
             autofocus: true,
             enabled: !widget.saving,
             textInputAction: .next,
-            decoration: _field(colors, 'Location name'),
+            decoration: _field(colors, l10n.locationName),
             validator: (value) {
               final label = value?.trim() ?? '';
               return label.isEmpty ||
                       utf8.encode(label).length > 256 ||
                       RegExp(r'[\x00-\x1f\x7f-\x9f]').hasMatch(label)
-                  ? 'Enter a valid location name.'
+                  ? l10n.enterAValidLocationName
                   : null;
             },
             onSaved: (value) => _name = value!.trim(),
@@ -381,7 +378,7 @@ class _ManualLocationFormState extends State<_ManualLocationForm> {
           TextFormField(
             enabled: !widget.saving,
             textInputAction: .next,
-            decoration: _field(colors, 'Latitude'),
+            decoration: _field(colors, l10n.latitude),
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
               signed: true,
@@ -391,7 +388,7 @@ class _ManualLocationFormState extends State<_ManualLocationForm> {
           ),
           TextFormField(
             enabled: !widget.saving,
-            decoration: _field(colors, 'Longitude'),
+            decoration: _field(colors, l10n.longitude),
             keyboardType: const TextInputType.numberWithOptions(
               decimal: true,
               signed: true,
@@ -408,11 +405,11 @@ class _ManualLocationFormState extends State<_ManualLocationForm> {
               children: [
                 TextButton(
                   onPressed: widget.saving ? null : widget.onBack,
-                  child: const Text('Back'),
+                  child: Text(l10n.back),
                 ),
                 FilledButton(
                   onPressed: widget.onSelect == null ? null : _submit,
-                  child: Text(widget.saving ? 'Saving…' : 'Save location'),
+                  child: Text(widget.saving ? l10n.saving : l10n.saveLocation),
                 ),
               ],
             ),

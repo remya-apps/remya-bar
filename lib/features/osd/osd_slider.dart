@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/level_track.dart';
 import '../../widgets/percent_text.dart';
 import '../../widgets/status_icons.dart';
@@ -167,22 +168,22 @@ class OsdCapsuleSlider extends StatelessWidget {
         : scheme.secondaryContainer;
     final tag = switch (type) {
       .volume when isBoost => (
-        text: 'Boost',
+        text: l10n.boost,
         color: boost.color,
         foreground: boost.onColor,
       ),
       .brightness when percent == 0 => (
-        text: 'Minimum backlight',
+        text: l10n.minimumBacklight,
         color: scheme.secondaryContainer,
         foreground: scheme.onSecondaryContainer,
       ),
       .gamma when dimming => (
-        text: 'Software brightness',
+        text: l10n.softwareBrightness,
         color: gamma.color,
         foreground: gamma.onColor,
       ),
       .gamma => (
-        text: 'Dimming off',
+        text: l10n.dimmingOff,
         color: scheme.secondaryContainer,
         foreground: scheme.onSecondaryContainer,
       ),
@@ -283,7 +284,7 @@ class OsdCapsuleSlider extends StatelessWidget {
                             color: scheme.onSurface,
                           );
                           return isMuted
-                              ? Text('Muted', style: style)
+                              ? Text(l10n.muted, style: style)
                               : PercentText(
                                   '$percent',
                                   style: style,

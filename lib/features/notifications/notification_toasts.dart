@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'notification_flow.dart';
 import 'notification_tile.dart';
 
@@ -154,7 +155,7 @@ class _NotificationToastsState extends State<NotificationToasts> {
                       minimumSize: const Size(0, 32),
                       tapTargetSize: .shrinkWrap,
                     ),
-                    child: Text('+$remaining more · Open notifications'),
+                    child: Text(l10n.moreOpenNotifications(count: remaining)),
                   ),
                 ),
             ],

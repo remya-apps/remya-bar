@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_refresh_button.dart';
 import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/data_freshness.dart';
@@ -113,22 +114,22 @@ class _WeatherCardState extends State<WeatherCard> {
         if (stale)
           BarStatusBanner(
             message: _weather.rateLimited
-                ? 'Updates paused'
+                ? l10n.updatesPaused
                 : _weather.result?.error != null
-                ? 'Couldn’t refresh'
-                : 'Showing saved weather',
+                ? l10n.couldntRefresh
+                : l10n.showingSavedWeather,
             detail: age == null ? null : updatedAgo(age),
             icon: Icons.cloud_off_rounded,
-            action: 'Retry',
+            action: l10n.retry,
             onAction: retry,
           ),
         if (snapshot == null)
           if (location == null)
             BarSetupPrompt(
               icon: Icons.location_on_outlined,
-              title: 'Choose a location',
-              detail: 'Search by city or postal code.',
-              action: 'Add location',
+              title: l10n.chooseALocation,
+              detail: l10n.searchByCityOrPostalCode,
+              action: l10n.addLocation,
               actionIcon: Icons.add_rounded,
               onAction: () => _pick(true),
             )
@@ -141,12 +142,12 @@ class _WeatherCardState extends State<WeatherCard> {
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               title: _weather.rateLimited
-                  ? 'Updates paused'
-                  : 'Weather unavailable',
+                  ? l10n.updatesPaused
+                  : l10n.weatherUnavailable,
               detail: _weather.rateLimited
-                  ? 'Try again later.'
-                  : 'Check your connection and try again.',
-              action: 'Retry',
+                  ? l10n.tryAgainLater
+                  : l10n.checkYourConnectionAndTryAgain,
+              action: l10n.retry,
               tonal: true,
               onAction: retry,
             )
@@ -223,7 +224,7 @@ class _WeatherHeader extends StatelessWidget {
               maxWidth: math.max(0, constraints.maxWidth - reserved),
             ),
             child: Text(
-              'Weather',
+              l10n.weather,
               maxLines: 1,
               overflow: .ellipsis,
               style: theme.textTheme.headlineSmall?.copyWith(
@@ -241,7 +242,7 @@ class _WeatherHeader extends StatelessWidget {
           if (location != null)
             BarRefreshButton(busy: busy, onPressed: refresh),
           IconButton.filledTonal(
-            tooltip: 'Settings',
+            tooltip: l10n.settings,
             onPressed: settings,
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -280,7 +281,7 @@ class _WeatherLoading extends StatelessWidget {
     final colors = theme.colorScheme;
     return Semantics(
       liveRegion: true,
-      label: 'Loading weather',
+      label: l10n.loadingWeather,
       excludeSemantics: true,
       child: Padding(
         padding: const .symmetric(vertical: 32),
@@ -289,7 +290,7 @@ class _WeatherLoading extends StatelessWidget {
           children: [
             const LoadingIndicator.contained(),
             Text(
-              'Loading weather',
+              l10n.loadingWeather,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -371,10 +372,10 @@ class _WeatherHeroState extends State<_WeatherHero>
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  if (lastConditions) Text('Last conditions', style: small),
+                  if (lastConditions) Text(l10n.lastConditions, style: small),
                   Semantics(
                     label: temperature == '—'
-                        ? 'Temperature unavailable'
+                        ? l10n.temperatureUnavailable
                         : '${temperature.replaceAll('°', '')} ${format.spokenUnit}',
                     excludeSemantics: true,
                     child: Text(
@@ -400,15 +401,22 @@ class _WeatherHeroState extends State<_WeatherHero>
                     spacing: 12,
                     children: [
                       Text(
-                        'Feels like ${format.temperature(current?.feelsLikeC)}',
+                        l10n.feelsLike(
+                          temperature: format.temperature(current?.feelsLikeC),
+                        ),
                         style: small,
                       ),
                       Semantics(
-                        label:
-                            'High ${format.temperature(day?.highC)}, low ${format.temperature(day?.lowC)}',
+                        label: l10n.highLowSpoken(
+                          high: format.temperature(day?.highC),
+                          low: format.temperature(day?.lowC),
+                        ),
                         excludeSemantics: true,
                         child: Text(
-                          'H ${format.temperature(day?.highC)}   L ${format.temperature(day?.lowC)}',
+                          l10n.highLowShort(
+                            high: format.temperature(day?.highC),
+                            low: format.temperature(day?.lowC),
+                          ),
                           style: small,
                         ),
                       ),
@@ -454,23 +462,27 @@ class _WeatherMetrics extends StatelessWidget {
         _Metric(
           glyph: 'wind',
           value: format.wind(current?.windKmh, null),
-          label: 'Wind',
+          label: l10n.wind,
           direction: direction,
-          spoken:
-              'Wind, ${current?.windKmh == null ? 'unavailable' : format.wind(current?.windKmh, direction)}',
+          spoken: l10n.windSpoken(
+            wind: current?.windKmh == null
+                ? l10n.metricUnavailable
+                : format.wind(current?.windKmh, direction),
+          ),
           compass: direction == null ? null : format.compass(direction),
         ),
         _Metric(
           glyph: 'humidity',
           value: format.probability(current?.humidityPercent),
-          label: 'Humidity',
+          label: l10n.humidity,
         ),
         _Metric(
           glyph: 'rain-chance',
           value: format.probability(current?.precipitationProbability),
-          label: 'Precipitation',
-          spoken:
-              'Precipitation probability, ${format.probability(current?.precipitationProbability)}',
+          label: l10n.precipitation,
+          spoken: l10n.precipitationProbability(
+            percent: format.probability(current?.precipitationProbability),
+          ),
         ),
       ];
       const gap = 8.0;
@@ -518,7 +530,8 @@ class _Metric extends StatelessWidget {
       color: colors.onSurfaceVariant,
     );
     return Semantics(
-      label: spoken ?? '$label, ${value == '—' ? 'unavailable' : value}',
+      label:
+          spoken ?? '$label, ${value == '—' ? l10n.metricUnavailable : value}',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(

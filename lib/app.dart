@@ -38,6 +38,7 @@ import 'features/time/time_pinned.dart';
 import 'features/tray/bar_tray.dart';
 import 'features/tray/tray_backend.dart';
 import 'features/workspaces/workspace_preview_data.dart';
+import 'l10n/l10n.dart';
 
 part 'app_popup_actions.dart';
 part 'app_time.dart';
@@ -737,6 +738,9 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
       builder: (context, child) => MaterialApp(
         title: "Remy'a Bar",
         debugShowCheckedModeBanner: false,
+        locale: remyaLocale,
+        supportedLocales: remyaSupportedLocales,
+        localizationsDelegates: remyaLocalizationsDelegates,
         theme: barTheme(widget.preferences.theme.theme(.light)),
         darkTheme: barTheme(widget.preferences.theme.theme(.dark)),
         themeMode: widget.preferences.theme.mode,

@@ -1,5 +1,3 @@
-const calendarWeekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
 DateTime calendarDay(DateTime value) =>
     DateTime.utc(value.year, value.month, value.day);
 

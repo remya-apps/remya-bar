@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'notification_flow.dart';
 import 'notification_tile.dart';
 
@@ -46,7 +47,7 @@ class _NotificationGroupState extends State<NotificationGroup> {
     final colors = theme.colorScheme;
     final latest = widget.items.first;
     final app = latest['appName'] as String?;
-    final name = app == null || app.isEmpty ? 'Notifications' : app;
+    final name = app == null || app.isEmpty ? l10n.notifications : app;
     final meta = theme.textTheme.bodySmall?.copyWith(
       height: 16 / 12,
       color: colors.onSurfaceVariant,
@@ -190,7 +191,9 @@ class _NotificationGroupState extends State<NotificationGroup> {
                                           _GroupPreview(item: item),
                                         if (widget.items.length > 3)
                                           Text(
-                                            '+${widget.items.length - 3} more',
+                                            l10n.moreCount(
+                                              count: widget.items.length - 3,
+                                            ),
                                             style: meta,
                                           ),
                                       ],

@@ -5,6 +5,7 @@ import 'package:remya_ui/remya_ui.dart';
 
 import '../../bar_content.dart';
 import '../../bar_theme.dart';
+import '../../l10n/l10n.dart';
 import '../ai_usage/ai_usage_backend.dart';
 import '../clock/bar_clock.dart';
 import '../hyprland/hyprland_backend.dart';
@@ -19,20 +20,20 @@ import '../tray/tray_backend.dart';
 import '../weather/weather_controller.dart';
 import 'bar_preference_models.dart';
 
-const barPillNames = {
-  'notifications': 'Notifications',
-  'window': 'Active window',
-  'resources': 'System resources',
-  'media': 'Media',
-  'workspaces': 'Workspaces',
-  'clock': 'Clock',
-  'time': 'Timer and stopwatch',
-  'shelf': 'Shelf',
-  'weather': 'Weather',
-  'tray': 'App tray',
-  'ai-usage': 'AI Usage',
-  'battery': 'Battery',
-  'sidebar': 'Quick settings',
+Map<String, String> get barPillNames => {
+  'notifications': l10n.notifications,
+  'window': l10n.activeWindow,
+  'resources': l10n.systemResources,
+  'media': l10n.media,
+  'workspaces': l10n.workspaces,
+  'clock': l10n.clock,
+  'time': l10n.timerAndStopwatch,
+  'shelf': l10n.shelf,
+  'weather': l10n.weather,
+  'tray': l10n.appTray,
+  'ai-usage': l10n.aiUsage,
+  'battery': l10n.battery,
+  'sidebar': l10n.quickSettings,
 };
 
 const _pillIcons = {
@@ -52,16 +53,16 @@ const _pillIcons = {
 };
 
 /// Shown for a pill that currently has nothing to display.
-const _idleLabels = {
-  'window': 'No window',
-  'resources': 'No data',
-  'media': 'Not playing',
-  'workspaces': 'Unavailable',
-  'time': 'Not running',
-  'shelf': 'Empty',
-  'tray': 'No apps',
-  'ai-usage': 'No providers',
-  'battery': 'No battery',
+Map<String, String> get _idleLabels => {
+  'window': l10n.noWindow,
+  'resources': l10n.noData,
+  'media': l10n.notPlaying,
+  'workspaces': l10n.unavailable,
+  'time': l10n.notRunning,
+  'shelf': l10n.empty,
+  'tray': l10n.noApps,
+  'ai-usage': l10n.noProviders,
+  'battery': l10n.noBattery,
 };
 
 /// The application's running services, so settings can draw real pills with

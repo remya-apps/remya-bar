@@ -41,6 +41,7 @@ Future<void> main() async {
   await Future.wait([
     preferences.start(),
     barFormats.start(),
+    RemyaLanguageController().start(),
     HyprlandBackend.initialize(),
     SystemBackend.initialize(),
   ]);

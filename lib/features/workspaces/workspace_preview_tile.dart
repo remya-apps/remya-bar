@@ -36,13 +36,13 @@ class _WorkspaceTile extends StatelessWidget {
       selected: workspace.active,
       focused: focused,
       label: [
-        'Workspace ${workspace.label}',
-        if (empty) 'Empty',
+        l10n.workspaceName(name: workspace.label),
+        if (empty) l10n.empty,
         if (workspace.owner != null)
           workspace.visible
-              ? 'Visible on ${workspace.ownerName}'
+              ? l10n.visibleOn(display: workspace.ownerName)
               : workspace.ownerName,
-        if (workspace.urgent) 'Urgent',
+        if (workspace.urgent) l10n.urgent,
       ].join(', '),
       onTap: onTap,
       child: DragTarget<PreviewWindow>(

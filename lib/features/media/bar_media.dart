@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../popups/bar_popup.dart';
 import '../system/system_backend.dart';
@@ -169,8 +170,8 @@ class _MediaPillState extends State<_MediaPill> {
       semanticsHint: onToggle == null
           ? null
           : playing
-          ? 'Pause'
-          : 'Play',
+          ? l10n.pause
+          : l10n.play,
       onTap: onToggle,
       padding: const .symmetric(horizontal: 16),
       expandedPadding: const .fromLTRB(8, 0, 14, 0),

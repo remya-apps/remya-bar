@@ -7,6 +7,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/status_icons.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../src/rust/system_bridge/frb_generated.dart';
@@ -478,7 +479,7 @@ class SystemBackend extends ChangeNotifier {
     remoteMediaArtwork.synchronize(null, const {});
     debugPrint('Media status: $error');
     if (mediaError != null) return;
-    mediaError = 'Media status unavailable';
+    mediaError = l10n.mediaStatusUnavailable;
     notifyListeners();
   }
 

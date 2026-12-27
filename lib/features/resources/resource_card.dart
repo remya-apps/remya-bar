@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_card_surface.dart';
 import '../system/system_backend.dart' show DiskSnapshot;
 
@@ -30,7 +31,8 @@ class ResourceCard extends StatelessWidget {
       value: resourcePercent(data['cpu']),
       history: _history(data['cpuHistory']),
       detail: [
-        if (number('cores') case final cores?) '${cores.round()} cores',
+        if (number('cores') case final cores?)
+          l10n.coreCount(count: cores.round()),
         if (number('frequency') case final frequency?)
           '${frequency.toStringAsFixed(1)} GHz',
         ?cpuTemperature,
@@ -55,7 +57,7 @@ class ResourceCard extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'System',
+                l10n.system,
                 style: theme.textTheme.titleLarge!.copyWith(
                   fontSize: 24,
                   fontWeight: .w700,
@@ -66,7 +68,7 @@ class ResourceCard extends StatelessWidget {
               ),
             ),
             IconButton.filledTonal(
-              tooltip: 'Open system monitor',
+              tooltip: l10n.openSystemMonitor,
               onPressed: onOpenMonitor,
               icon: ResourceGlyph(
                 'monitor',
@@ -270,7 +272,7 @@ class _ComputeTile extends StatelessWidget {
             child: const SizedBox.expand(),
           ),
         ),
-        _Note(detail.isEmpty ? 'Details unavailable' : detail),
+        _Note(detail.isEmpty ? l10n.detailsUnavailable : detail),
       ],
     );
   }
@@ -294,9 +296,9 @@ class _MemoryTile extends StatelessWidget {
       critical: resourceCritical(resourceUsage(used, total)),
     );
     final sections = [
-      ('Used', 'used', used, colors.color),
-      ('Cached', 'cached', cached, colors.container),
-      ('Free', 'free', free, scheme.surfaceContainer),
+      (l10n.used, l10n.usedLower, used, colors.color),
+      (l10n.cached, l10n.cachedLower, cached, colors.container),
+      (l10n.free, l10n.freeLower, free, scheme.surfaceContainer),
     ];
     final unit = resourceUnit(total ?? 0);
     final usedAmount = resourceAmount(used, unitIndex: unit);
@@ -315,7 +317,7 @@ class _MemoryTile extends StatelessWidget {
         _TileHeader(
           .memory,
           colors,
-          'Memory',
+          l10n.memory,
           trailing: _Reading(
             usedAmount.number,
             total == null ? '' : ' / ${totalAmount.number} ${totalAmount.unit}',
@@ -370,10 +372,11 @@ class _MemoryTile extends StatelessWidget {
           ],
         ),
         _Note(switch (swap) {
-          null => 'Swap —',
-          0 => 'Swap off',
-          final total =>
-            'Swap ${_usageLabel(resourceNumber(data['swapUsed']), total)}',
+          null => l10n.swap,
+          0 => l10n.swapOff,
+          final total => l10n.swapUsage(
+            usage: _usageLabel(resourceNumber(data['swapUsed']), total),
+          ),
         }),
       ],
     );
@@ -398,7 +401,7 @@ class _NetworkTile extends StatelessWidget {
         _TileHeader(
           .network,
           colors,
-          'Network',
+          l10n.network,
           trailing: label is String && label.isNotEmpty ? _Note(label) : null,
         ),
         Row(
@@ -441,7 +444,11 @@ class _NetworkTile extends StatelessWidget {
           ],
         ),
         _Note(
-          '${partial ? 'Today (observed)' : 'Today'}  ↓ $todayDown  ·  ↑ $todayUp',
+          l10n.trafficToday(
+            period: partial ? l10n.todayObserved : l10n.today,
+            download: todayDown,
+            upload: todayUp,
+          ),
         ),
       ],
     );
@@ -458,7 +465,7 @@ class _StorageTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return _Tile(
       children: [
-        _TileHeader(.disk, ResourceMetric.disk.colors(scheme), 'Storage'),
+        _TileHeader(.disk, ResourceMetric.disk.colors(scheme), l10n.storage),
         for (final disk in disks) _VolumeRow(disk),
       ],
     );
@@ -485,7 +492,7 @@ class _VolumeRow extends StatelessWidget {
       critical: resourceCritical(usage),
     );
     final summary = total == null || usage == null
-        ? 'Not mounted'
+        ? l10n.notMounted
         : '${_usageLabel(used, total)}  (${usage.round()}%)';
     return Semantics(
       label: '$path $summary',

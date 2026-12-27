@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'calendar_events.dart';
 import 'clock_card_controls.dart';
 
@@ -376,7 +378,6 @@ class _DateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final colors = Theme.of(context).colorScheme;
     final foreground = today ? colors.onPrimary : colors.onSurface;
     return Semantics(
@@ -400,7 +401,7 @@ class _DateBadge extends StatelessWidget {
             mainAxisSize: .min,
             children: [
               Text(
-                weekdays[day.weekday - 1],
+                DateFormat.E(remyaIntlLocale).format(day),
                 style: _agendaType(context, 12, 16, foreground),
               ),
               Text(
@@ -454,7 +455,7 @@ class _EarlierEvents extends StatelessWidget {
                   ),
                 Expanded(
                   child: Text(
-                    '${items.length} earlier events',
+                    l10n.earlierEvents(count: items.length),
                     style: _agendaType(context, 12, 16, colors.onSurface),
                   ),
                 ),
@@ -481,7 +482,7 @@ class _NowLine extends StatelessWidget {
     final color = Theme.of(context).colorScheme.primary;
     final time = _time(context, now);
     return Semantics(
-      label: 'Now, $time',
+      label: l10n.nowAtTime(time: time),
       excludeSemantics: true,
       child: Row(
         spacing: 4,
@@ -524,12 +525,12 @@ class _EmptyAgenda extends StatelessWidget {
             crossAxisAlignment: .start,
             children: [
               Text(
-                'No events',
+                l10n.noEvents,
                 style: _agendaType(context, 14, 20, colors.onSurface, .w500),
               ),
               if (days case final range?)
                 Text(
-                  'The next $range days are free.',
+                  l10n.nextDaysFree(count: range),
                   style: _agendaType(context, 12, 16, colors.onSurfaceVariant),
                 ),
             ],
@@ -576,7 +577,7 @@ class _CalendarAgendaLoadingState extends State<CalendarAgendaLoading>
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.surfaceContainerHigh;
     return Semantics(
-      label: 'Loading Calendar events',
+      label: l10n.loadingCalendarEvents,
       child: FadeTransition(
         opacity: _pulse,
         child: Column(

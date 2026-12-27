@@ -112,7 +112,7 @@ class _SidebarSliderState extends State<_SidebarSlider> {
         widget.valueLabel?.call(percent) ?? '${percent.round()}%';
     final muted = widget.muted && _draft == null && _pending == null;
     final label = muted
-        ? 'Muted'
+        ? l10n.muted
         : widget.percent == null
         ? '—'
         : valueLabel;

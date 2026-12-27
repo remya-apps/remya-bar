@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../clock/calendar_dates.dart';
 import '../../widgets/bar_setup_prompt.dart';
 import '../../widgets/bar_undo.dart';
@@ -116,19 +117,19 @@ class _TasksBlockState extends State<TasksBlock> {
   void _home() => unawaited(
     _act(
       () => openGoogleTasks(email: _store.account?.email),
-      'Couldn’t open Google Tasks.',
+      l10n.couldntOpenGoogleTasks,
     ),
   );
 
-  void _refresh() => unawaited(_act(_store.retry, 'Couldn’t sync your tasks.'));
+  void _refresh() => unawaited(_act(_store.retry, l10n.couldntSyncYourTasks));
 
   void _undoCompletion() {
     if (_store.undoTask == null) return;
-    unawaited(_act(_store.undoCompletion, 'Couldn’t undo.'));
+    unawaited(_act(_store.undoCompletion, l10n.couldntUndo));
   }
 
   void _connect() =>
-      unawaited(_act(_store.connect, 'Couldn’t open Google sign-in.'));
+      unawaited(_act(_store.connect, l10n.couldntOpenGoogleSignIn));
 
   Widget? _banner() {
     final pending = _store.pendingCount;
@@ -140,39 +141,39 @@ class _TasksBlockState extends State<TasksBlock> {
     return switch (_store.state) {
       .offline => BarStatusBanner(
         message: pending == 0
-            ? 'Offline'
-            : 'Offline · $pending ${pending == 1 ? 'change' : 'changes'} waiting to sync',
+            ? l10n.offline
+            : l10n.offlinePending(count: pending),
         detail: age,
         icon: Icons.cloud_off_outlined,
-        action: 'Retry',
+        action: l10n.retry,
         onAction: _refresh,
         error: true,
       ),
       .authRequired => BarStatusBanner(
-        message: 'Reconnect to sync your changes',
+        message: l10n.reconnectToSyncYourChanges,
         detail: age,
         icon: Icons.lock_outline,
-        action: 'Retry',
+        action: l10n.retry,
         onAction: signInPending ? null : _connect,
         error: true,
       ),
       .error => BarStatusBanner(
         message: pending == 0
-            ? 'Couldn’t sync'
-            : 'Couldn’t sync. Your changes are saved on this device.',
+            ? l10n.couldntSync
+            : l10n.couldntSyncYourChangesAreSavedOn,
         detail: age,
         icon: Icons.error_outline,
-        action: 'Retry',
+        action: l10n.retry,
         onAction: _refresh,
         error: true,
       ),
       .ready
           when isStale(lastSync, widget.now, widget.preferences.staleAfter) =>
         BarStatusBanner(
-          message: 'Showing saved tasks',
+          message: l10n.showingSavedTasks,
           detail: age,
           icon: Icons.cloud_off_outlined,
-          action: 'Retry',
+          action: l10n.retry,
           onAction: _refresh,
         ),
       _ => null,
@@ -191,17 +192,17 @@ class _TasksBlockState extends State<TasksBlock> {
         BarSetupPrompt(
           inline: true,
           icon: Icons.task_alt_rounded,
-          title: 'Connect Google Tasks',
+          title: l10n.connectGoogleTasks,
           detail: pending
-              ? 'Finish signing in in your browser.'
+              ? l10n.finishSigningInInYourBrowser
               : configured
-              ? 'See your tasks under the clock.'
-              : 'Google sign-in is unavailable on this installation.',
-          action: pending ? 'Cancel sign-in' : 'Connect',
+              ? l10n.seeYourTasksUnderTheClock
+              : l10n.googleSignInIsUnavailableOnThis,
+          action: pending ? l10n.cancelSignIn : l10n.connect,
           tonal: pending,
           onAction: pending
               ? () => unawaited(
-                  _act(_store.cancelAuthorization, 'Couldn’t cancel sign-in.'),
+                  _act(_store.cancelAuthorization, l10n.couldntCancelSignIn),
                 )
               : configured
               ? _connect
@@ -283,7 +284,7 @@ class _TasksBlockState extends State<TasksBlock> {
                 ? () => unawaited(
                     _act(
                       () => store.toggleWorkingOn(task),
-                      'Couldn’t update Working on.',
+                      l10n.couldntUpdateWorkingOn,
                     ),
                   )
                 : null,
@@ -292,7 +293,7 @@ class _TasksBlockState extends State<TasksBlock> {
                 ? () => unawaited(
                     _act(
                       () => store.setCompleted(task, !task.completed),
-                      'Couldn’t update this task.',
+                      l10n.couldntUpdateThisTask,
                     ),
                   )
                 : null,
@@ -301,7 +302,7 @@ class _TasksBlockState extends State<TasksBlock> {
                 : () => unawaited(
                     _act(
                       () => openGoogleTask(task, email: email),
-                      'Couldn’t open this task.',
+                      l10n.couldntOpenThisTask,
                     ),
                   ),
             onSource:
@@ -310,7 +311,7 @@ class _TasksBlockState extends State<TasksBlock> {
                 : () => unawaited(
                     _act(
                       () => openTaskSource(task, email: email),
-                      'Couldn’t open the source.',
+                      l10n.couldntOpenTheSource,
                     ),
                   ),
           ),
@@ -331,7 +332,7 @@ class _TasksBlockState extends State<TasksBlock> {
         child: Padding(
           padding: const .symmetric(vertical: 24),
           child: Text(
-            'No tasks',
+            l10n.noTasks,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -381,9 +382,9 @@ class _TasksBlockState extends State<TasksBlock> {
         spacing: 16,
         children: [
           ClockCardHeader(
-            title: 'Tasks',
-            newTooltip: 'New task',
-            googleLabel: 'Open in Google Tasks',
+            title: l10n.tasks,
+            newTooltip: l10n.newTask,
+            googleLabel: l10n.openInGoogleTasks,
             onNew: _home,
             onGoogle: _home,
             onRefresh: _refresh,
@@ -424,14 +425,17 @@ class _TaskListClip extends CustomClipper<Rect> {
 }
 
 enum _TaskGroup {
-  workingOn('Working on'),
-  today('Today'),
-  upcoming('Upcoming'),
-  later('Later');
+  workingOn,
+  today,
+  upcoming,
+  later;
 
-  const _TaskGroup(this.label);
-
-  final String label;
+  String get label => switch (this) {
+    .workingOn => l10n.workingOn,
+    .today => l10n.today,
+    .upcoming => l10n.upcoming,
+    .later => l10n.later,
+  };
 }
 
 void _sortByScheduled(List<GoogleTask> list) {
@@ -455,7 +459,10 @@ String _dateLabel(
 ) {
   if (group == _TaskGroup.upcoming) {
     final offset = calendarDay(due).difference(today).inDays;
-    return DateFormat(offset <= 3 ? 'EEE' : 'EEE d', 'en_US').format(due);
+    return DateFormat(
+      offset <= 3 ? 'EEE' : 'EEE d',
+      remyaIntlLocale,
+    ).format(due);
   }
   return due.year == today.year
       ? formats.monthDay(due)
@@ -469,7 +476,7 @@ class _TaskSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.surfaceContainerHigh;
     return Semantics(
-      label: 'Loading tasks',
+      label: l10n.loadingTasks,
       child: Column(
         spacing: 2,
         children: [

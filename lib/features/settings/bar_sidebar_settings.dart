@@ -1,20 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../sidebar/sidebar_app_launcher.dart';
 import 'bar_preferences.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_tiles.dart';
 
-const _actionNames = {
-  'screenshot': 'Screenshot',
-  'record': 'Screen record',
-  'picker': 'Color picker',
-  'ruler': 'Screen ruler',
-  'qr': 'Scan QR code',
-  'text': 'Copy text',
-  'clipboard': 'Clipboard',
-  'characters': 'Characters',
+Map<String, String> get _actionNames => {
+  'screenshot': l10n.screenshot,
+  'record': l10n.screenRecord,
+  'picker': l10n.colorPicker,
+  'ruler': l10n.screenRuler,
+  'qr': l10n.scanQrCode,
+  'text': l10n.copyText,
+  'clipboard': l10n.clipboard,
+  'characters': l10n.characters,
 };
 
 /// The Sidebar page: custom commands for app tiles and the keyboard lock.
@@ -27,7 +28,7 @@ List<Widget> barSidebarSettings(
   return [
     if (actions != null)
       SettingsGroup(
-        title: 'Actions',
+        title: l10n.actions,
         children: [
           for (final id in barActionIds)
             _commandRow(context, controller, id, actions[id] as String? ?? ''),
@@ -35,16 +36,16 @@ List<Widget> barSidebarSettings(
       ),
     if (lock?['restore-minutes'] case final int minutes)
       SettingsGroup(
-        title: 'Keyboard lock',
+        title: l10n.keyboardLock,
         children: [
           settingTile(
-            'Unlock after',
-            detail: 'Keyboards also unlock when you select the tile again.',
+            l10n.unlockAfter,
+            detail: l10n.keyboardsAlsoUnlockWhenYouSelectThe,
             control: SettingsNumberField(
               value: minutes,
               min: 1,
               max: 60,
-              suffix: 'min',
+              suffix: l10n.min,
               onChanged: controller.busy('keyboard-lock')
                   ? null
                   : (value) => controller.update(
@@ -70,7 +71,7 @@ Widget _commandRow(
   return settingTile(
     _actionNames[id]!,
     detail: command.isEmpty && !installed
-        ? 'Install Remya $app or set a command.'
+        ? l10n.installRemyaOrSetACommand(app: app)
         : null,
     control: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 260),
@@ -79,7 +80,7 @@ Widget _commandRow(
             ? command
             : installed
             ? 'Remya $app'
-            : 'Not set',
+            : l10n.notSet,
         onPressed: controller.busy('actions')
             ? null
             : () async {
@@ -135,8 +136,8 @@ class _CommandDialogState extends State<_CommandDialog> {
           initialValue: _text,
           maxLength: 1024,
           decoration: InputDecoration(
-            labelText: 'Command',
-            helperText: 'Runs with sh -c. Empty uses Remya ${widget.app}.',
+            labelText: l10n.command,
+            helperText: l10n.runsWithShCEmptyUsesRemya(app: widget.app),
             helperMaxLines: 2,
             counterText: '',
           ),
@@ -144,7 +145,7 @@ class _CommandDialogState extends State<_CommandDialog> {
           onFieldSubmitted: (_) => _submit(),
           validator: (text) =>
               RegExp(r'[\x00-\x1f\x7f-\x9f]').hasMatch(text ?? '')
-              ? 'Use a single line.'
+              ? l10n.useASingleLine
               : null,
         ),
       ),
@@ -152,9 +153,9 @@ class _CommandDialogState extends State<_CommandDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Save')),
+      FilledButton(onPressed: _submit, child: Text(l10n.save)),
     ],
   );
 }

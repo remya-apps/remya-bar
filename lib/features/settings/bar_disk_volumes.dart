@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../resources/resource_style.dart';
 import '../system/system_backend.dart';
 import 'bar_preference_models.dart';
@@ -25,8 +26,8 @@ class BarDiskVolumes extends StatelessWidget {
   @override
   Widget build(BuildContext context) => settingsRows([
     settingTile(
-      'Watched volumes',
-      detail: 'Shown on the System pill and card.',
+      l10n.watchedVolumes,
+      detail: l10n.shownOnTheSystemPillAndCard,
       control: SettingsButton(
         onPressed: onChanged == null || disks.length >= barDiskLimit
             ? null
@@ -41,10 +42,10 @@ class BarDiskVolumes extends StatelessWidget {
                 if (path != null) onChanged?.call([...disks, path]);
               },
         icon: const Icon(Icons.add_rounded),
-        label: 'Add volume',
+        label: l10n.addVolume,
       ),
     ),
-    if (disks.isEmpty) settingTile('No watched volumes'),
+    if (disks.isEmpty) settingTile(l10n.noWatchedVolumes),
     for (final (i, path) in disks.indexed)
       settingTile(
         path,
@@ -53,18 +54,18 @@ class BarDiskVolumes extends StatelessWidget {
           children: [
             if (i > 0)
               IconButton(
-                tooltip: 'Move up',
+                tooltip: l10n.moveUp,
                 onPressed: onChanged == null ? null : () => _swap(i - 1),
                 icon: const Icon(Icons.arrow_upward_rounded),
               ),
             if (i < disks.length - 1)
               IconButton(
-                tooltip: 'Move down',
+                tooltip: l10n.moveDown,
                 onPressed: onChanged == null ? null : () => _swap(i),
                 icon: const Icon(Icons.arrow_downward_rounded),
               ),
             IconButton(
-              tooltip: 'Remove',
+              tooltip: l10n.remove,
               onPressed: onChanged == null
                   ? null
                   : () => onChanged!([...disks]..removeAt(i)),
@@ -103,7 +104,7 @@ class _VolumePickerState extends State<_VolumePicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add volume'),
+    title: Text(l10n.addVolume),
     content: SizedBox(
       width: 420,
       height: 360,
@@ -127,7 +128,7 @@ class _VolumePickerState extends State<_VolumePicker> {
             return const Align(alignment: .topCenter, child: RemyaLoadingBar());
           }
           if (shown.isEmpty) {
-            return const Center(child: Text('No other mounted volumes'));
+            return Center(child: Text(l10n.noOtherMountedVolumes));
           }
           return ListView.builder(
             itemCount: shown.length,
@@ -156,7 +157,7 @@ class _VolumePickerState extends State<_VolumePicker> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
     ],
   );

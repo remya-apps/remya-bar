@@ -1,10 +1,10 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 const _horizontalPadding = 16.0;
 const _spacing = 8.0;
 const _separatorSize = 4.0;
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 class ClockCapsule extends StatelessWidget {
   const ClockCapsule({
@@ -99,7 +99,7 @@ class ClockCapsule extends StatelessWidget {
               ),
               Flexible(
                 child: Text(
-                  '${formats.monthDay(time)} ${_weekdays[time.weekday - 1]}',
+                  '${formats.monthDay(time)} ${DateFormat.E(remyaIntlLocale).format(time)}',
                   style: style,
                   textAlign: .left,
                   maxLines: 1,

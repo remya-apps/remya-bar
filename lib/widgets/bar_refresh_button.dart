@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// A card header's refresh action: the standard header button, which gives its
 /// place to a contained loading indicator of the same size while [busy].
 ///
@@ -10,12 +12,12 @@ class BarRefreshButton extends StatelessWidget {
     super.key,
     required this.busy,
     required this.onPressed,
-    this.tooltip = 'Refresh',
+    this.tooltip,
   });
 
   final bool busy;
   final VoidCallback? onPressed;
-  final String tooltip;
+  final String? tooltip;
 
   /// The visible MD3E small icon button.
   static const size = 40.0;
@@ -25,17 +27,17 @@ class BarRefreshButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => busy
-      ? const SizedBox.square(
+      ? SizedBox.square(
           dimension: extent,
           child: Center(
             child: LoadingIndicator.contained(
-              constraints: .tightFor(width: size, height: size),
-              semanticsLabel: 'Refreshing',
+              constraints: const .tightFor(width: size, height: size),
+              semanticsLabel: l10n.refreshing,
             ),
           ),
         )
       : IconButton.filledTonal(
-          tooltip: tooltip,
+          tooltip: tooltip ?? l10n.refresh,
           onPressed: onPressed,
           icon: const Icon(Icons.refresh_rounded),
         );

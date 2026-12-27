@@ -63,18 +63,18 @@ class _ShelfRowState extends State<_ShelfRow> {
     final text = item.kind == 'text' || item.kind == 'link';
     final dot = item.title.lastIndexOf('.');
     final type = switch (item.kind) {
-      'directory' => 'Folder',
-      'link' => 'Link',
-      'text' => item.lines == 1 ? '1 line' : '${item.lines} lines',
+      'directory' => l10n.folder,
+      'link' => l10n.link,
+      'text' => l10n.lineCount(count: item.lines),
       _ when dot > 0 && item.title.length - dot <= 6 =>
         item.title.substring(dot + 1).toUpperCase(),
-      _ => 'File',
+      _ => l10n.file,
     };
     final subtitle = [
       type,
       if (item.kind == 'file') filesSize(item.size),
-      if (item.kept) 'kept' else formatAge(item.addedMs, widget.now),
-      if (item.used) 'used',
+      if (item.kept) l10n.shelfKept else formatAge(item.addedMs, widget.now),
+      if (item.used) l10n.shelfUsed,
     ].join(', ');
     Widget action(String label, IconData icon, VoidCallback onTap) =>
         IconButton(
@@ -134,21 +134,21 @@ class _ShelfRowState extends State<_ShelfRow> {
       children: [
         if (item.kept || _hovered)
           action(
-            item.kept ? 'Stop keeping' : 'Keep',
+            item.kept ? l10n.stopKeeping : l10n.keep,
             item.kept ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
             widget.onKeep,
           ),
         if (_hovered) ...[
           if (text)
-            action('Edit', Icons.edit_rounded, widget.onEdit)
+            action(l10n.edit, Icons.edit_rounded, widget.onEdit)
           else
             action(
-              'Open file location',
+              l10n.openFileLocation,
               Icons.folder_open_rounded,
               widget.onOpenLocation,
             ),
-          action('Copy', Icons.content_copy_rounded, widget.onCopy),
-          action('Remove', Icons.close_rounded, widget.onRemove),
+          action(l10n.copy, Icons.content_copy_rounded, widget.onCopy),
+          action(l10n.remove, Icons.close_rounded, widget.onRemove),
         ],
       ],
     );
@@ -239,7 +239,7 @@ class _ShelfPreviewState extends State<_ShelfPreview> {
         if (mounted) setState(() => _data = data);
       } catch (error) {
         debugPrint('Shelf preview: $error');
-        if (mounted) setState(() => _data = {'note': 'Preview unavailable'});
+        if (mounted) setState(() => _data = {'note': l10n.previewUnavailable});
       }
     });
   }
@@ -278,7 +278,7 @@ class _ShelfPreviewState extends State<_ShelfPreview> {
             wrap: true,
           ),
           null => const SizedBox.shrink(),
-          _ => const Text('Preview unavailable'),
+          _ => Text(l10n.previewUnavailable),
         },
       ),
     );
@@ -318,7 +318,7 @@ class _ShelfEditor extends StatelessWidget {
         ),
       ],
       style: Theme.of(context).textTheme.bodyMedium,
-      decoration: const InputDecoration.collapsed(hintText: 'Text'),
+      decoration: InputDecoration.collapsed(hintText: l10n.text),
     ),
   );
 }
@@ -341,7 +341,7 @@ class _DropZone extends StatelessWidget {
         children: [
           Icon(Icons.inbox_rounded, size: 36, color: colors.onPrimaryContainer),
           Text(
-            'Drop to shelf',
+            l10n.dropToShelf,
             style: TextStyle(color: colors.onPrimaryContainer),
           ),
         ],
@@ -370,7 +370,7 @@ class _EmptyShelf extends StatelessWidget {
       children: [
         Icon(Icons.inbox_rounded, size: 36, color: colors.onSurfaceVariant),
         Text(
-          error.isEmpty ? 'Drop or paste here' : error,
+          error.isEmpty ? l10n.dropOrPasteHere : error,
           textAlign: .center,
           maxLines: 2,
           overflow: .ellipsis,

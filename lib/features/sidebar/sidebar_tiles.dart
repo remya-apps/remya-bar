@@ -30,45 +30,49 @@ List<_Tile> _sections(Iterable<_Tile> tiles) => [
 ];
 
 /// Drawn filled, which only changes the Material Symbols.
-const _tileInfo = <String, (String, IconData)>{
-  'internet': ('Internet', Icons.wifi_rounded),
-  'bluetooth': ('Bluetooth', Icons.bluetooth_rounded),
-  'audio': ('Audio', Icons.headphones_rounded),
-  'night-light': ('Night Light', Icons.dark_mode_rounded),
-  timeKind: ('Time', Icons.hourglass_bottom_rounded),
-  'caffeine': ('Keep awake', Icons.coffee_rounded),
-  'record': ('Screen record', Icons.radio_button_checked_rounded),
-  'screenshot': ('Screenshot', Icons.crop_free_rounded),
-  'picker': ('Color picker', Icons.colorize_rounded),
-  'ruler': ('Screen ruler', Icons.straighten_rounded),
-  'qr': ('Scan QR code', Icons.qr_code_scanner_rounded),
-  'text': ('Copy text', Icons.document_scanner_rounded),
-  'dark': ('Dark mode', Icons.contrast_rounded),
-  'dnd-quick': ('Do Not Disturb', Icons.do_not_disturb_on_rounded),
-  'airplane': ('Airplane mode', Icons.flight_rounded),
-  'power-saver': ('Power Saver', Icons.energy_savings_leaf_rounded),
-  'clipboard': ('Clipboard', Icons.content_paste_rounded),
-  'mic-mute': ('Mic mute', Icons.mic_off_rounded),
-  'keyboard': ('On-screen keyboard', Symbols.keyboard_onscreen_rounded),
-  'keyboard-lock': ('Keyboard lock', Symbols.keyboard_lock_rounded),
+Map<String, (String, IconData)> get _tileInfo => <String, (String, IconData)>{
+  'internet': (l10n.internet, Icons.wifi_rounded),
+  'bluetooth': (l10n.bluetooth, Icons.bluetooth_rounded),
+  'audio': (l10n.audio, Icons.headphones_rounded),
+  'night-light': (l10n.nightLight, Icons.dark_mode_rounded),
+  timeKind: (l10n.time, Icons.hourglass_bottom_rounded),
+  'caffeine': (l10n.keepAwake, Icons.coffee_rounded),
+  'record': (l10n.screenRecord, Icons.radio_button_checked_rounded),
+  'screenshot': (l10n.screenshot, Icons.crop_free_rounded),
+  'picker': (l10n.colorPicker, Icons.colorize_rounded),
+  'ruler': (l10n.screenRuler, Icons.straighten_rounded),
+  'qr': (l10n.scanQrCode, Icons.qr_code_scanner_rounded),
+  'text': (l10n.copyText, Icons.document_scanner_rounded),
+  'dark': (l10n.darkMode, Icons.contrast_rounded),
+  'dnd-quick': (l10n.doNotDisturb2, Icons.do_not_disturb_on_rounded),
+  'airplane': (l10n.airplaneMode, Icons.flight_rounded),
+  'power-saver': (l10n.powerSaver, Icons.energy_savings_leaf_rounded),
+  'clipboard': (l10n.clipboard, Icons.content_paste_rounded),
+  'mic-mute': (l10n.micMute, Icons.mic_off_rounded),
+  'keyboard': (l10n.onScreenKeyboard, Symbols.keyboard_onscreen_rounded),
+  'keyboard-lock': (l10n.keyboardLock, Symbols.keyboard_lock_rounded),
 };
 
-const _tileGroups = [
-  ('Connectivity', Icons.wifi_rounded, ['internet', 'bluetooth', 'airplane']),
+List<(String, IconData, List<String>)> get _tileGroups => [
   (
-    'Sound and display',
+    l10n.connectivity,
+    Icons.wifi_rounded,
+    const ['internet', 'bluetooth', 'airplane'],
+  ),
+  (
+    l10n.soundAndDisplay,
     Icons.tune_rounded,
-    ['audio', 'night-light', 'dark', 'mic-mute'],
+    const ['audio', 'night-light', 'dark', 'mic-mute'],
   ),
   (
-    'Capture',
+    l10n.capture,
     Icons.screenshot_monitor_rounded,
-    ['screenshot', 'record', 'picker', 'ruler', 'qr', 'text'],
+    const ['screenshot', 'record', 'picker', 'ruler', 'qr', 'text'],
   ),
   (
-    'Utilities',
+    l10n.utilities,
     Icons.widgets_rounded,
-    [
+    const [
       timeKind,
       'caffeine',
       'dnd-quick',
@@ -120,17 +124,17 @@ extension _Tiles on _RightSidebarState {
   _TileView _tileView(String id) {
     final (title, defaultIcon) = _tileInfo[id]!;
     String onOff(bool? value) => value == null
-        ? 'Unavailable'
+        ? l10n.unavailable
         : value
-        ? 'On'
-        : 'Off';
+        ? l10n.onLabel
+        : l10n.off;
     if (_actionApps[id] case final app?) {
       final available = _map(widget.data['actions'])[id] != false;
       return (
         title: title,
         icon: defaultIcon,
         active: null,
-        subtitle: available ? null : 'Needs $app',
+        subtitle: available ? null : l10n.needs(app: app),
         onTap: !available || _busy
             ? null
             : id == 'clipboard'
@@ -151,7 +155,7 @@ extension _Tiles on _RightSidebarState {
           active: wifi,
           subtitle:
               primary?['name'] as String? ??
-              (_network.isEmpty ? 'Unavailable' : onOff(wifi)),
+              (_network.isEmpty ? l10n.unavailable : onOff(wifi)),
           onTap:
               _network['writable'] == true &&
                   _network['wifi_hardware_enabled'] == true
@@ -169,10 +173,10 @@ extension _Tiles on _RightSidebarState {
           icon: defaultIcon,
           active: on,
           subtitle: _adapter == null
-              ? 'Unavailable'
+              ? l10n.unavailable
               : on
-              ? '$connected connected'
-              : 'Off',
+              ? l10n.connectedCount(count: connected)
+              : l10n.off,
           onTap: _adapter != null && _adapter?['hardware_blocked'] != true
               ? () => _send(
                   'sidebar.bluetooth',
@@ -190,7 +194,7 @@ extension _Tiles on _RightSidebarState {
               ? defaultIcon
               : soundDeviceIcon(_output?['kind']),
           active: on,
-          subtitle: _output?['description'] as String? ?? 'Unavailable',
+          subtitle: _output?['description'] as String? ?? l10n.unavailable,
           onTap: _output == null
               ? null
               : () => _send(
@@ -207,12 +211,12 @@ extension _Tiles on _RightSidebarState {
           icon: defaultIcon,
           active: on,
           subtitle: _night.isEmpty
-              ? 'Unavailable'
+              ? l10n.unavailable
               : on
               ? _night['end'] is String
-                    ? "Until ${_night['end']}"
+                    ? l10n.untilTimeStatus(time: '${_night['end']}')
                     : "${_night['live_temperature'] ?? _night['temperature']} K"
-              : 'Off',
+              : l10n.off,
           onTap:
               _night['temperature'] is num &&
                   _night['write_blocked'] == null &&
@@ -237,7 +241,9 @@ extension _Tiles on _RightSidebarState {
           title: title,
           icon: defaultIcon,
           active: locked,
-          subtitle: locked ? 'Locked, ${_remaining(until)}' : 'Off',
+          subtitle: locked
+              ? l10n.lockedRemaining(remaining: _remaining(until))
+              : l10n.off,
           onTap: _busy
               ? null
               : () => _send('sidebar.keyboard-lock', value: !locked),

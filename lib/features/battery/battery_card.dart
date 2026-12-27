@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_card_surface.dart';
 
 import '../settings/remya_settings_installed.dart';
@@ -28,7 +29,7 @@ class BatteryCard extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Battery',
+              l10n.battery,
               style: theme.textTheme.headlineSmall?.copyWith(
                 height: 1.25,
                 fontWeight: .bold,
@@ -38,7 +39,7 @@ class BatteryCard extends StatelessWidget {
           ),
           if (remyaSettingsInstalled())
             IconButton.filledTonal(
-              tooltip: 'Power settings',
+              tooltip: l10n.powerSettings,
               onPressed: data['pending'] == true
                   ? null
                   : () => onAction(const {'action': 'battery.settings'}),
@@ -62,20 +63,22 @@ class BatteryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _Stat(
-                  data['status'] == 'Charging' ? 'Charge rate' : 'Draw',
+                  data['status'] == 'Charging'
+                      ? l10n.chargeRate
+                      : l10n.drawLabel,
                   watts == null ? '—' : '${watts.toStringAsFixed(1)} W',
                 ),
               ),
               Expanded(
                 child: _Stat(
-                  'Health',
+                  l10n.health,
                   health == null ? '—' : '${health.round()}%',
                   percent: health?.round(),
                 ),
               ),
               Expanded(
                 child: _Stat(
-                  'Cycles',
+                  l10n.cycles,
                   cycles is int && cycles >= 0 ? '$cycles' : '—',
                 ),
               ),
@@ -84,8 +87,8 @@ class BatteryCard extends StatelessWidget {
         ] else
           Text(
             present == false
-                ? 'No battery detected'
-                : 'Battery data unavailable',
+                ? l10n.noBatteryDetected
+                : l10n.batteryDataUnavailable,
           ),
         _PowerControls(
           power: power,
@@ -112,13 +115,13 @@ class _BatteryHero extends StatelessWidget {
     final status = data['status'];
     final charging = status == 'Charging';
     final label = switch (status) {
-      'Charging' => 'Charging',
-      'Discharging' => 'On battery',
-      'Full' => 'Fully charged',
-      _ when onBattery == false => 'Plugged in',
-      _ when onBattery == true => 'On battery',
-      'Not charging' => 'Not charging',
-      _ => 'Status unavailable',
+      'Charging' => l10n.charging,
+      'Discharging' => l10n.onBattery,
+      'Full' => l10n.fullyCharged,
+      _ when onBattery == false => l10n.pluggedIn,
+      _ when onBattery == true => l10n.onBattery,
+      'Not charging' => l10n.notCharging,
+      _ => l10n.statusUnavailable,
     };
     final seconds = _number(data['secondsRemaining']);
     final estimate =
@@ -177,7 +180,9 @@ class _BatteryHero extends StatelessWidget {
         ),
         if (estimate != null) ...[
           Text(
-            '${_durationLabel(estimate)} ${charging ? 'to full' : 'left'}',
+            charging
+                ? l10n.timeToFull(time: _durationLabel(estimate))
+                : l10n.timeLeft(time: _durationLabel(estimate)),
             textAlign: .end,
             style: theme.textTheme.bodyLargeEmphasized?.copyWith(
               color: colors.onPrimaryContainer,
@@ -185,7 +190,7 @@ class _BatteryHero extends StatelessWidget {
             ),
           ),
           Text(
-            'Until about $finish',
+            l10n.untilAbout(finish: '$finish'),
             textAlign: .end,
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onPrimaryContainer.withValues(alpha: .8),
@@ -300,7 +305,7 @@ class _PowerControls extends StatelessWidget {
           crossAxisAlignment: .stretch,
           children: [
             Text(
-              'Power mode',
+              l10n.powerMode,
               style: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontSize: 14,
@@ -318,8 +323,8 @@ class _PowerControls extends StatelessWidget {
             if (conflict || !available)
               Text(
                 conflict
-                    ? 'Review the power configuration in Settings.'
-                    : 'Power controls unavailable',
+                    ? l10n.reviewThePowerConfigurationInSettings
+                    : l10n.powerControlsUnavailable,
                 style: theme.textTheme.bodySmall,
               ),
           ],
@@ -334,16 +339,18 @@ class _PowerControls extends StatelessWidget {
                   padding: const .symmetric(vertical: 6),
                   child: _BatteryLabel(
                     label: switch (threshold) {
-                      0 => 'Off',
-                      100 => 'Always on',
-                      final int value when value > 0 => 'Turns on at $value%',
-                      _ => 'Unavailable',
+                      0 => l10n.off,
+                      100 => l10n.alwaysOn,
+                      final int value when value > 0 => l10n.turnsOnAt(
+                        percent: '$value%',
+                      ),
+                      _ => l10n.unavailable,
                     },
                     labelPercent:
                         threshold is int && threshold > 0 && threshold < 100
                         ? threshold
                         : null,
-                    value: 'Auto battery saver',
+                    value: l10n.autoBatterySaver,
                     valueStyle: theme.textTheme.titleMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                       fontSize: 16,
@@ -354,7 +361,7 @@ class _PowerControls extends StatelessWidget {
                 ),
               ),
               Semantics(
-                label: 'Auto battery saver',
+                label: l10n.autoBatterySaver,
                 child: Switch(
                   value: threshold is int && threshold > 0,
                   thumbIcon: .resolveWith(
@@ -385,10 +392,10 @@ class _PowerModes extends StatelessWidget {
     required this.onAction,
   });
 
-  static const modes = {
-    'power-saver': ('Saver', Icons.energy_savings_leaf_rounded),
-    'balanced': ('Balanced', Icons.balance_rounded),
-    'performance': ('Perf', Icons.speed_rounded),
+  static Map<String, (String, IconData)> get modes => {
+    'power-saver': (l10n.saver, Icons.energy_savings_leaf_rounded),
+    'balanced': (l10n.balanced, Icons.balance_rounded),
+    'performance': (l10n.batteryPerformanceShort, Icons.speed_rounded),
   };
 
   final Object? selected;
@@ -522,7 +529,7 @@ class _BatteryLabel extends StatelessWidget {
         ? Text(label, style: labelStyle)
         : PercentText(
             '$labelPercent',
-            prefix: 'Turns on at ',
+            message: (percent) => l10n.turnsOnAt(percent: percent),
             style: labelStyle,
           );
     final reading = valueWidget ?? Text(value, style: valueStyle);
@@ -540,6 +547,10 @@ double? _number(Object? value) =>
 String _durationLabel(Duration duration) {
   final hours = duration.inHours;
   final minutes = duration.inMinutes.remainder(60);
-  if (hours > 0) return '${hours}h ${minutes}m';
-  return minutes > 0 ? '${minutes}m' : '<1m';
+  if (hours > 0) {
+    return l10n.durationHoursMinutes(hours: hours, minutes: minutes);
+  }
+  return minutes > 0
+      ? l10n.durationMinutes(minutes: minutes)
+      : l10n.durationUnderAMinute;
 }

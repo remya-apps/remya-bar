@@ -11,6 +11,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart' show RemyaKeyHint;
 
+import '../../l10n/l10n.dart';
 import '../settings/bar_preferences.dart'
     show BarOsdPreferences, sidebarDefaultLayout;
 
@@ -101,10 +102,10 @@ class _BarSidebarButtonState extends State<BarSidebarButton> {
         ),
     ];
     return BarTooltip(
-      message: 'Quick settings',
+      message: l10n.quickSettings,
       child: BarPill(
         pillKey: _pill,
-        semanticsLabel: 'Quick settings',
+        semanticsLabel: l10n.quickSettings,
         toggled: widget.open,
         onTap: _toggle,
         padding: const .symmetric(horizontal: 12),
@@ -138,19 +139,19 @@ class RightSidebar extends StatefulWidget {
 }
 
 class _RightSidebarState extends State<RightSidebar> {
-  static const _powerActions = {
-    'lock': ('Lock', Icons.lock_rounded),
-    'suspend': ('Suspend', Icons.bedtime_rounded),
-    'logout': ('Log out', Icons.logout_rounded),
-    'restart': ('Restart', Icons.restart_alt_rounded),
-    'shutdown': ('Shut down', Icons.power_settings_new_rounded),
+  static Map<String, (String, IconData)> get _powerActions => {
+    'lock': (l10n.lock, Icons.lock_rounded),
+    'suspend': (l10n.suspend, Icons.bedtime_rounded),
+    'logout': (l10n.logOut, Icons.logout_rounded),
+    'restart': (l10n.restart, Icons.restart_alt_rounded),
+    'shutdown': (l10n.shutDown, Icons.power_settings_new_rounded),
   };
 
-  static const _detailTitles = {
-    'internet': 'Wi-Fi',
-    'bluetooth': 'Bluetooth',
-    'audio': 'Audio',
-    timeKind: 'Time',
+  static Map<String, String> get _detailTitles => {
+    'internet': l10n.wiFi,
+    'bluetooth': l10n.bluetooth,
+    'audio': l10n.audio,
+    timeKind: l10n.time,
   };
 
   late String? _detail = widget.data['detail'] as String?;
@@ -268,7 +269,7 @@ class _RightSidebarState extends State<RightSidebar> {
     } catch (error) {
       if (mounted) {
         final message = error is PlatformException ? error.message : null;
-        setState(() => _error = message ?? 'Could not complete this action.');
+        setState(() => _error = message ?? l10n.couldNotCompleteThisAction);
       }
       return false;
     } finally {
@@ -452,7 +453,7 @@ class _RightSidebarState extends State<RightSidebar> {
       ),
       IconButton(
         icon: const Icon(Icons.close_rounded),
-        tooltip: 'Dismiss error',
+        tooltip: l10n.dismissError,
         onPressed: () => setState(() => _error = null),
       ),
     ],
@@ -474,7 +475,7 @@ class _RightSidebarState extends State<RightSidebar> {
         children: [
           BarPopupButton(
             const Icon(Icons.arrow_back_rounded, size: 20),
-            'Back',
+            l10n.back,
             () => _view(null),
           ),
           Expanded(
@@ -533,7 +534,7 @@ class _RightSidebarState extends State<RightSidebar> {
         ),
         Expanded(
           child: _SidebarLabel(
-            username.isEmpty ? 'Account' : username,
+            username.isEmpty ? l10n.account : username,
             _uptime(widget.data['uptimeSeconds']),
             titleSize: 20,
             bold: true,
@@ -551,22 +552,22 @@ class _RightSidebarState extends State<RightSidebar> {
               children: [
                 BarPopupButton(
                   const Icon(Icons.edit_rounded, size: 20),
-                  'Edit tiles',
+                  l10n.editTiles,
                   _busy || _saved == null && !_layoutInvalid ? null : _edit,
                 ),
                 BarPopupButton(
                   const Icon(Icons.close_rounded, size: 20),
-                  "Quit Remy'a Bar",
+                  l10n.quitRemyaBar,
                   () => _send('quit'),
                 ),
                 BarPopupButton(
                   const Icon(Icons.settings_outlined, size: 20),
-                  'Settings',
+                  l10n.settings,
                   () => _send('sidebar.settings', target: 'remya-bar'),
                 ),
                 BarPopupButton(
                   const Icon(Icons.power_settings_new_rounded, size: 20),
-                  'Power',
+                  l10n.power,
                   () => setState(() {
                     _power = !_power;
                     _clearConfirmation();
@@ -613,14 +614,14 @@ class _RightSidebarState extends State<RightSidebar> {
               _output,
               soundOutputIcon(_output?['kind']),
               soundOutputIcon(_output?['kind'], muted: true),
-              'Output volume',
+              l10n.outputVolume,
             ),
             _soundSlider(
               'input',
               _input,
               Icons.mic_rounded,
               Icons.mic_off_rounded,
-              'Microphone',
+              l10n.microphone,
             ),
           ],
         ),
@@ -629,7 +630,7 @@ class _RightSidebarState extends State<RightSidebar> {
       if (edit) ...[_available(theme), _editHints()],
       if (_power)
         Text(
-          'Log out, restart and shut down need a second click within 3 s',
+          l10n.logOutRestartAndShutDownNeed,
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
             fontSize: 12,
@@ -667,7 +668,7 @@ class _RightSidebarState extends State<RightSidebar> {
     return _SidebarSlider(
       key: ValueKey((brightness['output'], hardware != null)),
       icon: auto ? Icons.brightness_auto_rounded : Icons.brightness_6_rounded,
-      label: 'Brightness',
+      label: l10n.brightness,
       percent: position,
       // One continuous 1:1 scale: software dimming sits below the hardware
       // floor, or below 100% alone.
@@ -677,9 +678,11 @@ class _RightSidebarState extends State<RightSidebar> {
       valueLabel: (value) {
         if (software(value)) {
           final level = value.round() + offset;
-          return level < 100 ? 'Software $level%' : '$level%';
+          return level < 100
+              ? l10n.softwareBrightnessLevel(percent: '$level%')
+              : '$level%';
         }
-        return value.round() == 0 ? 'Minimum backlight' : '${value.round()}%';
+        return value.round() == 0 ? l10n.minimumBacklight : '${value.round()}%';
       },
       onChange: edit || position == null || brightness['output'] == null
           ? null
@@ -690,7 +693,7 @@ class _RightSidebarState extends State<RightSidebar> {
                   ? {'gamma': value.round() + offset}
                   : value.round(),
             ),
-      iconTooltip: 'Auto brightness ${auto ? 'on' : 'off'}',
+      iconTooltip: auto ? l10n.autoBrightnessOn : l10n.autoBrightnessOff,
       onIcon: edit || !autoUsable
           ? null
           : () => _send('sidebar.auto-brightness', value: !auto),
@@ -742,7 +745,9 @@ class _RightSidebarState extends State<RightSidebar> {
               value: !muted,
             )
           : null,
-      iconTooltip: '${muted ? 'Unmute' : 'Mute'} $label',
+      iconTooltip: muted
+          ? l10n.unmuteDevice(device: label)
+          : l10n.muteDevice(device: label),
       onSecondary: output && _draft == null ? () => _view('audio') : null,
     );
   }
@@ -754,13 +759,13 @@ List<T> _rowsOf<T>(Object? value) =>
 
 String _uptime(Object? seconds) {
   if (seconds is! num || !seconds.isFinite || seconds < 0) {
-    return 'Uptime unavailable';
+    return l10n.uptimeUnavailable;
   }
   final uptime = Duration(seconds: seconds.floor());
-  return [
-    'Up',
-    if (uptime.inDays > 0) '${uptime.inDays}d',
-    if (uptime.inHours > 0) '${uptime.inHours % 24}h',
-    '${uptime.inMinutes % 60}m',
+  final time = [
+    if (uptime.inDays > 0) l10n.durationDays(days: uptime.inDays),
+    if (uptime.inHours > 0) l10n.durationHours(hours: uptime.inHours % 24),
+    l10n.durationMinutes(minutes: uptime.inMinutes % 60),
   ].join(' ');
+  return l10n.uptime(time: time);
 }

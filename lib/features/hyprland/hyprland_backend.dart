@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust/hyprland_bridge/api.dart';
 import '../../src/rust/hyprland_bridge/frb_generated.dart';
 import '../../widgets/bar_icon_cache.dart';
@@ -137,7 +138,7 @@ class HyprlandStore extends ChangeNotifier {
     _pendingRefresh = false;
     _connected = false;
     _superHeld = false;
-    _error = 'Hyprland unavailable';
+    _error = l10n.hyprlandUnavailable;
     notifyListeners();
   }
 
@@ -263,7 +264,7 @@ class HyprlandStore extends ChangeNotifier {
         } catch (failure) {
           if (_disposed) return;
           if (count == _workspaceCount && revision == _connectionRevision) {
-            _error = 'Hyprland unavailable';
+            _error = l10n.hyprlandUnavailable;
             debugPrint('Hyprland workspace refresh: $failure');
             notifyListeners();
           }
@@ -366,7 +367,7 @@ class HyprlandBackend extends ChangeNotifier {
     final nextError =
         _store._error ??
         (_store._snapshot != null && next == null
-            ? 'Output unavailable'
+            ? l10n.outputUnavailable
             : null);
     final nextName =
         next != null && !next.workspaceSlots.any((slot) => slot.active)

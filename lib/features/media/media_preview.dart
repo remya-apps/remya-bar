@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/percent_text.dart';
 import '../../widgets/status_icons.dart';
 import '../popups/bar_card_surface.dart';
@@ -80,8 +81,7 @@ class MediaPreview extends StatelessWidget {
               children: [
                 if (error.isNotEmpty)
                   Text(error, style: TextStyle(color: theme.colorScheme.error)),
-                if (player == null && error.isEmpty)
-                  const Text('No active player'),
+                if (player == null && error.isEmpty) Text(l10n.noActivePlayer),
                 if (player != null)
                   _PlayerHero(
                     player: player,
@@ -110,10 +110,10 @@ typedef _Action = ValueChanged<Map<String, Object?>>;
 Widget? _artworkApproval(RemoteArtworkSource? source) =>
     remoteMediaArtwork.needsApproval(source)
     ? Tooltip(
-        message: 'Allow online artwork until this player disconnects',
+        message: l10n.allowOnlineArtworkUntilThisPlayerDisconnects,
         child: TextButton(
           onPressed: () => remoteMediaArtwork.approve(source),
-          child: const Text('Allow online artwork', textAlign: .center),
+          child: Text(l10n.allowOnlineArtwork, textAlign: .center),
         ),
       )
     : null;
@@ -139,7 +139,7 @@ class _PlayerHeader extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Now playing',
+            l10n.nowPlaying,
             maxLines: 1,
             overflow: .ellipsis,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -154,7 +154,7 @@ class _PlayerHeader extends StatelessWidget {
         ),
         if (players.length > 1)
           PopupMenuButton<String>(
-            tooltip: 'Select media player',
+            tooltip: l10n.selectMediaPlayer,
             position: .under,
             borderRadius: .circular(999),
             initialValue: _text(player!['name']),
@@ -183,7 +183,7 @@ class _PlayerHeader extends StatelessWidget {
                   spacing: 6,
                   children: [
                     Semantics(
-                      label: playing ? 'Playing' : 'Idle',
+                      label: playing ? l10n.playing : l10n.idle,
                       child: Image.asset(
                         'assets/icons/media-live-dot.png',
                         width: 8,
@@ -222,7 +222,7 @@ class _PlayerHeader extends StatelessWidget {
 }
 
 String _playerLabel(Map player) =>
-    _text(player['identity'], _text(player['name'], 'Media player'));
+    _text(player['identity'], _text(player['name'], l10n.mediaPlayer));
 
 class _PlayerHero extends StatelessWidget {
   const _PlayerHero({
@@ -260,7 +260,7 @@ class _PlayerHero extends StatelessWidget {
                 _transport(
                   colors,
                   Icons.skip_previous,
-                  'Previous',
+                  l10n.previous,
                   'previous',
                   enabled: player['canPrevious'] == true,
                 ),
@@ -268,7 +268,7 @@ class _PlayerHero extends StatelessWidget {
                   child: _transport(
                     colors,
                     playing ? Icons.pause : Icons.play_arrow,
-                    playing ? 'Pause' : 'Play',
+                    playing ? l10n.pause : l10n.play,
                     'playPause',
                     enabled: player['canPlayPause'] == true,
                     primary: true,
@@ -277,7 +277,7 @@ class _PlayerHero extends StatelessWidget {
                 _transport(
                   colors,
                   Icons.skip_next,
-                  'Next',
+                  l10n.next,
                   'next',
                   enabled: player['canNext'] == true,
                 ),
@@ -336,7 +336,7 @@ class _Track extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final title = _text(player['title'], 'Untitled');
+    final title = _text(player['title'], l10n.untitled);
     final length = _number(player['lengthSeconds']);
     final eyebrow = [
       if (_text(player['album']) case final album when album.isNotEmpty) album,
@@ -344,7 +344,7 @@ class _Track extends StatelessWidget {
     ].join(' · ').toUpperCase();
     final fallback = Image.asset(
       'assets/icons/media-artwork.png',
-      semanticLabel: 'Artwork unavailable',
+      semanticLabel: l10n.artworkUnavailable,
     );
     final cover = SizedBox.square(
       dimension: 104,
@@ -355,7 +355,7 @@ class _Track extends StatelessWidget {
               child: Image(
                 image: artwork!,
                 fit: .cover,
-                semanticLabel: 'Cover art for $title',
+                semanticLabel: l10n.coverArtFor(title: title),
                 errorBuilder: (context, error, stack) => fallback,
               ),
             ),
@@ -488,7 +488,7 @@ class _PlaybackProgressState extends State<_PlaybackProgress> {
         if (known)
           MediaSlider(
             key: ValueKey((widget.player['name'], track)),
-            label: 'Playback position',
+            label: l10n.playbackPosition,
             value: (position! / length!).clamp(0, 1),
             wave: _playing,
             seek: true,
@@ -533,7 +533,7 @@ class _OutputVolume extends StatelessWidget {
     final percent = _number(output['percent']);
     final name = _text(output['name']);
     final muted = output['muted'] == true;
-    final description = _text(output['description'], 'Audio output');
+    final description = _text(output['description'], l10n.audioOutput);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
@@ -567,10 +567,10 @@ class _OutputVolume extends StatelessWidget {
                         ),
                         Text(
                           percent == null
-                              ? 'Unavailable'
+                              ? l10n.unavailable
                               : muted
-                              ? 'Muted'
-                              : 'Default output',
+                              ? l10n.muted
+                              : l10n.defaultOutput,
                           maxLines: 1,
                           overflow: .ellipsis,
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -598,7 +598,7 @@ class _OutputVolume extends StatelessWidget {
             ),
             MediaSlider(
               key: ValueKey(name),
-              label: 'Output volume',
+              label: l10n.outputVolume,
               live: true,
               value: ((percent ?? 0) / 100).clamp(0, 1),
               displayValue: (value) => '${(value * 100).round()}%',
@@ -619,9 +619,9 @@ class _OutputVolume extends StatelessWidget {
 
 String _durationLabel(double seconds) {
   final minutes = (seconds / 60).floor();
-  if (minutes == 0) return '${seconds.floor()}s';
-  if (minutes < 60) return '${minutes}m';
-  return '${minutes ~/ 60}h ${minutes % 60}m';
+  if (minutes == 0) return l10n.durationSeconds(seconds: seconds.floor());
+  if (minutes < 60) return l10n.durationMinutes(minutes: minutes);
+  return l10n.durationHoursMinutes(hours: minutes ~/ 60, minutes: minutes % 60);
 }
 
 String _text(Object? value, [String fallback = '']) =>

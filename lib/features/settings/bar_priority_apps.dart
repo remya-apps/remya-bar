@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'bar_settings_controller.dart';
 import 'bar_settings_tiles.dart';
 
@@ -21,8 +22,8 @@ class BarPriorityApps extends StatelessWidget {
   @override
   Widget build(BuildContext context) => settingsRows([
     settingTile(
-      'Priority apps',
-      detail: 'Apps whose notifications show during Do Not Disturb.',
+      l10n.priorityApps,
+      detail: l10n.appsWhoseNotificationsShowDuringDoNot,
       control: SettingsButton(
         onPressed: onChanged == null
             ? null
@@ -37,16 +38,16 @@ class BarPriorityApps extends StatelessWidget {
                 if (app != null) onChanged?.call([...apps, app]);
               },
         icon: const Icon(Icons.add_rounded),
-        label: 'Add app',
+        label: l10n.addApp,
       ),
     ),
-    if (apps.isEmpty) settingTile('No priority apps'),
+    if (apps.isEmpty) settingTile(l10n.noPriorityApps),
     for (final app in apps)
       settingTile(
         app['name'] as String,
         detail: app['id'] as String,
         control: IconButton(
-          tooltip: 'Remove',
+          tooltip: l10n.remove,
           onPressed: onChanged == null
               ? null
               : () => onChanged!([
@@ -95,7 +96,7 @@ class _AppPickerState extends State<_AppPicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add priority app'),
+    title: Text(l10n.addPriorityApp),
     content: SizedBox(
       width: 420,
       height: 420,
@@ -104,9 +105,9 @@ class _AppPickerState extends State<_AppPicker> {
         children: [
           TextField(
             autofocus: true,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: 'Search apps',
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search_rounded),
+              hintText: l10n.searchApps,
             ),
             onChanged: (value) => setState(() => _query = value.toLowerCase()),
           ),
@@ -137,7 +138,7 @@ class _AppPickerState extends State<_AppPicker> {
                       app,
                 ];
                 if (shown.isEmpty) {
-                  return const Center(child: Text('No matching apps'));
+                  return Center(child: Text(l10n.noMatchingApps));
                 }
                 return ListView.builder(
                   itemCount: shown.length,
@@ -156,7 +157,7 @@ class _AppPickerState extends State<_AppPicker> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
     ],
   );

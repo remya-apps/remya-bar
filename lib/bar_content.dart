@@ -24,6 +24,7 @@ import 'features/window/bar_active_window.dart';
 import 'features/weather/bar_weather.dart';
 import 'features/weather/weather_controller.dart';
 import 'features/workspaces/bar_workspaces.dart';
+import 'l10n/l10n.dart';
 import 'widgets/bar_groups_layout.dart';
 import 'widgets/bar_pill.dart';
 import 'widgets/bar_pill_slot.dart';
@@ -81,11 +82,11 @@ class BarContent extends StatelessWidget {
         mainAxisSize: .min,
         children: [
           if (error != null && width >= 60)
-            const Padding(
-              padding: .only(right: 8),
+            Padding(
+              padding: const .only(right: 8),
               child: BarTooltip(
-                message: 'Theme unavailable',
-                child: Icon(Icons.warning_amber_rounded, size: 20),
+                message: l10n.themeUnavailable,
+                child: const Icon(Icons.warning_amber_rounded, size: 20),
               ),
             ),
           BarSidebarButton(

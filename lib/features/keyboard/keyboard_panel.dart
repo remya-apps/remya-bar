@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_popup_button.dart';
 import '../popups/floating_drag.dart';
 import '../sidebar/sidebar_app_launcher.dart';
@@ -112,7 +113,7 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
       if (mounted && _error != null) setState(() => _error = null);
     } catch (error) {
       if (mounted) {
-        setState(() => _error = 'Could not complete keyboard action');
+        setState(() => _error = l10n.couldNotCompleteKeyboardAction);
       }
       debugPrint('Virtual keyboard $action: $error');
     }
@@ -127,7 +128,7 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
         setState(
           () => _error = error is PlatformException
               ? error.message
-              : 'Could not open Remya Launcher',
+              : l10n.couldNotOpenRemyaLauncher,
         );
       }
       debugPrint('Remya Launcher: $error');
@@ -161,7 +162,7 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
         if (device['preview'] == false) _preview = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not read keyboard layout');
+      if (mounted) setState(() => _error = l10n.couldNotReadKeyboardLayout);
       debugPrint('Virtual keyboard layout: $error');
     } finally {
       _reading = false;
@@ -216,7 +217,7 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
       await _call('dock', docked);
       if (mounted) setState(() => _docked = docked);
     } catch (error) {
-      if (mounted) setState(() => _error = 'Could not reposition keyboard');
+      if (mounted) setState(() => _error = l10n.couldNotRepositionKeyboard);
       debugPrint('Virtual keyboard dock: $error');
     }
   }
@@ -416,12 +417,12 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
         ),
         BarPopupButton(
           const _KeyboardIcon('emoji'),
-          'Characters',
+          l10n.characters,
           () => _openLauncher(widget.onOpenCharacters),
         ),
         BarPopupButton(
           const _KeyboardIcon('clipboard'),
-          'Clipboard',
+          l10n.clipboard,
           () => _openLauncher(widget.onOpenClipboard),
         ),
         Expanded(
@@ -446,18 +447,18 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
         ),
         BarPopupButton(
           _KeyboardIcon(_docked ? 'dock-active' : 'dock'),
-          _docked ? 'Float' : 'Dock',
+          _docked ? l10n.float : l10n.dock,
           _dock,
           selected: _docked,
         ),
         BarPopupButton(
           const _KeyboardIcon('settings'),
-          'Settings',
+          l10n.settings,
           () => _action('settings'),
         ),
         BarPopupButton(
           const _KeyboardIcon('hide'),
-          'Hide',
+          l10n.hideLabel,
           () => _action('close'),
         ),
       ],
@@ -509,12 +510,14 @@ class _KeyboardPanelState extends State<KeyboardPanel> {
                         Text(
                           _error ??
                               (_docked
-                                  ? 'Docked — windows are resized to stay above the keyboard  ·  Tap Dock again to float'
+                                  ? l10n.dockedWindowsAreResizedToStayAbove
                                   : _fn
-                                  ? 'Fn — F-row, Delete and navigation keys'
+                                  ? l10n.fnFRowDeleteAndNavigationKeys
                                   : _shift
-                                  ? 'Shift  ·  Double-tap a modifier to lock'
-                                  : 'Long-press Backspace / arrows to repeat  ·  Double-tap a modifier to lock'),
+                                  ? l10n.shiftDoubleTapAModifierToLock
+                                  : l10n.longPressBackspaceArrowsToRepeatDouble),
+                          maxLines: 1,
+                          overflow: .ellipsis,
                           style: TextStyle(
                             color: _error == null
                                 ? colors.onSurfaceVariant

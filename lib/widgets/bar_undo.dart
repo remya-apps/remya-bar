@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// How long an Undo stays offered. See docs/ui/undo.md.
 const barUndoDuration = Duration(seconds: 8);
 
@@ -91,7 +93,7 @@ class BarUndoBar extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: colors.inversePrimary,
                   ),
-                  child: const Text('Undo'),
+                  child: Text(l10n.undo),
                 ),
               ],
             ),

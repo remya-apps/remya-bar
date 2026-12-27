@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
 import 'notification_backend.dart';
@@ -44,15 +45,18 @@ class _BarNotificationsState extends State<BarNotifications> {
     final dnd = widget.backend.quietReason != null;
     final count = history.length;
     return BarTooltip(
-      message: 'Notifications',
+      message: l10n.notifications,
       child: BarPill(
         pillKey: _pill,
         toggled: widget.open,
         padding: const .symmetric(horizontal: 12),
         onTap: _toggle,
         semanticsLabel: error != null
-            ? 'Notifications unavailable'
-            : '$count notifications${dnd ? ', do not disturb' : ''}',
+            ? l10n.notificationsUnavailable
+            : [
+                l10n.notificationCount(count: count),
+                if (dnd) l10n.doNotDisturb,
+              ].join(', '),
         builder: (context, state) {
           final colors = Theme.of(context).colorScheme;
           final tinted = state.pressed || widget.open;

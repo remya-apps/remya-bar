@@ -96,7 +96,7 @@ class _AccountAvatarState extends State<_AccountAvatar> {
               ? Image.memory(
                   snapshot.data!,
                   fit: .cover,
-                  semanticLabel: 'Account avatar',
+                  semanticLabel: l10n.accountAvatar,
                   errorBuilder: (_, _, _) => fallback,
                 )
               : fallback,
@@ -332,7 +332,7 @@ class _PowerButton extends StatelessWidget {
           FittedBox(
             fit: .scaleDown,
             child: Text(
-              confirm ? 'Confirm?' : label,
+              confirm ? l10n.confirm : label,
               maxLines: 1,
               textAlign: .center,
               style: const TextStyle(fontSize: 12),

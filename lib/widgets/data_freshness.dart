@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// Opacity of pill content that shows out-of-date data.
 const staleOpacity = .6;
 
@@ -11,20 +13,22 @@ bool isStale(DateTime? updated, DateTime now, int staleAfterMinutes) =>
 /// Labels for `stale-after` setting choices, such as `30 min` or `2 hr`.
 Map<int, String> staleAfterLabels(Iterable<int> minutes) => {
   for (final value in minutes)
-    value: value < 60 ? '$value min' : '${value ~/ 60} hr',
+    value: value < 60
+        ? l10n.minutes(minutes: value)
+        : l10n.hoursShort(hours: value ~/ 60),
 };
 
 /// Setting title and detail shared by every `stale-after` row.
-const staleAfterTitle = 'Mark as out of date after';
-const staleAfterDetail = 'Dimmed in the bar until the next update';
+String get staleAfterTitle => l10n.markAsOutOfDateAfter;
+String get staleAfterDetail => l10n.dimmedInTheBarUntilTheNext;
 
 /// A concise age of retrieved data, such as `Updated 42 min ago`.
 String updatedAgo(Duration age) => switch (age) {
-  _ when age.inMinutes < 1 => 'Updated just now',
-  _ when age.inHours < 1 => 'Updated ${age.inMinutes} min ago',
-  _ when age.inDays < 1 => 'Updated ${age.inHours} hr ago',
-  _ when age.inDays == 1 => 'Updated 1 day ago',
-  _ => 'Updated ${age.inDays} days ago',
+  _ when age.inMinutes < 1 => l10n.updatedJustNow,
+  _ when age.inHours < 1 => l10n.updatedMinutesAgo(minutes: age.inMinutes),
+  _ when age.inDays < 1 => l10n.updatedHoursAgo(hours: age.inHours),
+  _ when age.inDays == 1 => l10n.updatedDaysAgo(count: 1),
+  _ => l10n.updatedDaysAgo(count: age.inDays),
 };
 
 /// A status row at the top of a card: out-of-date data or a sync problem.

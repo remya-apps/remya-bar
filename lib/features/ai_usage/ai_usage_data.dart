@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart';
+import 'package:remya_ui/remya_ui.dart';
+
+import '../../l10n/l10n.dart';
 import '../../widgets/data_freshness.dart';
 import '../formats/bar_formats.dart';
 
@@ -172,8 +176,7 @@ class AiQuotaProvider {
       updatedAgo(now.difference(updated)),
     for (final window in pillWindows)
       [
-        '${window.cadence} ${window.percentText(showUsed: showUsed)} '
-            '${showUsed ? 'used' : 'left'}',
+        '${window.cadence} ${showUsed ? l10n.percentUsed(percent: window.percentText(showUsed: true)) : l10n.percentLeft(percent: window.percentText())}',
         ?window.resetLabel,
         ?window.paceLabel,
       ].join(' · '),
@@ -219,9 +222,9 @@ class AiQuotaWindow {
   String get name =>
       aiText(data['label']) ??
       switch (slot) {
-        'primary' => 'Session',
-        'secondary' => 'Weekly',
-        _ => 'Model quota',
+        'primary' => l10n.session,
+        'secondary' => l10n.weekly2,
+        _ => l10n.modelQuota,
       };
 
   String get cadence => switch (aiNumber(data['minutes'])) {
@@ -237,20 +240,20 @@ class AiQuotaWindow {
     final date = reset?.toLocal();
     if (date == null) return null;
     final duration = date.difference(now);
-    if (duration <= Duration.zero) return 'Due';
+    if (duration <= Duration.zero) return l10n.due;
     if (duration < const Duration(days: 1)) return aiDuration(duration);
-    return _weekdays[date.weekday - 1];
+    return DateFormat.E(remyaIntlLocale).format(date);
   }
 
   String? get resetLabel {
     final date = reset?.toLocal();
     final short = resetShort;
     if (date == null || short == null) return null;
-    if (short == 'Due') return 'Reset due';
+    if (short == l10n.due) return l10n.resetDue;
     if (date.difference(now) < const Duration(days: 1)) {
-      return 'Resets in $short';
+      return l10n.resetsIn(time: short);
     }
-    return 'Resets $short ${barFormats.formats.time(date)}';
+    return l10n.resetsAt(day: short, time: barFormats.formats.time(date));
   }
 
   ({int delta, bool reserve})? get pacePercent {
@@ -272,12 +275,14 @@ class AiQuotaWindow {
         when runningOut &&
             seconds > 0 &&
             seconds < const Duration(days: 366).inSeconds) {
-      return 'Empty in ~${aiDuration(Duration(seconds: seconds.round()))}';
+      return l10n.emptyIn(time: aiDuration(Duration(seconds: seconds.round())));
     }
     if (pacePercent case (:final delta, :final reserve)) {
-      return '$delta% in ${reserve ? 'reserve' : 'deficit'}';
+      return reserve
+          ? l10n.paceReserve(percent: '$delta%')
+          : l10n.paceDeficit(percent: '$delta%');
     }
-    return expectedLeft == null ? null : 'On pace';
+    return expectedLeft == null ? null : l10n.onPace;
   }
 }
 
@@ -286,20 +291,19 @@ class AiBankedReset {
 
   final Map<String, Object?> data;
 
-  String get title => aiText(data['title']) ?? 'Reset';
+  String get title => aiText(data['title']) ?? l10n.reset;
   DateTime? get expires => aiDate(data['expires']);
 }
-
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 String aiDuration(Duration duration) {
   final minutes = math.max(1, (duration.inSeconds / 60).ceil());
   final days = minutes ~/ (24 * 60);
   final hours = minutes ~/ 60 % 24;
   return [
-    if (days > 0) '${days}d',
-    if (hours > 0) '${hours}h',
-    if (days == 0 && minutes % 60 > 0) '${minutes % 60}m',
+    if (days > 0) l10n.durationDays(days: days),
+    if (hours > 0) l10n.durationHours(hours: hours),
+    if (days == 0 && minutes % 60 > 0)
+      l10n.durationMinutes(minutes: minutes % 60),
   ].join(' ');
 }
 
@@ -367,7 +371,7 @@ Map<String, Object?> aiProviderData(
       'minor' ||
       'major' ||
       'critical' ||
-      'maintenance' => aiText(status['description']) ?? 'Provider incident',
+      'maintenance' => aiText(status['description']) ?? l10n.providerIncident,
       _ => null,
     },
     'credits': credits['balanceReadSucceeded'] == false
@@ -390,7 +394,7 @@ Map<String, Object?> aiProviderData(
       },
     'error':
         aiText(aiMap(row['error'])['message']) ??
-        (_hasQuota(usage) ? null : 'Usage unavailable'),
+        (_hasQuota(usage) ? null : l10n.usageUnavailable),
     for (final slot in quotaSlots)
       if (usage[slot] is Map)
         slot: _windowData(

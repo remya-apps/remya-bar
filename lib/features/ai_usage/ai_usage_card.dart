@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/bar_card_surface.dart';
 
 import 'package:remya_ui/remya_ui.dart';
@@ -42,7 +43,7 @@ class AiUsageCard extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'AI Usage',
+              l10n.aiUsage,
               style: _style(
                 context,
                 24,
@@ -64,11 +65,11 @@ class AiUsageCard extends StatelessWidget {
         if (oldest != null)
           BarStatusBanner(
             message: stale.length == providers.length
-                ? 'Showing saved usage'
-                : 'Some usage is out of date',
+                ? l10n.showingSavedUsage
+                : l10n.someUsageIsOutOfDate,
             detail: updatedAgo(now.difference(oldest)),
             icon: Icons.cloud_off_rounded,
-            action: 'Refresh',
+            action: l10n.refresh,
             onAction: refresh,
           ),
         for (final (index, provider) in providers.indexed)
@@ -207,8 +208,12 @@ class _ProviderTile extends StatelessWidget {
           _WindowRow(window, accent: accent, showUsed: showUsed),
         if (aiNumber(data['credits']) case final credits? when credits > 0)
           _BalanceRow(
-            'Credits',
-            '${credits.toStringAsFixed(credits == credits.round() ? 0 : 1)} left',
+            l10n.credits,
+            l10n.amountLeft(
+              amount: credits.toStringAsFixed(
+                credits == credits.round() ? 0 : 1,
+              ),
+            ),
           ),
         if (resets.count > 0)
           _BankedResets(
@@ -279,11 +284,17 @@ class _WindowRow extends StatelessWidget {
     final compact = window.slot == 'tertiary';
     final percentValue = window.percentValue(showUsed: showUsed);
     final caption = switch (window.cadence) {
-      '1W' => compact ? 'weekly' : 'all models',
-      final cadence when cadence != window.name =>
-        '${cadence.toLowerCase()} window',
+      '1W' => compact ? l10n.weekly : l10n.allModels,
+      final cadence when cadence != window.name => l10n.quotaWindow(
+        period: cadence.toLowerCase(),
+      ),
       _ => null,
     };
+    final (beforePercent, afterPercent) = messageParts(
+      showUsed
+          ? (percent) => l10n.percentUsed(percent: percent)
+          : (percent) => l10n.percentLeft(percent: percent),
+    );
     final reset = window.resetLabel;
     final pace = window.paceLabel;
     final pacePercent = window.pacePercent;
@@ -333,8 +344,9 @@ class _WindowRow extends StatelessWidget {
             Text.rich(
               TextSpan(
                 children: [
+                  TextSpan(text: beforePercent),
                   PercentText.span(context, '$percentValue', style: valueStyle),
-                  TextSpan(text: showUsed ? ' used' : ' left'),
+                  TextSpan(text: afterPercent),
                 ],
               ),
               style: small,
@@ -367,8 +379,9 @@ class _WindowRow extends StatelessWidget {
                   child: pacePercent != null
                       ? PercentText(
                           '${pacePercent.delta}',
-                          suffix:
-                              ' in ${pacePercent.reserve ? 'reserve' : 'deficit'}',
+                          message: pacePercent.reserve
+                              ? (percent) => l10n.paceReserve(percent: percent)
+                              : (percent) => l10n.paceDeficit(percent: percent),
                           textAlign: .end,
                           style: paceStyle,
                         )
@@ -508,6 +521,12 @@ class _SpendTile extends StatelessWidget {
     final peak = days.map(_sum).fold(0.0, math.max);
     final total = rows.map((row) => aiNumber(row['total'])).nonNulls.toList();
     final tokens = rows.map((row) => aiNumber(row['tokens'])).nonNulls.toList();
+    final (beforeToday, afterToday) = messageParts(
+      (amount) => l10n.spendToday(amount: amount),
+    );
+    final (beforeMonth, afterMonth) = messageParts(
+      (amount) => l10n.spendThirtyDays(amount: amount),
+    );
     final hasToday = rows.any(
       (row) => aiMap(row['daily']).containsKey(dates.last),
     );
@@ -521,12 +540,15 @@ class _SpendTile extends StatelessWidget {
         Row(
           spacing: 8,
           children: [
-            Text('Spend', style: _style(context, 14, color: colors.onSurface)),
+            Text(
+              l10n.spend,
+              style: _style(context, 14, color: colors.onSurface),
+            ),
             Expanded(
               child: Text(
                 partial
-                    ? 'Partial local estimate'
-                    : 'Local estimate · API rates',
+                    ? l10n.partialLocalEstimate
+                    : l10n.localEstimateApiRates,
                 textAlign: .end,
                 style: small,
               ),
@@ -534,7 +556,7 @@ class _SpendTile extends StatelessWidget {
           ],
         ),
         if (rows.isEmpty)
-          Text('Spend unavailable', style: small)
+          Text(l10n.spendUnavailable, style: small)
         else ...[
           Wrap(
             alignment: .spaceBetween,
@@ -544,6 +566,7 @@ class _SpendTile extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   children: [
+                    TextSpan(text: beforeToday, style: _style(context, 16)),
                     TextSpan(
                       text: hasToday ? dollars(_sum(days.last)) : '—',
                       style: _style(
@@ -553,13 +576,14 @@ class _SpendTile extends StatelessWidget {
                         weight: .w700,
                       ),
                     ),
-                    TextSpan(text: ' today', style: _style(context, 16)),
+                    TextSpan(text: afterToday, style: _style(context, 16)),
                   ],
                 ),
               ),
               Text.rich(
                 TextSpan(
                   children: [
+                    TextSpan(text: beforeMonth),
                     TextSpan(
                       text: total.isEmpty ? '—' : dollars(_sum(total)),
                       style: _style(
@@ -569,7 +593,7 @@ class _SpendTile extends StatelessWidget {
                         weight: .w700,
                       ),
                     ),
-                    const TextSpan(text: ' / 30 days'),
+                    TextSpan(text: afterMonth),
                   ],
                 ),
                 style: small,
@@ -577,7 +601,7 @@ class _SpendTile extends StatelessWidget {
             ],
           ),
           Semantics(
-            label: 'Daily estimated spend, last 30 days',
+            label: l10n.dailyEstimatedSpendLast30Days,
             child: SizedBox(
               height: 40,
               child: Row(
@@ -635,7 +659,10 @@ class _SpendTile extends StatelessWidget {
                     style: small,
                   ),
               if (tokens.isNotEmpty)
-                Text('${_tokenLabel(_sum(tokens))} tokens', style: small),
+                Text(
+                  l10n.tokenCount(count: _tokenLabel(_sum(tokens))),
+                  style: small,
+                ),
             ],
           ),
         ],

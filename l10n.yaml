@@ -1,0 +1,6 @@
+# English is the source of truth; see docs/translations.md in Remya Core.
+arb-dir: lib/l10n
+output-dir: lib/l10n/generated
+template-arb-file: app_en.arb
+nullable-getter: false
+use-named-parameters: true

@@ -1,40 +1,42 @@
-import 'dart:async';
-
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:timezone/data/latest.dart' as zone_data;
 import 'package:timezone/timezone.dart' as zone;
 
+import '../../l10n/l10n.dart';
 import 'weather_backend.dart';
 
-const weatherSource = 'Weather data by Open-Meteo';
+String get weatherSource => l10n.weatherDataByOpenMeteo;
 
 // Glyph, its largest accent and label per condition. The accent seeds the card;
 // glyphs without one are drawn in the ambient colour and keep the app theme.
-const _conditions = {
-  WeatherCondition.clear: ('clear-day', WeatherAccent.sun, 'Clear sky'),
+Map<WeatherCondition, (String, WeatherAccent?, String)> get _conditions => {
+  WeatherCondition.clear: ('clear-day', WeatherAccent.sun, l10n.clearSky),
   WeatherCondition.partlyCloudy: (
     'partly-cloudy-day',
     WeatherAccent.sun,
-    'Partly cloudy',
+    l10n.partlyCloudy,
   ),
-  WeatherCondition.cloudy: ('overcast', null, 'Cloudy'),
-  WeatherCondition.fog: ('fog', null, 'Fog'),
-  WeatherCondition.rain: ('rain', WeatherAccent.water, 'Rain'),
-  WeatherCondition.storm: ('thunderstorm', WeatherAccent.bolt, 'Thunderstorm'),
-  WeatherCondition.snow: ('snow', WeatherAccent.ice, 'Snow'),
+  WeatherCondition.cloudy: ('overcast', null, l10n.cloudy),
+  WeatherCondition.fog: ('fog', null, l10n.fog),
+  WeatherCondition.rain: ('rain', WeatherAccent.water, l10n.rain),
+  WeatherCondition.storm: (
+    'thunderstorm',
+    WeatherAccent.bolt,
+    l10n.thunderstorm,
+  ),
+  WeatherCondition.snow: ('snow', WeatherAccent.ice, l10n.snow),
   WeatherCondition.clearNight: (
     'clear-night',
     WeatherAccent.moon,
-    'Clear night',
+    l10n.clearNight,
   ),
   WeatherCondition.partlyCloudyNight: (
     'partly-cloudy-night',
     WeatherAccent.moon,
-    'Partly cloudy night',
+    l10n.partlyCloudyNight,
   ),
 };
 
@@ -43,27 +45,27 @@ Color? weatherSeed(WeatherCondition? condition) =>
 
 String weatherCondition(WeatherCondition? condition, int? code) =>
     switch (code) {
-      48 => 'Rime fog',
-      51 => 'Light drizzle',
-      53 => 'Drizzle',
-      55 => 'Heavy drizzle',
-      56 => 'Light freezing drizzle',
-      57 => 'Heavy freezing drizzle',
-      61 => 'Light rain',
-      65 => 'Heavy rain',
-      66 => 'Light freezing rain',
-      67 => 'Heavy freezing rain',
-      71 => 'Light snow',
-      75 => 'Heavy snow',
-      77 => 'Snow grains',
-      80 => 'Light rain showers',
-      81 => 'Rain showers',
-      82 => 'Heavy rain showers',
-      85 => 'Light snow showers',
-      86 => 'Heavy snow showers',
-      97 => 'Heavy thunderstorm',
-      96 || 99 => 'Thunderstorm with hail',
-      _ => _conditions[condition]?.$3 ?? 'Weather condition unavailable',
+      48 => l10n.rimeFog,
+      51 => l10n.lightDrizzle,
+      53 => l10n.drizzle,
+      55 => l10n.heavyDrizzle,
+      56 => l10n.lightFreezingDrizzle,
+      57 => l10n.heavyFreezingDrizzle,
+      61 => l10n.lightRain,
+      65 => l10n.heavyRain,
+      66 => l10n.lightFreezingRain,
+      67 => l10n.heavyFreezingRain,
+      71 => l10n.lightSnow,
+      75 => l10n.heavySnow,
+      77 => l10n.snowGrains,
+      80 => l10n.lightRainShowers,
+      81 => l10n.rainShowers,
+      82 => l10n.heavyRainShowers,
+      85 => l10n.lightSnowShowers,
+      86 => l10n.heavySnowShowers,
+      97 => l10n.heavyThunderstorm,
+      96 || 99 => l10n.thunderstormWithHail,
+      _ => _conditions[condition]?.$3 ?? l10n.weatherConditionUnavailable,
     };
 
 /// The bundled glyph for an Open-Meteo weather code, falling back to the
@@ -175,7 +177,6 @@ final _zoneReady = (() {
   zone_data.initializeTimeZones();
   return true;
 })();
-final _datesReady = initializeDateFormatting();
 
 class WeatherFormat {
   WeatherFormat(BuildContext context, Map<String, Object> settings)
@@ -207,7 +208,7 @@ class WeatherFormat {
 
   String get unit => fahrenheit ? '°F' : '°C';
   String get spokenUnit =>
-      fahrenheit ? 'degrees Fahrenheit' : 'degrees Celsius';
+      fahrenheit ? l10n.degreesFahrenheit : l10n.degreesCelsius;
 
   String number(num value, {bool precise = false}) => NumberFormat(
     precise ? '0.0' : '0',
@@ -282,11 +283,5 @@ class WeatherFormat {
       clock.hour(localDateTime(seconds, timezone));
 
   String weekday(String date) =>
-      _dateFormat('EEE').format(DateTime.parse(date));
-
-  DateFormat _dateFormat(String pattern) {
-    // This initializer installs bundled data synchronously.
-    unawaited(_datesReady);
-    return DateFormat(null, locale).addPattern(pattern);
-  }
+      DateFormat.E(remyaIntlLocale).format(DateTime.parse(date));
 }

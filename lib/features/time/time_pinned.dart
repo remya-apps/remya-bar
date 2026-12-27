@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../popups/floating_drag.dart';
 import 'time_backend.dart';
 import 'time_style.dart';
@@ -62,18 +63,18 @@ class _TimePinnedState extends State<TimePinned> {
           : dueLabel(context, item.dueMs, now);
       final value = switch (status) {
         null => formatElapsed(stopwatchElapsed(stopwatch, now)),
-        'ringing' => 'Now',
-        'missed' => 'Missed',
-        'finished' => 'Done',
+        'ringing' => l10n.now,
+        'missed' => l10n.missed,
+        'finished' => l10n.done,
         _ => formatRemaining(item!.remaining(now)),
       };
       final detail = switch (status) {
-        null when laps > 0 => 'Lap $laps',
-        null => running || !backend.stopwatchActive ? '' : 'Paused',
-        'paused' => 'Paused',
-        'running' when !item!.alarm => 'ends $due',
+        null when laps > 0 => l10n.lapNumber(number: laps),
+        null => running || !backend.stopwatchActive ? '' : l10n.paused,
+        'paused' => l10n.paused,
+        'running' when !item!.alarm => l10n.endsAt(time: due),
         'finished' => '',
-        _ => 'at $due',
+        _ => l10n.atTime(time: due),
       };
       final icon = item?.icon ?? Icons.timer_outlined;
       void act(String action) => _run(
@@ -84,30 +85,30 @@ class _TimePinnedState extends State<TimePinned> {
       // The last action is the main one.
       final actions = <(String, IconData, String)>[
         if (urgent) ...[
-          ('Snooze', Icons.snooze_rounded, 'snooze'),
-          ('Dismiss', Icons.check_rounded, 'dismiss'),
+          (l10n.snooze, Icons.snooze_rounded, 'snooze'),
+          (l10n.dismiss, Icons.check_rounded, 'dismiss'),
         ] else if (status == 'finished') ...[
-          ('Dismiss', Icons.check_rounded, 'dismiss'),
-          ('Repeat', Icons.replay_rounded, 'reset'),
+          (l10n.dismiss, Icons.check_rounded, 'dismiss'),
+          (l10n.repeat, Icons.replay_rounded, 'reset'),
         ] else if (item == null) ...[
           if (running)
-            ('Lap', Icons.flag_rounded, 'lap')
+            (l10n.lap, Icons.flag_rounded, 'lap')
           else if (backend.stopwatchActive)
-            ('Reset', Icons.replay_rounded, 'reset'),
+            (l10n.reset, Icons.replay_rounded, 'reset'),
           running
-              ? ('Pause', Icons.pause_rounded, 'toggle')
+              ? (l10n.pause, Icons.pause_rounded, 'toggle')
               : (
-                  backend.stopwatchActive ? 'Resume' : 'Start',
+                  backend.stopwatchActive ? l10n.resume : l10n.start,
                   Icons.play_arrow_rounded,
                   'toggle',
                 ),
         ] else if (!item.alarm) ...[
           running
-              ? ('1 min more', Icons.more_time_rounded, 'add1')
-              : ('Restart', Icons.replay_rounded, 'reset'),
+              ? (l10n.n1MinMore, Icons.more_time_rounded, 'add1')
+              : (l10n.restart, Icons.replay_rounded, 'reset'),
           running
-              ? ('Pause', Icons.pause_rounded, 'toggle')
-              : ('Resume', Icons.play_arrow_rounded, 'toggle'),
+              ? (l10n.pause, Icons.pause_rounded, 'toggle')
+              : (l10n.resume, Icons.play_arrow_rounded, 'toggle'),
         ],
       ];
       final muted = foreground.withValues(alpha: .75);
@@ -150,7 +151,7 @@ class _TimePinnedState extends State<TimePinned> {
                                   Expanded(
                                     child: Text.rich(
                                       TextSpan(
-                                        text: item?.title ?? 'Stopwatch',
+                                        text: item?.title ?? l10n.stopwatch,
                                         children: [
                                           if (detail.isNotEmpty)
                                             TextSpan(
@@ -174,14 +175,14 @@ class _TimePinnedState extends State<TimePinned> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Time',
+                          tooltip: l10n.time,
                           onPressed: backend.requestShow,
                           iconSize: 16,
                           icon: const Icon(Icons.open_in_new_rounded),
                           style: small(),
                         ),
                         IconButton(
-                          tooltip: 'Unpin',
+                          tooltip: l10n.unpin,
                           onPressed: () => _run(backend.pin(null)),
                           iconSize: 16,
                           icon: const Icon(Icons.push_pin_rounded),
@@ -246,7 +247,7 @@ class _TimePinnedState extends State<TimePinned> {
                       children: [
                         Icon(Icons.open_with_rounded, color: colors.onPrimary),
                         Text(
-                          'Release to move',
+                          l10n.releaseToMove,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: colors.onPrimary,
                           ),

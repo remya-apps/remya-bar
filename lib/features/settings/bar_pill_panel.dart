@@ -2,21 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'bar_preference_models.dart';
 import 'bar_settings_entry.dart';
 
 /// Settings pages that belong to a pill: Bar's own pages, or Remya Settings
 /// pages when [core] is set.
-const _pages = {
-  'weather': (page: 'weather', title: 'Weather settings', core: false),
+Map<String, ({bool core, String page, String title})> get _pages => {
+  'weather': (page: 'weather', title: l10n.weatherSettings, core: false),
   'notifications': (
     page: 'notifications',
-    title: 'Notification settings',
+    title: l10n.notificationSettings,
     core: false,
   ),
-  'ai-usage': (page: 'ai-ring', title: 'AI quota rings', core: false),
-  'clock': (page: 'date-time', title: 'Date & time', core: true),
-  'battery': (page: 'power', title: 'Power', core: true),
+  'ai-usage': (page: 'ai-ring', title: l10n.aiQuotaRings, core: false),
+  'clock': (page: 'date-time', title: l10n.dateTime, core: true),
+  'battery': (page: 'power', title: l10n.power, core: true),
 };
 
 /// The rows of a pill's panel, in the same order for every pill: how its
@@ -31,11 +32,19 @@ List<Widget> barPillPanel(
   if (barCardPillIds.contains(id))
     SettingRow(
       id: 'trigger',
-      label: const SettingLabel('Open card'),
+      label: SettingLabel(l10n.openCard),
       control: SettingsSegmentedButton<bool>(
-        segments: const [
-          SettingsSegment(false, 'Hover', icon: Icon(Icons.mouse_outlined)),
-          SettingsSegment(true, 'Click', icon: Icon(Icons.ads_click_rounded)),
+        segments: [
+          SettingsSegment(
+            false,
+            l10n.hover,
+            icon: const Icon(Icons.mouse_outlined),
+          ),
+          SettingsSegment(
+            true,
+            l10n.click,
+            icon: const Icon(Icons.ads_click_rounded),
+          ),
         ],
         selected: layout.clickCards.contains(id),
         onSelected: onChanged == null

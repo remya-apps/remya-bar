@@ -145,9 +145,9 @@ class _SidebarDetailState extends State<_SidebarDetail> {
       top: [
         Row(
           children: [
-            const Expanded(child: Text('Available networks')),
+            Expanded(child: Text(l10n.availableNetworks)),
             BarRefreshButton(
-              tooltip: 'Scan for Wi-Fi networks',
+              tooltip: l10n.scanForWiFiNetworks,
               busy: _scanning,
               onPressed: canConnect ? _scanWifi : null,
             ),
@@ -156,18 +156,20 @@ class _SidebarDetailState extends State<_SidebarDetail> {
       ],
       items: [
         if (network['available'] != true || device == null)
-          const Text('Wi-Fi unavailable')
+          Text(l10n.wiFiUnavailable)
         else if (!enabled)
-          const Text('Wi-Fi is off')
+          Text(l10n.wiFiIsOff)
         else if (accessPoints.isEmpty)
-          const Text('No networks found'),
+          Text(l10n.noNetworksFound),
         if (failure['ssid'] case final String ssid) ...[
-          Text(failure['message'] as String? ?? 'Could not connect to $ssid'),
+          Text(
+            failure['message'] as String? ?? l10n.couldNotConnectTo(ssid: ssid),
+          ),
           if (failure['needs_password'] == true)
             Align(
               alignment: .centerLeft,
               child: _button(
-                'Enter password',
+                l10n.enterPassword,
                 () => _wifiCredentials(
                   ssid: ssid,
                   uuid: failure['uuid'] as String?,
@@ -188,9 +190,9 @@ class _SidebarDetailState extends State<_SidebarDetail> {
           runSpacing: 8,
           children: [
             if (_settings('wifi') case final open?)
-              _button('Network settings', open),
+              _button(l10n.networkSettings, open),
             _button(
-              'Hidden network…',
+              l10n.hiddenNetwork,
               canConnect && connecting == null
                   ? () => _wifiCredentials()
                   : null,
@@ -217,11 +219,11 @@ class _SidebarDetailState extends State<_SidebarDetail> {
         const {'open', 'wpa', 'wpa2', 'wpa3'}.contains(security);
     final subtitle = [
       if (pending)
-        'Connecting…'
+        l10n.connecting
       else if (selected)
-        'Connected'
+        l10n.connected
       else if (uuid != null)
-        'Saved',
+        l10n.savedNetwork,
       if (selected && frequency != null)
         '${frequency >= 5900
             ? 6
@@ -230,7 +232,7 @@ class _SidebarDetailState extends State<_SidebarDetail> {
             : 2.4} GHz',
       if (device?['speed_mbps'] case final num speed when selected)
         '$speed Mb/s',
-      if (!pending && !selected) secured ? 'Secured' : 'Open',
+      if (!pending && !selected) secured ? l10n.secured : l10n.openNetwork,
     ].join(' • ');
     return Column(
       crossAxisAlignment: .stretch,
@@ -266,14 +268,17 @@ class _SidebarDetailState extends State<_SidebarDetail> {
             children: [
               TextButton(
                 onPressed: () => widget.send('sidebar.wifi-disconnect'),
-                child: const Text('Disconnect'),
+                child: Text(l10n.disconnect),
               ),
               if (uuid != null)
                 TextButton(
                   onPressed: widget.busy
                       ? null
                       : () async {
-                          if (await _confirm('Forget $ssid?', 'Forget') &&
+                          if (await _confirm(
+                                l10n.forgetName(name: ssid),
+                                l10n.forget,
+                              ) &&
                               mounted) {
                             await widget.send(
                               'sidebar.wifi-forget',
@@ -281,11 +286,11 @@ class _SidebarDetailState extends State<_SidebarDetail> {
                             );
                           }
                         },
-                  child: const Text('Forget'),
+                  child: Text(l10n.forget),
                 ),
               TextButton(
                 onPressed: () => _wifiDetails(point, device),
-                child: const Text('Details'),
+                child: Text(l10n.details),
               ),
             ],
           ),
@@ -303,25 +308,28 @@ class _SidebarDetailState extends State<_SidebarDetail> {
         spacing: 8,
         children: [
           if (point['security'] case final String security)
-            Text('Security: ${security.toUpperCase()}'),
+            Text(l10n.securityOf(security: security.toUpperCase())),
           if (point['signal'] case final int signal)
-            PercentText('$signal', prefix: 'Signal: '),
+            PercentText(
+              '$signal',
+              message: (percent) => l10n.signalStrength(percent: percent),
+            ),
           if (point['frequency'] case final int frequency)
-            Text('Frequency: $frequency MHz'),
+            Text(l10n.frequencyMhz(frequency: frequency)),
           if (device?['speed_mbps'] case final int speed)
-            Text('Link speed: $speed Mb/s'),
+            Text(l10n.linkSpeedMbS(speed: speed)),
           for (final address in _rowsOf<String>(device?['ipv4']))
             Text('IPv4: $address'),
           for (final address in _rowsOf<String>(device?['ipv6']))
             Text('IPv6: $address'),
           if (device?['gateway'] case final String gateway)
-            Text('Gateway: $gateway'),
+            Text(l10n.gateway(gateway: gateway)),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
+          child: Text(l10n.done),
         ),
       ],
     ),
@@ -353,7 +361,7 @@ class _SidebarDetailState extends State<_SidebarDetail> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
@@ -394,10 +402,10 @@ class _SidebarDetailState extends State<_SidebarDetail> {
       top: [
         Text(
           adapterId == null
-              ? 'Bluetooth unavailable'
+              ? l10n.bluetoothUnavailable
               : enabled
-              ? 'Bluetooth devices'
-              : 'Bluetooth is off',
+              ? l10n.bluetoothDevices
+              : l10n.bluetoothIsOff,
         ),
         if (adapters.length > 1)
           DropdownButton<String>(
@@ -429,7 +437,7 @@ class _SidebarDetailState extends State<_SidebarDetail> {
           Align(
             alignment: .centerLeft,
             child: _button(
-              'Cancel pairing',
+              l10n.cancelPairing,
               () => widget.send(
                 'sidebar.bluetooth-cancel',
                 value: <String, Object?>{},
@@ -442,10 +450,10 @@ class _SidebarDetailState extends State<_SidebarDetail> {
             icon: Icons.bluetooth_rounded,
             title: device['name'] as String? ?? device['address'] as String,
             subtitle: device['connected'] == true
-                ? 'Connected'
+                ? l10n.connected
                 : device['paired'] == true || device['bonded'] == true
-                ? 'Paired'
-                : 'Available',
+                ? l10n.paired
+                : l10n.available,
             selected: device['connected'] == true,
             trailing: Icons.chevron_right_rounded,
             onTap: () => _expand(device['id'] as String),
@@ -456,10 +464,10 @@ class _SidebarDetailState extends State<_SidebarDetail> {
               children: [
                 _button(
                   device['connected'] == true
-                      ? 'Disconnect'
+                      ? l10n.disconnect
                       : device['paired'] == true
-                      ? 'Connect'
-                      : 'Pair',
+                      ? l10n.connect
+                      : l10n.pair,
                   enabled && !pairing
                       ? () => _deviceAction(
                           device['connected'] == true
@@ -475,12 +483,15 @@ class _SidebarDetailState extends State<_SidebarDetail> {
                 ),
                 if (device['paired'] == true || device['bonded'] == true)
                   _button(
-                    'Forget',
+                    l10n.forget,
                     !pairing && enabled
                         ? () async {
                             if (await _confirm(
-                                  'Forget ${device['name'] ?? device['address']}?',
-                                  'Forget',
+                                  l10n.forgetName(
+                                    name:
+                                        '${device['name'] ?? device['address']}',
+                                  ),
+                                  l10n.forget,
                                 ) &&
                                 mounted) {
                               await _deviceAction('forget', device);
@@ -498,9 +509,9 @@ class _SidebarDetailState extends State<_SidebarDetail> {
           spacing: 8,
           children: [
             if (_settings('bluetooth') case final open?)
-              _button('Bluetooth settings', open),
+              _button(l10n.bluetoothSettings, open),
             _button(
-              scanning ? 'Stop scan' : 'Scan',
+              scanning ? l10n.stopScan : l10n.scan,
               enabled && !pairing
                   ? () => widget.send(
                       'sidebar.bluetooth-scan',
@@ -526,7 +537,9 @@ class _SidebarDetailState extends State<_SidebarDetail> {
         .toList();
     return _DetailSections(
       top: [
-        Text(devices.isEmpty ? 'Audio output unavailable' : 'Output devices'),
+        Text(
+          devices.isEmpty ? l10n.audioOutputUnavailable : l10n.outputDevices,
+        ),
       ],
       items: [
         for (final device in devices)
@@ -534,8 +547,8 @@ class _SidebarDetailState extends State<_SidebarDetail> {
             icon: soundDeviceIcon(device['kind']),
             title: device['description'] as String? ?? device['name'] as String,
             subtitle: device['name'] == system['default_output']
-                ? 'Default output'
-                : 'Available',
+                ? l10n.defaultOutput
+                : l10n.available,
             selected: device['name'] == system['default_output'],
             onTap: device['name'] == system['default_output']
                 ? null
@@ -547,7 +560,10 @@ class _SidebarDetailState extends State<_SidebarDetail> {
       ],
       bottom: [
         if (_settings('sound-volume') case final open?)
-          Align(alignment: .centerLeft, child: _button('Sound settings', open)),
+          Align(
+            alignment: .centerLeft,
+            child: _button(l10n.soundSettings, open),
+          ),
       ],
     );
   }
@@ -664,7 +680,7 @@ class _WifiCredentialsState extends State<_WifiCredentials> {
     final name = widget.hidden ? _name.text : widget.ssid!;
     final password = _security == 'open' ? null : _password.text;
     if (name.isEmpty || (password != null && password.length < 8)) {
-      setState(() => _error = 'Enter the network name and a valid password.');
+      setState(() => _error = l10n.enterTheNetworkNameAndAValid);
       return;
     }
     Navigator.pop(context, {
@@ -677,7 +693,7 @@ class _WifiCredentialsState extends State<_WifiCredentials> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: Text(widget.hidden ? 'Hidden network' : widget.ssid!),
+    title: Text(widget.hidden ? l10n.hiddenNetwork2 : widget.ssid!),
     content: Column(
       mainAxisSize: .min,
       spacing: 12,
@@ -686,15 +702,15 @@ class _WifiCredentialsState extends State<_WifiCredentials> {
           TextField(
             controller: _name,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Network name'),
+            decoration: InputDecoration(labelText: l10n.networkName),
           ),
           DropdownButtonFormField<String>(
             initialValue: _security,
-            decoration: const InputDecoration(labelText: 'Security'),
-            items: const [
-              DropdownMenuItem(value: 'wpa2', child: Text('WPA2 Personal')),
-              DropdownMenuItem(value: 'wpa3', child: Text('WPA3 Personal')),
-              DropdownMenuItem(value: 'open', child: Text('Open')),
+            decoration: InputDecoration(labelText: l10n.security),
+            items: [
+              DropdownMenuItem(value: 'wpa2', child: Text(l10n.wpa2Personal)),
+              DropdownMenuItem(value: 'wpa3', child: Text(l10n.wpa3Personal)),
+              DropdownMenuItem(value: 'open', child: Text(l10n.open)),
             ],
             onChanged: (value) => setState(() => _security = value!),
           ),
@@ -706,7 +722,7 @@ class _WifiCredentialsState extends State<_WifiCredentials> {
             obscureText: true,
             enableSuggestions: false,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Password'),
+            decoration: InputDecoration(labelText: l10n.password),
             onSubmitted: (_) => _connect(),
           ),
         if (_error case final error?) Text(error),
@@ -715,9 +731,9 @@ class _WifiCredentialsState extends State<_WifiCredentials> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(l10n.cancel),
       ),
-      FilledButton(onPressed: _connect, child: const Text('Connect')),
+      FilledButton(onPressed: _connect, child: Text(l10n.connect)),
     ],
   );
 }
@@ -761,17 +777,17 @@ class _PairPromptState extends State<_PairPrompt> {
       children: [
         Text(
           pin || passkey
-              ? 'Enter the pairing code'
+              ? l10n.enterThePairingCode
               : display
-              ? 'Enter this code on your device'
-              : 'Confirm Bluetooth pairing',
+              ? l10n.enterThisCodeOnYourDevice
+              : l10n.confirmBluetoothPairing,
         ),
         if (widget.prompt['code'] case final String code)
           Text(code, style: Theme.of(context).textTheme.titleLarge),
         if (pin || passkey)
           TextField(
             controller: _code,
-            decoration: const InputDecoration(labelText: 'Pairing code'),
+            decoration: InputDecoration(labelText: l10n.pairingCode),
             onChanged: (_) => setState(() {}),
           ),
         if (!display)
@@ -787,7 +803,7 @@ class _PairPromptState extends State<_PairPrompt> {
                         if (pin) 'pin': _code.text,
                         if (passkey) 'passkey': int.parse(_code.text),
                       }),
-                child: const Text('Confirm'),
+                child: Text(l10n.confirm2),
               ),
               TextButton(
                 onPressed: widget.busy
@@ -796,7 +812,7 @@ class _PairPromptState extends State<_PairPrompt> {
                         'request': widget.prompt['id'],
                         'accept': false,
                       }),
-                child: const Text('Reject'),
+                child: Text(l10n.reject),
               ),
             ],
           ),

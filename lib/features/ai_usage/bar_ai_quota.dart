@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/data_freshness.dart';
 import '../../widgets/percent_text.dart';
@@ -23,8 +24,8 @@ class BarAiQuota extends StatelessWidget {
       // The 28px ring sits concentric with the 40px pill end.
       padding: const .only(left: 6, right: 12),
       expandedPadding: const .only(left: 10, right: 16),
-      semanticsLabel: 'AI Quota',
-      semanticsHint: 'Open AI Usage',
+      semanticsLabel: l10n.aiQuota,
+      semanticsHint: l10n.openAiUsage,
       onSecondaryTap: backend.refresh,
       card: BarPillCard(
         kind: aiUsageKind,

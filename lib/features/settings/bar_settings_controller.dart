@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import 'bar_preferences.dart';
 
 /// Keys edited in the Bar settings window, as registered in remya-bar.json.
@@ -28,7 +29,7 @@ const barSettingsKeys = [
 String barSettingsError(Object error) => switch (error) {
   StateError(:final message) => message,
   FormatException(:final message) => message,
-  TimeoutException() => "Remy'a Core did not respond. Try again.",
+  TimeoutException() => l10n.remyaCoreDidNotRespondTryAgain,
   _ =>
     '$error'
         .replaceFirst('top.remya.Core1.', '')

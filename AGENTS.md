@@ -33,6 +33,7 @@
 - The system `gtk-layer-shell` library is required at build time and runtime. Keep this LGPL library dynamically linked.
 
 ## Coding & UI
+- English is the only language that normal development maintains. Put every user-facing text in `lib/l10n/app_en.arb` and read it through `l10n`; do not add, update or consider any other language unless the user asks for translations. Missing translations show English. Follow Core's `docs/translations.md`.
 - Apply setting changes immediately when the setting supports immediate application and doing so is appropriate; do not add an unnecessary Apply button.
 - For settings that require a system restart, show a global "Reboot to apply" status bar with Restart now and Later actions, and a local explanation beside the setting. State application restart or sign-in requirements accurately when a full reboot is unnecessary.
 - Build settings controls from `remya_ui` as specified in Core's `docs/settings-controls.md` (choices, `SettingsButton` variants, sliders, number fields, metrics). Do not use Material `SegmentedButton`, dropdowns or `OutlinedButton` in settings rows.

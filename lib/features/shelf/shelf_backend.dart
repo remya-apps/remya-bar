@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_undo.dart';
 import '../settings/bar_preferences.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
@@ -166,10 +167,7 @@ class ShelfBackend extends ChangeNotifier {
 
   Future<void> remove(List<int> ids) async {
     await removeItems(ids);
-    removal.offer(
-      ids.length,
-      ids.length == 1 ? 'Item removed' : '${ids.length} items removed',
-    );
+    removal.offer(ids.length, l10n.itemsRemoved(count: ids.length));
   }
 
   @protected
@@ -203,8 +201,8 @@ class ShelfBackend extends ChangeNotifier {
 
 String formatAge(int addedMs, DateTime now) {
   final minutes = (now.millisecondsSinceEpoch - addedMs) ~/ 60000;
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return '$minutes min';
-  if (minutes < 48 * 60) return '${minutes ~/ 60} h';
-  return '${minutes ~/ (24 * 60)} days';
+  if (minutes < 1) return l10n.rightNow;
+  if (minutes < 60) return l10n.minutes(minutes: minutes);
+  if (minutes < 48 * 60) return l10n.hours(hours: minutes ~/ 60);
+  return l10n.days(count: minutes ~/ (24 * 60));
 }

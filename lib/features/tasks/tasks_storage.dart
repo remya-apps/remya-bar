@@ -147,34 +147,26 @@ class _TaskAccount {
 
   void saveChanges(List<_StatusChange> next) {
     if (!queueReadable) {
-      throw const TasksEditException(
-        'Saved Tasks changes could not be loaded.',
-      );
+      throw TasksEditException(l10n.savedTasksChangesCouldNotBeLoaded);
     }
     try {
       _atomicTaskWrite(_statePath('status-queue.json'), {
         'changes': next.map((change) => change.toJson()).toList(),
       });
     } on FileSystemException {
-      throw const TasksEditException(
-        'Could not save the change on this device.',
-      );
+      throw TasksEditException(l10n.couldNotSaveTheChangeOnThis);
     }
     changes = next;
   }
 
   void saveWorkingOn(Set<String> next) {
     if (!workingOnReadable) {
-      throw const TasksEditException(
-        'Saved Working on tasks could not be loaded.',
-      );
+      throw TasksEditException(l10n.savedWorkingOnTasksCouldNotBe);
     }
     try {
       _atomicTaskWrite(_statePath('working-on.json'), {'ids': next.toList()});
     } on FileSystemException {
-      throw const TasksEditException(
-        'Could not save Working on tasks on this device.',
-      );
+      throw TasksEditException(l10n.couldNotSaveWorkingOnTasksOn);
     }
     workingOn = next;
   }

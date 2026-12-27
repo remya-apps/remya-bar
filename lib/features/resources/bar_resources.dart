@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/percent_text.dart';
 import '../system/system_backend.dart';
@@ -34,7 +35,7 @@ class BarResources extends StatelessWidget {
     final segments = _segments(snapshot, metrics);
     if (segments.isEmpty) return const SizedBox.shrink();
     return BarPill(
-      semanticsLabel: 'System resources',
+      semanticsLabel: l10n.systemResources,
       padding: compact
           ? const .fromLTRB(6, 0, 8, 0)
           : const .fromLTRB(6, 0, 12, 0),
@@ -263,12 +264,17 @@ class _PillSegment extends StatelessWidget {
     );
     final caption = segment.caption;
     final semantics = switch (segment.metric) {
-      .network =>
-        'Download ${resourceRate(segment.value)}, upload ${resourceRate(segment.upload)}',
-      .memory => 'Memory ${segment.label}',
+      .network => l10n.networkRates(
+        download: resourceRate(segment.value),
+        upload: resourceRate(segment.upload),
+      ),
+      .memory => l10n.memoryUsage(value: segment.label),
       .disk => [
         for (final volume in segment.volumes)
-          '${volume.path} ${resourcePercentLabel(volume.usage)} used',
+          l10n.diskUsed(
+            disk: volume.path,
+            percent: resourcePercentLabel(volume.usage),
+          ),
       ].join(', '),
       _ => '$caption ${segment.label}',
     };

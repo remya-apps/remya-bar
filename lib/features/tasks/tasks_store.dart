@@ -8,6 +8,7 @@ import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_undo.dart';
 import 'tasks_models.dart';
 import 'tasks_preferences.dart';
@@ -71,7 +72,7 @@ class TasksStore extends ChangeNotifier {
       _error ??
       _workingOnError ??
       (_data?.queueReadable == false
-          ? 'Saved Tasks changes could not be loaded.'
+          ? l10n.savedTasksChangesCouldNotBeLoaded
           : null);
 
   GoogleTask? get undoTask => _tasks[_undo.pending?.value];
@@ -188,7 +189,7 @@ class TasksStore extends ChangeNotifier {
       await _client.connectGoogleTasks();
       await _accountChanged();
     } on Object {
-      _setProblem(.error, 'Could not open Google authorization.');
+      _setProblem(.error, l10n.couldNotOpenGoogleAuthorization);
       rethrow;
     } finally {
       _connecting = false;
@@ -209,9 +210,7 @@ class TasksStore extends ChangeNotifier {
           await _running;
           if (account != null &&
               (await connector.googleAccountStatus()).accountId != account) {
-            throw const TasksEditException(
-              'The connected Google account changed.',
-            );
+            throw TasksEditException(l10n.theConnectedGoogleAccountChanged);
           }
           return await connector.disconnectGoogleAccount();
         } finally {
@@ -223,9 +222,7 @@ class TasksStore extends ChangeNotifier {
   Future<void> discardPendingChanges() async {
     final data = _editable();
     if (data.changes.any((change) => change.phase == .sending)) {
-      throw const TasksEditException(
-        'Wait for the current change to finish syncing.',
-      );
+      throw TasksEditException(l10n.waitForTheCurrentChangeToFinish);
     }
     final keys = data.changes.map((change) => change.key).toList();
     data.saveChanges([]);
@@ -257,9 +254,7 @@ class TasksStore extends ChangeNotifier {
       if (current.completed ||
           current.hidden ||
           !_listVisible(data, current.listId)) {
-        throw const TasksEditException(
-          'This task cannot be added to Working on.',
-        );
+        throw TasksEditException(l10n.thisTaskCannotBeAddedToWorking);
       }
       ids.add(current.id);
     }
@@ -271,7 +266,7 @@ class TasksStore extends ChangeNotifier {
     final data = _editable();
     final current = _requireTask(task, data);
     if (current.assigned || current.hidden) {
-      throw const TasksEditException('This task is read-only.');
+      throw TasksEditException(l10n.thisTaskIsReadOnly);
     }
     if (!completed) {
       _undoCompletion(data, current.key);
@@ -287,7 +282,7 @@ class TasksStore extends ChangeNotifier {
       true,
     );
     _queueChange(data, change);
-    _undo.offer(current.key, 'Task completed');
+    _undo.offer(current.key, l10n.taskCompleted);
     unawaited(_run());
   }
 
@@ -332,20 +327,18 @@ class TasksStore extends ChangeNotifier {
   _TaskAccount _editable() {
     final data = _data;
     if (_disconnecting != null || data == null) {
-      throw const TasksEditException('Connect Google Tasks to save changes.');
+      throw TasksEditException(l10n.connectGoogleTasksToSaveChanges);
     }
     return data;
   }
 
   GoogleTask _requireTask(GoogleTask task, _TaskAccount data) {
     if (task.accountId != data.id) {
-      throw const TasksEditException(
-        'This item belongs to a different Google account.',
-      );
+      throw TasksEditException(l10n.thisItemBelongsToADifferentGoogle);
     }
     final current = _tasks[task.key];
     if (current == null) {
-      throw const TasksEditException('This task is no longer available.');
+      throw TasksEditException(l10n.thisTaskIsNoLongerAvailable);
     }
     return current;
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest.dart' as zone_data;
 import 'package:timezone/timezone.dart' as zone;
 
+import '../../l10n/l10n.dart';
 import 'calendar_links.dart';
 
 enum CalendarResponse { accepted, tentative, awaitingReply, declined }
@@ -78,7 +79,7 @@ class CalendarEvent {
     return CalendarEvent._(
       id: id,
       calendarId: calendarId,
-      title: _nonempty(json['summary']) ?? 'Untitled event',
+      title: _nonempty(json['summary']) ?? l10n.untitledEvent,
       location: location,
       start: start,
       end: end,
@@ -192,7 +193,7 @@ String? _meetingName(String host) {
   if (host == 'meet.google.com') return 'Google Meet';
   if (matches('zoom.us') || matches('zoom.com')) return 'Zoom';
   if (matches('meeting.tencent.com') || matches('voovmeeting.com')) {
-    return 'Tencent Meeting';
+    return l10n.tencentMeeting;
   }
   if (matches('teams.microsoft.com') || matches('teams.live.com')) {
     return 'Teams';

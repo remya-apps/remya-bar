@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Size;
 
+import '../../l10n/l10n.dart';
 import '../hyprland/hyprland_backend.dart';
 import '../popups/bar_card_surface.dart';
 
@@ -163,7 +164,7 @@ class PreviewWindow {
     final trimmed = title.trim();
     if (trimmed.isNotEmpty) return trimmed;
     final appName = app.trim();
-    return appName.isNotEmpty ? appName : 'Window';
+    return appName.isNotEmpty ? appName : l10n.window;
   }
 
   /// Changes whenever the window's content is likely to have changed.

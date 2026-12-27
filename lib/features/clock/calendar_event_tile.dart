@@ -50,18 +50,21 @@ class _EventTileState extends State<_EventTile> {
         event.response == .awaitingReply || event.response == .tentative;
     final start = _time(context, event.start);
     final end = _time(context, event.end);
-    final fullTime = event.allDay ? 'All day' : '$start – $end';
-    final segment = event.allDay ? 'All day' : _segment(start, end);
+    final fullTime = event.allDay ? l10n.allDay : '$start – $end';
+    final segment = event.allDay ? l10n.allDay : _segment(start, end);
     final location = calendarLocationLabel(event.location);
     final response = switch (event.response) {
-      .awaitingReply => 'Awaiting reply',
-      .tentative => 'Maybe',
-      .declined => 'Declined',
+      .awaitingReply => l10n.awaitingReply,
+      .tentative => l10n.maybe,
+      .declined => l10n.declined,
       _ => '',
     };
     final live = widget.live ? _timeLeft(event.end.difference(widget.now)) : '';
     final allDayNote = event.allDay && event.duration.inDays > 1
-        ? 'Day ${widget.day.difference(event.start).inDays + 1}/${event.duration.inDays}'
+        ? l10n.dayOf(
+            day: widget.day.difference(event.start).inDays + 1,
+            total: event.duration.inDays,
+          )
         : '';
     final meta = [
       response,
@@ -77,12 +80,12 @@ class _EventTileState extends State<_EventTile> {
         : event.title;
     final semanticsLabel = [
       event.title,
-      event.allDay ? 'All day' : '$start to $end',
+      event.allDay ? l10n.allDay : l10n.timeRangeSpoken(start: start, end: end),
       allDayNote,
       response,
-      widget.live ? 'In progress, $live' : '',
+      widget.live ? l10n.inProgress(remaining: live) : '',
       location,
-      if (widget.onJoin != null) 'Has meeting link',
+      if (widget.onJoin != null) l10n.hasMeetingLink,
     ].where((part) => part.isNotEmpty).join(', ');
     void copy() => Clipboard.setData(
       ClipboardData(
@@ -97,18 +100,15 @@ class _EventTileState extends State<_EventTile> {
     return MenuAnchor(
       childFocusNode: widget.focusNode,
       menuChildren: [
-        MenuItemButton(
-          onPressed: open,
-          child: const Text('Open in Google Calendar'),
-        ),
+        MenuItemButton(onPressed: open, child: Text(l10n.openInGoogleCalendar)),
         if (join != null)
-          MenuItemButton(onPressed: join, child: const Text('Join meeting')),
-        MenuItemButton(onPressed: copy, child: const Text('Copy title & time')),
+          MenuItemButton(onPressed: join, child: Text(l10n.joinMeeting)),
+        MenuItemButton(onPressed: copy, child: Text(l10n.copyTitleTime)),
         if (event.location.isNotEmpty)
           MenuItemButton(
             onPressed: () =>
                 Clipboard.setData(ClipboardData(text: event.location)),
-            child: const Text('Copy location'),
+            child: Text(l10n.copyLocation),
           ),
       ],
       builder: (context, menu, _) => CallbackShortcuts(
@@ -205,8 +205,16 @@ class _EventTileState extends State<_EventTile> {
                                   ExcludeSemantics(
                                     child: _EventChip(
                                       widget.live
-                                          ? 'Now'
-                                          : 'in ${_minutes(event.start.difference(widget.now))} min',
+                                          ? l10n.now
+                                          : l10n.inTime(
+                                              time: l10n.minutes(
+                                                minutes: _minutes(
+                                                  event.start.difference(
+                                                    widget.now,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
                                       fill,
                                       live: widget.live,
                                     ),
@@ -255,9 +263,9 @@ class _EventTileState extends State<_EventTile> {
     final startDay = _civilDate(event.start);
     final endDay = _civilDate(event.end);
     if (startDay == endDay) return '$start – $end';
-    if (day == startDay) return 'from $start';
-    if (day == endDay) return 'until $end';
-    return 'Continues all day';
+    if (day == startDay) return l10n.fromTime(time: start);
+    if (day == endDay) return l10n.untilTime(time: end);
+    return l10n.continuesAllDay;
   }
 }
 
@@ -268,7 +276,7 @@ class _JoinMeetingButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Join meeting',
+    label: l10n.joinMeeting,
     child: TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
@@ -285,7 +293,7 @@ class _JoinMeetingButton extends StatelessWidget {
         spacing: 4,
         children: [
           SvgPicture.asset('assets/icons/datetime/videocam.svg'),
-          const ExcludeSemantics(child: Text('Join')),
+          ExcludeSemantics(child: Text(l10n.join)),
         ],
       ),
     ),
@@ -348,12 +356,14 @@ int _minutes(Duration elapsed) =>
 
 String _timeLeft(Duration elapsed) {
   final minutes = _minutes(elapsed);
-  if (minutes <= 0) return '<1 min left';
-  if (minutes < 60) return '$minutes min left';
+  if (minutes <= 0) return l10n.timeLeft(time: l10n.underAMinute);
+  if (minutes < 60) return l10n.timeLeft(time: l10n.minutes(minutes: minutes));
   final remainder = minutes % 60;
   return remainder == 0
-      ? '${minutes ~/ 60} h left'
-      : '${minutes ~/ 60} h $remainder min left';
+      ? l10n.timeLeft(time: l10n.hours(hours: minutes ~/ 60))
+      : l10n.timeLeft(
+          time: l10n.hoursMinutes(hours: minutes ~/ 60, minutes: remainder),
+        );
 }
 
 Color _pastForeground(Color fill) {

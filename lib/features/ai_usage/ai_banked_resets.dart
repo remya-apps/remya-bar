@@ -55,7 +55,7 @@ class _BankedResetsState extends State<_BankedResets> {
                     spacing: 8,
                     children: [
                       Text(
-                        'Banked resets',
+                        l10n.bankedResets,
                         style: small.copyWith(
                           color: colors.onSurface,
                           fontWeight: .w500,
@@ -129,8 +129,8 @@ class _NextExpiry extends StatelessWidget {
         ),
         Flexible(
           child: Text(
-            '$left left',
-            semanticsLabel: 'Next expires in $left',
+            l10n.timeLeft(time: left),
+            semanticsLabel: l10n.nextExpiresIn(time: left),
             maxLines: 1,
             overflow: .ellipsis,
             style: _style(context, 12, color: color),
@@ -175,8 +175,8 @@ class _BankedResetRow extends StatelessWidget {
             ),
             Text(
               expires == null
-                  ? 'No expiry'
-                  : '${aiDuration(expires.difference(now))} left',
+                  ? l10n.noExpiry
+                  : l10n.timeLeft(time: aiDuration(expires.difference(now))),
               style: small.copyWith(
                 color: urgent ?? colors.onSurface,
                 fontWeight: .w500,
@@ -186,7 +186,10 @@ class _BankedResetRow extends StatelessWidget {
         ),
         if (expires != null)
           Text(
-            'Expires ${formats.shortDate(expires)} ${formats.time(expires)}',
+            l10n.expiresAt(
+              date: formats.shortDate(expires),
+              time: formats.time(expires),
+            ),
             style: _style(context, 11),
           ),
       ],

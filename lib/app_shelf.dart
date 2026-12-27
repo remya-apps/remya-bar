@@ -108,7 +108,7 @@ extension _ShelfSurface on _RemyaBarAppState {
         final paths = args['paths'];
         final text = args['text'];
         try {
-          if (args['tooLarge'] == true) throw 'Text is larger than 256 KiB';
+          if (args['tooLarge'] == true) throw l10n.textIsLargerThan256Kib;
           if (paths is List && paths.isNotEmpty) {
             await shelf.addFiles(paths.cast<String>());
           }

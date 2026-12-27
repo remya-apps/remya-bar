@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:remya_client/remya_client.dart';
 
+import '../../l10n/l10n.dart';
 import '../settings/bar_preferences.dart';
 import 'weather_backend.dart';
 
@@ -141,7 +142,7 @@ class WeatherController extends ChangeNotifier {
       _applySettings(value, _preferences.revision('weather'));
     } catch (error) {
       if (request != _settingsRead || savingSettings) return;
-      settingsError = 'Could not load weather settings.';
+      settingsError = l10n.couldNotLoadWeatherSettings;
       notifyListeners();
     }
   }
@@ -171,7 +172,7 @@ class WeatherController extends ChangeNotifier {
       }, revision) as Map<String, Object>;
       _applySettings(value, _preferences.revision('weather'));
     } catch (error) {
-      settingsError = 'Could not save weather settings. Reload and try again.';
+      settingsError = l10n.couldNotSaveWeatherSettingsReloadAnd;
     } finally {
       savingSettings = false;
       notifyListeners();
@@ -187,7 +188,7 @@ class WeatherController extends ChangeNotifier {
       _applyLocation(value);
     } catch (error) {
       if (request != _locationRead || savingLocation) return;
-      locationError = 'Could not load weather locations.';
+      locationError = l10n.couldNotLoadWeatherLocations;
       notifyListeners();
     }
   }
@@ -237,7 +238,7 @@ class WeatherController extends ChangeNotifier {
       _applyLocation(await backend.readLocation());
       return true;
     } catch (error) {
-      locationError = 'Could not save the location. Reload and try again.';
+      locationError = l10n.couldNotSaveTheLocationReloadAnd;
       return false;
     } finally {
       savingLocation = false;

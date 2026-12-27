@@ -81,7 +81,7 @@ class _Composer extends StatelessWidget {
         children: [
           Row(
             children: [
-              nudge(Icons.remove_rounded, 'Shorter', -1),
+              nudge(Icons.remove_rounded, l10n.shorter, -1),
               Expanded(
                 child: Listener(
                   onPointerSignal: (event) {
@@ -122,7 +122,7 @@ class _Composer extends StatelessWidget {
                   ),
                 ),
               ),
-              nudge(Icons.add_rounded, 'Longer', 1),
+              nudge(Icons.add_rounded, l10n.longer, 1),
             ],
           ),
           Wrap(
@@ -168,7 +168,7 @@ class _Composer extends StatelessWidget {
                   onTapOutside: (_) {},
                   decoration: InputDecoration(
                     counterText: '',
-                    hintText: 'Label or 15:30',
+                    hintText: l10n.labelOr1530,
                     // Smaller than typed text, so the hint fits beside the
                     // ring and start buttons.
                     hintStyle: Theme.of(context).textTheme.bodyMedium
@@ -189,7 +189,7 @@ class _Composer extends StatelessWidget {
               ),
               // The pointer path to Tab's ring or notify switch.
               IconButton.filledTonal(
-                tooltip: ring ? 'Rings' : 'Notifies',
+                tooltip: ring ? l10n.rings : l10n.notifies,
                 isSelected: ring,
                 onPressed: onToggleRing,
                 icon: const Icon(Icons.notifications_none_rounded),
@@ -199,7 +199,7 @@ class _Composer extends StatelessWidget {
               // Icon-only, so the input keeps room for its hint; Enter is the
               // keyboard path and its hint names the action.
               IconButton.filled(
-                tooltip: alarm ? 'Set' : 'Start',
+                tooltip: alarm ? l10n.setLabel : l10n.start,
                 onPressed: onStart,
                 icon: Icon(
                   alarm ? Icons.alarm_add_rounded : Icons.play_arrow_rounded,

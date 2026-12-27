@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/remya_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../src/rust/system_bridge/api.dart' as api;
 import '../../widgets/bar_empty_state.dart';
 import '../popups/bar_card_surface.dart';
@@ -28,7 +29,7 @@ class TimeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BarCardSections(
     header: Text(
-      'Time',
+      l10n.time,
       style: Theme.of(context).textTheme.headlineSmall
           ?.copyWith(fontWeight: .bold),
     ),
@@ -46,7 +47,7 @@ class TimePanel extends StatefulWidget {
     super.key,
     required this.backend,
     required this.onClose,
-    this.closeLabel = 'Close',
+    this.closeLabel,
     this.focusRequest = 0,
   });
 
@@ -54,7 +55,7 @@ class TimePanel extends StatefulWidget {
   final VoidCallback onClose;
 
   /// What Escape does when nothing is left to clear, such as `Back`.
-  final String closeLabel;
+  final String? closeLabel;
 
   /// Focuses the input again whenever this changes.
   final int focusRequest;
@@ -64,6 +65,8 @@ class TimePanel extends StatefulWidget {
 }
 
 class _TimePanelState extends State<TimePanel> {
+  String get _closeLabel => widget.closeLabel ?? l10n.close;
+
   // shortcut: the last duration lives for the process, not across restarts.
   static int _lastMinutes = 10;
 
@@ -337,16 +340,16 @@ class _TimePanelState extends State<TimePanel> {
         builder: (context, constraints) {
           final colors = Theme.of(context).colorScheme;
           final tabs = SettingsSegmentedButton<bool>(
-            segments: const [
+            segments: [
               SettingsSegment(
                 false,
-                'Countdown',
-                icon: Icon(Icons.hourglass_bottom_rounded),
+                l10n.countdown,
+                icon: const Icon(Icons.hourglass_bottom_rounded),
               ),
               SettingsSegment(
                 true,
-                'Stopwatch',
-                icon: Icon(Icons.timer_outlined),
+                l10n.stopwatch,
+                icon: const Icon(Icons.timer_outlined),
               ),
             ],
             selected: _stopwatch,
@@ -368,9 +371,9 @@ class _TimePanelState extends State<TimePanel> {
                     if (laps.isNotEmpty) _Laps(laps: laps),
                   ],
                   laps.isEmpty
-                      ? const BarEmptyState(
+                      ? BarEmptyState(
                           icon: Icons.flag_outlined,
-                          label: 'No laps',
+                          label: l10n.noLaps,
                         )
                       : null,
                 )
@@ -392,9 +395,9 @@ class _TimePanelState extends State<TimePanel> {
                       ),
                   ],
                   _items.isEmpty
-                      ? const BarEmptyState(
+                      ? BarEmptyState(
                           icon: Icons.hourglass_empty_rounded,
-                          label: 'No countdowns',
+                          label: l10n.noCountdowns,
                         )
                       : null,
                 );
@@ -453,19 +456,27 @@ class _TimePanelState extends State<TimePanel> {
       final due = now.millisecondsSinceEpoch + _minutes * 60000;
       caption = [
         if (label.isNotEmpty) label,
-        'ends ${dueLabel(context, due, now)}',
+        l10n.endsAt(time: dueLabel(context, due, now)),
       ].join(' · ');
     } else if (preview.alarm) {
       value = dueLabel(context, preview.dueMs, now);
       caption = [
         if (preview.label.isNotEmpty) preview.label,
-        'in ${formatDistance(preview.dueMs - now.millisecondsSinceEpoch)}',
+        l10n.inTime(
+          time: formatDistance(preview.dueMs - now.millisecondsSinceEpoch),
+        ),
       ].join(' · ');
     } else {
       value = formatRemaining(_previewTotal);
       caption = [
         if (preview.label.isNotEmpty) preview.label,
-        'ends ${dueLabel(context, now.millisecondsSinceEpoch + _previewTotal, now)}',
+        l10n.endsAt(
+          time: dueLabel(
+            context,
+            now.millisecondsSinceEpoch + _previewTotal,
+            now,
+          ),
+        ),
       ].join(' · ');
     }
     return _Composer(
@@ -488,41 +499,44 @@ class _TimePanelState extends State<TimePanel> {
   List<(List<String>, String)> get _hints {
     if (_inputFocus.hasFocus) {
       return [
-        (const ['↵'], _alarm ? 'Set' : 'Start'),
-        if (_preview == null) (const ['PgUp', 'PgDn'], 'Duration'),
-        (const ['Tab'], _ringing ? 'Notify instead' : 'Ring instead'),
-        if (_items.isNotEmpty) (const ['↓'], 'Choose'),
-        (const ['Esc'], _input.text.isEmpty ? widget.closeLabel : 'Clear'),
+        (const ['↵'], _alarm ? l10n.setLabel : l10n.start),
+        if (_preview == null) (const ['PgUp', 'PgDn'], l10n.duration),
+        (const ['Tab'], _ringing ? l10n.notifyInstead : l10n.ringInstead),
+        if (_items.isNotEmpty) (const ['↓'], l10n.choose),
+        (const ['Esc'], _input.text.isEmpty ? _closeLabel : l10n.clear),
       ];
     }
     if (_stopwatch) {
       return [
-        (const ['Space'], 'Start or pause'),
-        (const ['L'], 'Lap'),
-        (const ['R'], 'Reset'),
-        (const ['P'], 'Pin'),
-        (const ['Esc'], widget.closeLabel),
+        (const ['Space'], l10n.startOrPause),
+        (const ['L'], l10n.lap),
+        (const ['R'], l10n.reset),
+        (const ['P'], l10n.pin),
+        (const ['Esc'], _closeLabel),
       ];
     }
     final item = _selected;
     return [
-      (const ['N'], 'New'),
-      if (_undo) (const ['U'], 'Undo'),
+      (const ['N'], l10n.newLabel),
+      if (_undo) (const ['U'], l10n.undo),
       if (item != null)
         if (item.needsDismiss) ...[
-          (const ['↵'], 'Dismiss'),
-          (const ['S'], 'Snooze'),
+          (const ['↵'], l10n.dismiss),
+          (const ['S'], l10n.snooze),
         ] else if (item.status == 'finished') ...[
-          (const ['R'], 'Repeat'),
-          (const ['↵'], 'Dismiss'),
+          (const ['R'], l10n.repeat),
+          (const ['↵'], l10n.dismiss),
         ] else ...[
           if (!item.alarm)
-            (const ['Space'], item.status == 'paused' ? 'Resume' : 'Pause'),
-          (const ['+', '−'], '1 min'),
-          (const ['P'], 'Pin'),
-          (const ['X'], 'Cancel'),
+            (
+              const ['Space'],
+              item.status == 'paused' ? l10n.resume : l10n.pause,
+            ),
+          (const ['+', '−'], l10n.n1Min),
+          (const ['P'], l10n.pin),
+          (const ['X'], l10n.cancel),
         ],
-      (const ['Esc'], widget.closeLabel),
+      (const ['Esc'], _closeLabel),
     ];
   }
 }
@@ -565,7 +579,7 @@ class _UndoBar extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Countdown cancelled',
+                l10n.countdownCancelled,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onInverseSurface,
                 ),
@@ -576,7 +590,7 @@ class _UndoBar extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: colors.inversePrimary,
               ),
-              child: const Text('Undo'),
+              child: Text(l10n.undo),
             ),
           ],
         ),

@@ -1,6 +1,8 @@
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 const notificationSpatialDuration = Duration(milliseconds: 350);
 final notificationSpatialCurve = _NotificationSpring();
 
@@ -23,7 +25,7 @@ class NotificationRowControls extends StatelessWidget {
     required this.showDismiss,
     this.hitHeight = 40,
     this.count,
-    this.dismissLabel = 'Dismiss',
+    this.dismissLabel,
   });
 
   final bool expanded;
@@ -32,7 +34,7 @@ class NotificationRowControls extends StatelessWidget {
   final bool showDismiss;
   final double hitHeight;
   final int? count;
-  final String dismissLabel;
+  final String? dismissLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +89,7 @@ class NotificationRowControls extends StatelessWidget {
       children: [
         if (showDismiss)
           segment(
-            dismissLabel,
+            dismissLabel ?? l10n.dismiss,
             onDismiss,
             const Icon(Icons.close_rounded, size: 16),
             radius: .horizontal(
@@ -97,7 +99,7 @@ class NotificationRowControls extends StatelessWidget {
           ),
         if (onToggle case final toggle?)
           segment(
-            expanded ? 'Collapse' : 'Expand',
+            expanded ? l10n.collapse : l10n.expand,
             toggle,
             count == null
                 ? arrow

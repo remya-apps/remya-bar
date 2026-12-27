@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import 'tray_icon.dart';
 
 const trayMenuMaxHeight = 480.0;
@@ -63,11 +64,11 @@ double trayMenuWidth(BuildContext context, Map<String, Object?> data) {
   return math.min(width, maxWidth);
 }
 
-const _openLabel = 'Open application';
-const _nativeLabel = 'Application menu';
+String get _openLabel => l10n.openApplication;
+String get _nativeLabel => l10n.applicationMenu;
 
 String _foldLabel(Map<String, Object?> data) =>
-    data['folded'] == true ? 'Pin to tray' : 'Move to overflow';
+    data['folded'] == true ? l10n.pinToTray : l10n.moveToOverflow;
 
 class TrayMenuPopup extends StatefulWidget {
   const TrayMenuPopup({super.key, required this.data, required this.onAction});
@@ -247,7 +248,7 @@ class _TrayMenuPopupState extends State<TrayMenuPopup> {
                             ],
                             for (final entry in body) _entry(entry),
                             if (entries.isEmpty && !root)
-                              const _MenuRow(label: 'No menu items'),
+                              _MenuRow(label: l10n.noMenuItems),
                           ],
                         ),
                       ),

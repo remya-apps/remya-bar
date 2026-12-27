@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_tooltip.dart';
 import '../../widgets/data_freshness.dart';
@@ -45,14 +46,24 @@ class BarWeather extends StatelessWidget {
               );
         final details = [
           if (location == null)
-            'Choose a location'
+            l10n.chooseALocation
           else if (current == null && weather.snapshot == null)
-            '${location.name}: ${unavailable ? 'Weather unavailable' : 'Loading weather'}'
+            '${location.name}: ${unavailable ? l10n.weatherUnavailable : l10n.loadingWeather}'
           else
             '${location.name}: $condition',
           if (current != null)
-            '${format.temperature(current.temperatureC, withUnit: true, precise: true)}'
-                ' (feels like ${format.temperature(current.feelsLikeC, withUnit: true, precise: true)})',
+            l10n.temperatureFeelsLike(
+              temperature: format.temperature(
+                current.temperatureC,
+                withUnit: true,
+                precise: true,
+              ),
+              feelsLike: format.temperature(
+                current.feelsLikeC,
+                withUnit: true,
+                precise: true,
+              ),
+            ),
           if (weather.age case final age? when stale) updatedAgo(age),
           weatherSource,
         ].join('\n');
@@ -66,8 +77,8 @@ class BarWeather extends StatelessWidget {
             scheme: colors,
             color: colors.surfaceContainerHigh,
             padding: const .symmetric(horizontal: 7),
-            semanticsLabel: 'Weather. $details',
-            semanticsHint: 'Open forecast',
+            semanticsLabel: l10n.weatherWithDetails(details: details),
+            semanticsHint: l10n.openForecast,
             card: BarPillCard(
               kind: 'weather',
               size: const Size(420, 610),

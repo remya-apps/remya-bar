@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../hyprland/hyprland_backend.dart';
 import '../../widgets/bar_pill.dart';
 import 'workspace_preview_data.dart';
@@ -55,7 +56,7 @@ class _BarWorkspacesState extends State<BarWorkspaces> {
         final special = output.specialWorkspaceAddress == null
             ? null
             : output.specialWorkspaceName?.replaceFirst('special:', '') ??
-                  'Special';
+                  l10n.special;
         final overlay = backend.superHeld || _hovered
             ? null
             : special ?? backend.activeWorkspaceName;

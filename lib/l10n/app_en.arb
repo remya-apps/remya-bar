@@ -1,0 +1,1701 @@
+{
+  "@@locale": "en",
+  "textIsLargerThan256Kib": "Text is larger than 256 KiB",
+  "themeUnavailable": "Theme unavailable",
+  "bankedResets": "Banked resets",
+  "timeLeft": "{time} left",
+  "@timeLeft": {
+    "description": "Remaining time",
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "nextExpiresIn": "Next expires in {time}",
+  "@nextExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "noExpiry": "No expiry",
+  "expiresAt": "Expires {date} {time}",
+  "@expiresAt": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiUsage": "AI Usage",
+  "showingSavedUsage": "Showing saved usage",
+  "someUsageIsOutOfDate": "Some usage is out of date",
+  "refresh": "Refresh",
+  "credits": "Credits",
+  "amountLeft": "{amount} left",
+  "@amountLeft": {
+    "description": "Remaining credits",
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "weekly": "weekly",
+  "allModels": "all models",
+  "quotaWindow": "{period} window",
+  "@quotaWindow": {
+    "placeholders": {
+      "period": {
+        "type": "Object"
+      }
+    }
+  },
+  "spend": "Spend",
+  "partialLocalEstimate": "Partial local estimate",
+  "localEstimateApiRates": "Local estimate · API rates",
+  "spendUnavailable": "Spend unavailable",
+  "dailyEstimatedSpendLast30Days": "Daily estimated spend, last 30 days",
+  "tokenCount": "{count} tokens",
+  "@tokenCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "session": "Session",
+  "weekly2": "Weekly",
+  "modelQuota": "Model quota",
+  "due": "Due",
+  "resetDue": "Reset due",
+  "resetsIn": "Resets in {time}",
+  "@resetsIn": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "resetsAt": "Resets {day} {time}",
+  "@resetsAt": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyIn": "Empty in ~{time}",
+  "@emptyIn": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "onPace": "On pace",
+  "reset": "Reset",
+  "providerIncident": "Provider incident",
+  "usageUnavailable": "Usage unavailable",
+  "aiQuota": "AI Quota",
+  "openAiUsage": "Open AI Usage",
+  "battery": "Battery",
+  "powerSettings": "Power settings",
+  "chargeRate": "Charge rate",
+  "health": "Health",
+  "@health": {
+    "description": "Battery health"
+  },
+  "cycles": "Cycles",
+  "@cycles": {
+    "description": "Battery charge cycles"
+  },
+  "noBatteryDetected": "No battery detected",
+  "batteryDataUnavailable": "Battery data unavailable",
+  "charging": "Charging",
+  "onBattery": "On battery",
+  "fullyCharged": "Fully charged",
+  "pluggedIn": "Plugged in",
+  "notCharging": "Not charging",
+  "statusUnavailable": "Status unavailable",
+  "untilAbout": "Until about {finish}",
+  "@untilAbout": {
+    "placeholders": {
+      "finish": {
+        "type": "String"
+      }
+    }
+  },
+  "powerMode": "Power mode",
+  "reviewThePowerConfigurationInSettings": "Review the power configuration in Settings.",
+  "powerControlsUnavailable": "Power controls unavailable",
+  "off": "Off",
+  "alwaysOn": "Always on",
+  "turnsOnAt": "Turns on at {percent}",
+  "@turnsOnAt": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "unavailable": "Unavailable",
+  "autoBatterySaver": "Auto battery saver",
+  "saver": "Saver",
+  "@saver": {
+    "description": "Short power mode name"
+  },
+  "balanced": "Balanced",
+  "earlierEvents": "{count, plural, =1{{count} earlier event} other{{count} earlier events}}",
+  "@earlierEvents": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nowAtTime": "Now, {time}",
+  "@nowAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "noEvents": "No events",
+  "nextDaysFree": "{count, plural, =1{The next {count} day is free.} other{The next {count} days are free.}}",
+  "@nextDaysFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loadingCalendarEvents": "Loading Calendar events",
+  "dateAndTimeSettings": "{zone}, Date and time settings",
+  "@dateAndTimeSettings": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "dayOfYear": "Day {day} of the year",
+  "@dayOfYear": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      }
+    }
+  },
+  "allDay": "All day",
+  "awaitingReply": "Awaiting reply",
+  "maybe": "Maybe",
+  "declined": "Declined",
+  "dayOf": "Day {day}/{total}",
+  "@dayOf": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "timeRangeSpoken": "{start} to {end}",
+  "@timeRangeSpoken": {
+    "placeholders": {
+      "start": {
+        "type": "Object"
+      },
+      "end": {
+        "type": "Object"
+      }
+    }
+  },
+  "inProgress": "In progress, {remaining}",
+  "@inProgress": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      }
+    }
+  },
+  "hasMeetingLink": "Has meeting link",
+  "openInGoogleCalendar": "Open in Google Calendar",
+  "joinMeeting": "Join meeting",
+  "copyTitleTime": "Copy title & time",
+  "copyLocation": "Copy location",
+  "now": "Now",
+  "fromTime": "from {time}",
+  "@fromTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "untilTime": "until {time}",
+  "@untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "continuesAllDay": "Continues all day",
+  "join": "Join",
+  "untitledEvent": "Untitled event",
+  "tencentMeeting": "Tencent Meeting",
+  "today": "Today",
+  "previousWeek": "Previous week",
+  "nextWeek": "Next week",
+  "weekColumn": "W",
+  "@weekColumn": {
+    "description": "Header of the week number column, one or two letters"
+  },
+  "weekdayColumns": "Mo Tu We Th Fr Sa Su",
+  "@weekdayColumns": {
+    "description": "Seven calendar column headers, Monday first, separated by single spaces. Keep each as short as the language allows."
+  },
+  "couldNotReadTheGoogleAccount": "Could not read the Google account.",
+  "couldNotStartGoogleCalendarSignIn": "Could not start Google Calendar sign-in.",
+  "couldNotCancelGoogleSignIn": "Could not cancel Google sign-in.",
+  "settings": "Settings",
+  "menuOf": "{title} menu",
+  "@menuOf": {
+    "placeholders": {
+      "title": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotOpenThisLink": "Could not open this link.",
+  "googleSignInExpired": "Google sign-in expired",
+  "offline": "Offline",
+  "googleCalendarUnavailable": "Google Calendar unavailable",
+  "couldntRefresh": "Couldn’t refresh",
+  "calendarUnavailable": "Calendar unavailable",
+  "checkYourConnectionAndTryAgain": "Check your connection and try again.",
+  "retry": "Retry",
+  "calendar": "Calendar",
+  "newEvent": "New event",
+  "dismiss": "Dismiss",
+  "cancelSignIn": "Cancel sign-in",
+  "reconnect": "Reconnect",
+  "showingSavedEvents": "Showing saved events",
+  "connectGoogleCalendar": "Connect Google Calendar",
+  "finishSigningInInYourBrowser": "Finish signing in in your browser.",
+  "seeYourEventsUnderTheClock": "See your events under the clock.",
+  "googleSignInIsUnavailableOnThis": "Google sign-in is unavailable on this installation.",
+  "connect": "Connect",
+  "notNow": "Not now",
+  "hyprlandUnavailable": "Hyprland unavailable",
+  "outputUnavailable": "Output unavailable",
+  "couldNotCompleteKeyboardAction": "Could not complete keyboard action",
+  "couldNotOpenRemyaLauncher": "Could not open Remya Launcher",
+  "couldNotReadKeyboardLayout": "Could not read keyboard layout",
+  "couldNotRepositionKeyboard": "Could not reposition keyboard",
+  "characters": "Characters",
+  "clipboard": "Clipboard",
+  "float": "Float",
+  "dock": "Dock",
+  "hideLabel": "Hide",
+  "dockedWindowsAreResizedToStayAbove": "Docked — windows are resized to stay above the keyboard  ·  Tap Dock again to float",
+  "fnFRowDeleteAndNavigationKeys": "Fn — F-row, Delete and navigation keys",
+  "shiftDoubleTapAModifierToLock": "Shift  ·  Double-tap a modifier to lock",
+  "longPressBackspaceArrowsToRepeatDouble": "Long-press Backspace / arrows to repeat  ·  Double-tap a modifier to lock",
+  "pause": "Pause",
+  "play": "Play",
+  "noActivePlayer": "No active player",
+  "allowOnlineArtworkUntilThisPlayerDisconnects": "Allow online artwork until this player disconnects",
+  "allowOnlineArtwork": "Allow online artwork",
+  "nowPlaying": "Now playing",
+  "selectMediaPlayer": "Select media player",
+  "playing": "Playing",
+  "idle": "Idle",
+  "mediaPlayer": "Media player",
+  "previous": "Previous",
+  "next": "Next",
+  "untitled": "Untitled",
+  "artworkUnavailable": "Artwork unavailable",
+  "coverArtFor": "Cover art for {title}",
+  "@coverArtFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "playbackPosition": "Playback position",
+  "audioOutput": "Audio output",
+  "muted": "Muted",
+  "defaultOutput": "Default output",
+  "outputVolume": "Output volume",
+  "notifications": "Notifications",
+  "notificationsUnavailable": "Notifications unavailable",
+  "notificationServiceStarting": "Notification service starting",
+  "moreCount": "+{count} more",
+  "@moreCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "collapse": "Collapse",
+  "expand": "Expand",
+  "notification": "Notification",
+  "critical": "Critical",
+  "progress": "Progress {value}%",
+  "@progress": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterday": "Yesterday",
+  "moreOpenNotifications": "{count, plural, other{+{count} more · Open notifications}}",
+  "@moreOpenNotifications": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "doNotDisturbUntil": "Do not disturb · until {time}",
+  "@doNotDisturbUntil": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "doNotDisturbSchedule": "Do not disturb · schedule",
+  "doNotDisturbFullscreenApp": "Do not disturb · fullscreen app",
+  "doNotDisturb": "Do not disturb",
+  "youreAllCaughtUp": "You’re all caught up",
+  "notificationsArriveSilentlyCriticalAlertsStillShow": "Notifications arrive silently. Critical alerts still show.",
+  "noNotifications": "No notifications",
+  "criticalNotificationsMustBeDismissedIndividually": "Critical notifications must be dismissed individually",
+  "residentNotificationsMustBeDismissedIndividually": "Resident notifications must be dismissed individually",
+  "clearAll": "Clear all",
+  "silent": "Silent",
+  "clearSection": "Clear section",
+  "boost": "Boost",
+  "minimumBacklight": "Minimum backlight",
+  "softwareBrightness": "Software brightness",
+  "dimmingOff": "Dimming off",
+  "invalidPopupContent": "Invalid popup content",
+  "invalidTooltipContent": "Invalid tooltip content",
+  "actionFailedPleaseTryAgain": "Action failed. Please try again.",
+  "systemResources": "System resources",
+  "networkRates": "Download {download}, upload {upload}",
+  "@networkRates": {
+    "placeholders": {
+      "download": {
+        "type": "Object"
+      },
+      "upload": {
+        "type": "Object"
+      }
+    }
+  },
+  "memoryUsage": "Memory {value}",
+  "@memoryUsage": {
+    "placeholders": {
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "diskUsed": "{disk} {percent} used",
+  "@diskUsed": {
+    "placeholders": {
+      "disk": {
+        "type": "Object"
+      },
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "coreCount": "{count, plural, =1{1 core} other{{count} cores}}",
+  "@coreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "system": "System",
+  "openSystemMonitor": "Open system monitor",
+  "detailsUnavailable": "Details unavailable",
+  "used": "Used",
+  "usedLower": "used",
+  "cached": "Cached",
+  "cachedLower": "cached",
+  "free": "Free",
+  "@free": {
+    "description": "Free memory"
+  },
+  "freeLower": "free",
+  "@freeLower": {
+    "description": "Free memory"
+  },
+  "memory": "Memory",
+  "swap": "Swap —",
+  "swapOff": "Swap off",
+  "swapUsage": "Swap {usage}",
+  "@swapUsage": {
+    "placeholders": {
+      "usage": {
+        "type": "Object"
+      }
+    }
+  },
+  "network": "Network",
+  "storage": "Storage",
+  "notMounted": "Not mounted",
+  "calendars": "Calendars",
+  "view": "View",
+  "defaultView": "Default view",
+  "month": "Month",
+  "week": "Week",
+  "rememberLast": "Remember last",
+  "showWeekNumbers": "Show week numbers",
+  "showSeconds": "Show seconds",
+  "agenda": "Agenda",
+  "agendaRange": "Agenda range",
+  "n7Days": "7 days",
+  "n14Days": "14 days",
+  "n30Days": "30 days",
+  "showDeclinedEvents": "Show declined events",
+  "foldFinishedEvents": "Fold finished events",
+  "updates": "Updates",
+  "olderEventsShowANoticeInThe": "Older events show a notice in the calendar",
+  "googleAccount": "Google account",
+  "googleCalendar": "Google Calendar",
+  "checkingTheGoogleConnection": "Checking the Google connection…",
+  "continueInYourBrowser": "Continue in your browser",
+  "googleSignInIsUnavailableOnThisInstallation": "Google sign-in is unavailable on this installation",
+  "googleCalendarIsConnected": "Google Calendar is connected",
+  "allowRemyaToViewYourGoogleCalendar": "Allow Remya to view your Google Calendar events",
+  "disconnect": "Disconnect",
+  "watchedVolumes": "Watched volumes",
+  "shownOnTheSystemPillAndCard": "Shown on the System pill and card.",
+  "addVolume": "Add volume",
+  "noWatchedVolumes": "No watched volumes",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "remove": "Remove",
+  "noOtherMountedVolumes": "No other mounted volumes",
+  "cancel": "Cancel",
+  "unableToOpenThePrivacyPolicy": "Unable to open the privacy policy.",
+  "privacyPolicy": "Privacy policy",
+  "connectAGoogleAccount": "Connect a Google account",
+  "checkingConnection": "Checking connection…",
+  "profilePicture": "Profile picture",
+  "syncWithGoogleAccount": "Sync with Google account",
+  "connectAGoogleAccountToSyncYour": "Connect a Google account to sync your picture",
+  "activeWindow": "Active window",
+  "media": "Media",
+  "workspaces": "Workspaces",
+  "clock": "Clock",
+  "timerAndStopwatch": "Timer and stopwatch",
+  "shelf": "Shelf",
+  "weather": "Weather",
+  "appTray": "App tray",
+  "quickSettings": "Quick settings",
+  "noWindow": "No window",
+  "noData": "No data",
+  "notPlaying": "Not playing",
+  "notRunning": "Not running",
+  "empty": "Empty",
+  "noApps": "No apps",
+  "noProviders": "No providers",
+  "noBattery": "No battery",
+  "bar": "Bar",
+  "position": "Position",
+  "screenEdgeTheBarSitsOn": "Screen edge the bar sits on",
+  "top": "Top",
+  "bottom": "Bottom",
+  "pills": "Pills",
+  "groupsRunLeftToRightAcrossThe": "Groups run left to right across the bar. Drag pills to rearrange them.",
+  "newGroup": "New group",
+  "dropAPillHere": "· Drop a pill here",
+  "centered": "Centered",
+  "leftSide": "Left side",
+  "rightSide": "Right side",
+  "dragToReorderGroups": "Drag to reorder groups",
+  "groupNumber": "Group {number}",
+  "@groupNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "center": "Center",
+  "centerThisGroupOnTheBar": "Center this group on the bar",
+  "hidden": "Hidden",
+  "cardOpensOnClick": "Card opens on click",
+  "cardOpensOnHover": "Card opens on hover",
+  "clickForNotifications": "Click for notifications",
+  "clickForQuickSettings": "Click for quick settings",
+  "workspaceCount": "{count, plural, =1{1 workspace} other{{count} workspaces}}",
+  "@workspaceCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "focusedWindow": "Focused window",
+  "runningApps": "Running apps",
+  "showLabel": "Show",
+  "dropAPillHereToHideIt": "   Drop a pill here to hide it",
+  "weatherSettings": "Weather settings",
+  "notificationSettings": "Notification settings",
+  "aiQuotaRings": "AI quota rings",
+  "dateTime": "Date & time",
+  "power": "Power",
+  "openCard": "Open card",
+  "hover": "Hover",
+  "click": "Click",
+  "priorityApps": "Priority apps",
+  "appsWhoseNotificationsShowDuringDoNot": "Apps whose notifications show during Do Not Disturb.",
+  "addApp": "Add app",
+  "noPriorityApps": "No priority apps",
+  "addPriorityApp": "Add priority app",
+  "searchApps": "Search apps",
+  "noMatchingApps": "No matching apps",
+  "remyaCoreDidNotRespondTryAgain": "Remy'a Core did not respond. Try again.",
+  "layout": "Layout",
+  "sidebar": "Sidebar",
+  "onScreenDisplay": "On-screen display",
+  "tasks": "Tasks",
+  "account": "Account",
+  "about": "About",
+  "licenses": "Licenses",
+  "remyaBarSettings": "Remy'a Bar Settings",
+  "remyaBarApplicationIcon": "Remy'a Bar application icon",
+  "sourceAndLicence": "Source and licence",
+  "weatherDataCcBy40Rounded": "Weather data · CC BY 4.0 · Rounded and localised by Remya",
+  "locationSearchViaOpenMeteo": "Location search via Open-Meteo",
+  "reload": "Reload",
+  "onScreenKeyboard": "On-screen keyboard",
+  "showTouchKeyPreviews": "Show touch key previews",
+  "showACharacterPreviewWhenPressingA": "Show a character preview when pressing a key on a touchscreen.",
+  "stageNewDownloads": "Stage new downloads",
+  "theyLeaveWhenUsedOrAfterA": "They leave when used, or after a day.",
+  "workspacesShown": "Workspaces shown",
+  "shownMetrics": "Shown metrics",
+  "refreshRate": "Refresh rate",
+  "howOftenUsageUpdates": "How often usage updates",
+  "graphHistory": "Graph history",
+  "timeRangeOfTheSystemCardGraphs": "Time range of the System card graphs",
+  "n1Min": "1 min",
+  "n2Min": "2 min",
+  "n5Min": "5 min",
+  "n10Min": "10 min",
+  "scrollLongTitles": "Scroll long titles",
+  "experimentalUsesMorePower": "Experimental; uses more power",
+  "showAppName": "Show app name",
+  "foldedApps": "Folded apps",
+  "foldedAppsAreHiddenFromTheBar": "Folded apps are hidden from the bar. Fold an app from its tray menu, and pin it here to show it again.",
+  "noFoldedApps": "No folded apps",
+  "pinToTray": "Pin to tray",
+  "shortcuts": "Shortcuts",
+  "volumeStepSize": "Volume step size",
+  "percentageChangedByEachVolumeShortcutStep": "Percentage changed by each volume shortcut step.",
+  "maximumVolume": "Maximum volume",
+  "highestOutputVolumeReachableFromTheBar": "Highest output volume reachable from the bar. Above 100% boosts and may distort.",
+  "brightnessStepSize": "Brightness step size",
+  "percentageChangedByEachBrightnessOrGamma": "Percentage changed by each brightness or gamma shortcut step.",
+  "minimumGamma": "Minimum gamma",
+  "lowestSoftwareGammaLevelReachedAfterHardware": "Lowest software gamma level reached after hardware brightness hits its minimum.",
+  "popupsAndSounds": "Popups and sounds",
+  "hideNotificationPopupsAndSoundsCriticalAnd": "Hide notification popups and sounds. Critical and priority notifications still show.",
+  "popupDuration": "Popup duration",
+  "howLongPopupsStayWhenTheSender": "How long popups stay when the sender does not set a duration. Critical notifications stay until closed.",
+  "popupPosition": "Popup position",
+  "whichSideOfTheScreenShowsNotification": "Which side of the screen shows notification popups.",
+  "left": "Left",
+  "@left": {
+    "description": "Side of the screen"
+  },
+  "right": "Right",
+  "@right": {
+    "description": "Side of the screen"
+  },
+  "playSounds": "Play sounds",
+  "playTheSoundANotificationRequestsOr": "Play the sound a notification requests, or the theme's message sound. Senders can ask for silence.",
+  "clearAllAlsoRemovesCriticalNotifications": "Clear all also removes critical notifications",
+  "residentNotificationsMustBeDismissedIndividuallySentence": "Resident notifications must be dismissed individually.",
+  "automaticDoNotDisturb": "Automatic Do Not Disturb",
+  "duringTheseTimes": "During these times",
+  "turnOnDoNotDisturbBetweenThe": "Turn on Do Not Disturb between the start and end times.",
+  "startTime": "Start time",
+  "n24HourTimeSuchAs2200": "24-hour time, such as 22:00.",
+  "endTime": "End time",
+  "n24HourTimeEarlierThanTheStart": "24-hour time; earlier than the start ends on the next day.",
+  "repeat": "Repeat",
+  "daysOnWhichTheScheduleStarts": "Days on which the schedule starts.",
+  "everyDay": "Every day",
+  "weekdays": "Weekdays",
+  "weekends": "Weekends",
+  "whenAnAppIsFullScreen": "When an app is full screen",
+  "turnOnDoNotDisturbWhileAny": "Turn on Do Not Disturb while any display shows a full screen window.",
+  "priorityNotifications": "Priority notifications",
+  "incomingCalls": "Incoming calls",
+  "showCallNotificationsDuringDoNotDisturb": "Show call notifications during Do Not Disturb.",
+  "shownInRemyaBar": "Shown in Remy'a Bar",
+  "noProvidersPinnedTheBarShowsAll": "No providers pinned. The bar shows all tracked providers that report usage.",
+  "hideFromBar": "Hide from bar",
+  "otherTrackedProviders": "Other tracked providers",
+  "showInBar": "Show in bar",
+  "barDisplay": "Bar display",
+  "quotaMetric": "Quota metric",
+  "showRemainingOrUsedQuota": "Show remaining or used quota",
+  "remaining": "Remaining",
+  "quotaRings": "Quota rings",
+  "whichWindowSitsOnTheOuterRing": "Which window sits on the outer ring",
+  "outer5h": "Outer 5h",
+  "outer1w": "Outer 1w",
+  "alerts": "Alerts",
+  "lowQuotaWarning": "Low quota warning",
+  "warnWhenAWindowHasThisMuch": "Warn when a window has this much quota or less left.",
+  "usageComesFromCodexbarTrackProvidersIn": "Usage comes from CodexBar. Track providers in Remy'a Settings.",
+  "screenshot": "Screenshot",
+  "screenRecord": "Screen record",
+  "colorPicker": "Color picker",
+  "screenRuler": "Screen ruler",
+  "scanQrCode": "Scan QR code",
+  "copyText": "Copy text",
+  "actions": "Actions",
+  "keyboardLock": "Keyboard lock",
+  "unlockAfter": "Unlock after",
+  "keyboardsAlsoUnlockWhenYouSelectThe": "Keyboards also unlock when you select the tile again.",
+  "min": "min",
+  "installRemyaOrSetACommand": "Install Remya {app} or set a command.",
+  "@installRemyaOrSetACommand": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "notSet": "Not set",
+  "command": "Command",
+  "runsWithShCEmptyUsesRemya": "Runs with sh -c. Empty uses Remya {app}.",
+  "@runsWithShCEmptyUsesRemya": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "useASingleLine": "Use a single line.",
+  "save": "Save",
+  "dropToShelf": "Drop to shelf",
+  "newCount": "{count, plural, other{{count} new}}",
+  "@newCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemsRemoved": "{count, plural, =1{Item removed} other{{count} items removed}}",
+  "@itemsRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folder": "Folder",
+  "link": "Link",
+  "lineCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@lineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "file": "File",
+  "stopKeeping": "Stop keeping",
+  "keep": "Keep",
+  "edit": "Edit",
+  "openFileLocation": "Open file location",
+  "copy": "Copy",
+  "previewUnavailable": "Preview unavailable",
+  "text": "Text",
+  "dropOrPasteHere": "Drop or paste here",
+  "newDownloads": "New downloads",
+  "staged": "Staged",
+  "paste": "Paste",
+  "close": "Close",
+  "done": "Done",
+  "open": "Open",
+  "undo": "Undo",
+  "lock": "Lock",
+  "suspend": "Suspend",
+  "logOut": "Log out",
+  "restart": "Restart",
+  "shutDown": "Shut down",
+  "wiFi": "Wi-Fi",
+  "bluetooth": "Bluetooth",
+  "audio": "Audio",
+  "time": "Time",
+  "couldNotCompleteThisAction": "Could not complete this action.",
+  "dismissError": "Dismiss error",
+  "back": "Back",
+  "editTiles": "Edit tiles",
+  "quitRemyaBar": "Quit Remy'a Bar",
+  "microphone": "Microphone",
+  "logOutRestartAndShutDownNeed": "Log out, restart and shut down need a second click within 3 s",
+  "brightness": "Brightness",
+  "softwareBrightnessLevel": "Software {percent}",
+  "@softwareBrightnessLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "uptimeUnavailable": "Uptime unavailable",
+  "needsRemya": "Needs Remya {name}",
+  "@needsRemya": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotOpenRemya": "Could not open Remya {name}",
+  "@couldNotOpenRemya": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commandFailed": "Command failed",
+  "accountAvatar": "Account avatar",
+  "confirm": "Confirm?",
+  "availableNetworks": "Available networks",
+  "scanForWiFiNetworks": "Scan for Wi-Fi networks",
+  "wiFiUnavailable": "Wi-Fi unavailable",
+  "wiFiIsOff": "Wi-Fi is off",
+  "noNetworksFound": "No networks found",
+  "couldNotConnectTo": "Could not connect to {ssid}",
+  "@couldNotConnectTo": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "enterPassword": "Enter password",
+  "networkSettings": "Network settings",
+  "hiddenNetwork": "Hidden network…",
+  "connecting": "Connecting…",
+  "connected": "Connected",
+  "secured": "Secured",
+  "forgetName": "Forget {name}?",
+  "@forgetName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "forget": "Forget",
+  "details": "Details",
+  "securityOf": "Security: {security}",
+  "@securityOf": {
+    "placeholders": {
+      "security": {
+        "type": "Object"
+      }
+    }
+  },
+  "frequencyMhz": "Frequency: {frequency} MHz",
+  "@frequencyMhz": {
+    "placeholders": {
+      "frequency": {
+        "type": "int"
+      }
+    }
+  },
+  "linkSpeedMbS": "Link speed: {speed} Mb/s",
+  "@linkSpeedMbS": {
+    "placeholders": {
+      "speed": {
+        "type": "int"
+      }
+    }
+  },
+  "gateway": "Gateway: {gateway}",
+  "@gateway": {
+    "placeholders": {
+      "gateway": {
+        "type": "String"
+      }
+    }
+  },
+  "bluetoothUnavailable": "Bluetooth unavailable",
+  "bluetoothDevices": "Bluetooth devices",
+  "bluetoothIsOff": "Bluetooth is off",
+  "cancelPairing": "Cancel pairing",
+  "paired": "Paired",
+  "available": "Available",
+  "pair": "Pair",
+  "bluetoothSettings": "Bluetooth settings",
+  "stopScan": "Stop scan",
+  "scan": "Scan",
+  "audioOutputUnavailable": "Audio output unavailable",
+  "outputDevices": "Output devices",
+  "soundSettings": "Sound settings",
+  "enterTheNetworkNameAndAValid": "Enter the network name and a valid password.",
+  "hiddenNetwork2": "Hidden network",
+  "networkName": "Network name",
+  "security": "Security",
+  "wpa2Personal": "WPA2 Personal",
+  "wpa3Personal": "WPA3 Personal",
+  "password": "Password",
+  "enterThePairingCode": "Enter the pairing code",
+  "enterThisCodeOnYourDevice": "Enter this code on your device",
+  "confirmBluetoothPairing": "Confirm Bluetooth pairing",
+  "pairingCode": "Pairing code",
+  "confirm2": "Confirm",
+  "reject": "Reject",
+  "selectTilesToRearrangeAndResize": "Select tiles to rearrange and resize",
+  "dragTilesHere": "Drag tiles here",
+  "dropToAdd": "Drop to add",
+  "dropToRemove": "Drop to remove",
+  "allTilesAreInUse": "All tiles are in use",
+  "select": "Select",
+  "move": "Move",
+  "resize": "Resize",
+  "add": "Add {label}",
+  "@add": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "internet": "Internet",
+  "nightLight": "Night Light",
+  "keepAwake": "Keep awake",
+  "darkMode": "Dark mode",
+  "doNotDisturb2": "Do Not Disturb",
+  "airplaneMode": "Airplane mode",
+  "powerSaver": "Power Saver",
+  "micMute": "Mic mute",
+  "connectivity": "Connectivity",
+  "soundAndDisplay": "Sound and display",
+  "capture": "Capture",
+  "utilities": "Utilities",
+  "onLabel": "On",
+  "needs": "Needs {app}",
+  "@needs": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedCount": "{count, plural, other{{count} connected}}",
+  "@connectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "untilTimeStatus": "Until {time}",
+  "@untilTimeStatus": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "lockedRemaining": "Locked, {remaining}",
+  "@lockedRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      }
+    }
+  },
+  "countdownCount": "{count, plural, =1{1 countdown} other{{count} countdowns}}",
+  "@countdownCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stopwatch": "Stopwatch",
+  "none": "None",
+  "mediaStatusUnavailable": "Media status unavailable",
+  "paused": "Paused",
+  "couldntOpenGoogleTasks": "Couldn’t open Google Tasks.",
+  "couldntSyncYourTasks": "Couldn’t sync your tasks.",
+  "couldntUndo": "Couldn’t undo.",
+  "couldntOpenGoogleSignIn": "Couldn’t open Google sign-in.",
+  "offlinePending": "{count, plural, =1{Offline · 1 change waiting to sync} other{Offline · {count} changes waiting to sync}}",
+  "@offlinePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reconnectToSyncYourChanges": "Reconnect to sync your changes",
+  "couldntSync": "Couldn’t sync",
+  "couldntSyncYourChangesAreSavedOn": "Couldn’t sync. Your changes are saved on this device.",
+  "showingSavedTasks": "Showing saved tasks",
+  "connectGoogleTasks": "Connect Google Tasks",
+  "seeYourTasksUnderTheClock": "See your tasks under the clock.",
+  "couldntCancelSignIn": "Couldn’t cancel sign-in.",
+  "couldntUpdateWorkingOn": "Couldn’t update Working on.",
+  "couldntUpdateThisTask": "Couldn’t update this task.",
+  "couldntOpenThisTask": "Couldn’t open this task.",
+  "couldntOpenTheSource": "Couldn’t open the source.",
+  "noTasks": "No tasks",
+  "newTask": "New task",
+  "openInGoogleTasks": "Open in Google Tasks",
+  "workingOn": "Working on",
+  "upcoming": "Upcoming",
+  "later": "Later",
+  "loadingTasks": "Loading tasks",
+  "removeFromWorkingOn": "Remove from Working on",
+  "dueDate": "due {date}",
+  "@dueDate": {
+    "placeholders": {
+      "date": {
+        "type": "Object"
+      }
+    }
+  },
+  "copyTitle": "Copy title",
+  "openSource": "Open source",
+  "markIncomplete": "Mark incomplete",
+  "markComplete": "Mark complete",
+  "pending": "Pending",
+  "googleTasks": "Google Tasks",
+  "googleTasksCanSyncWithThisAccount": "Google Tasks can sync with this account.",
+  "allowRemyaToViewTasksAndUpdate": "Allow Remya to view tasks and update their completion status.",
+  "couldntUpdateTheGoogleConnection": "Couldn’t update the Google connection",
+  "couldntCancelGoogleSignIn": "Couldn’t cancel Google sign-in",
+  "lastSynced": "Last synced",
+  "listsAndView": "Lists and view",
+  "visibleLists": "Visible lists",
+  "allLists": "All lists",
+  "selectedCount": "{count, plural, other{{count} selected}}",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "upcomingRange": "Upcoming range",
+  "showAssignedTasks": "Show assigned tasks",
+  "assignedTasksAreReadOnlyInRemya": "Assigned tasks are read-only in Remya Bar",
+  "olderTasksShowANoticeInThe": "Older tasks show a notice in the calendar",
+  "ok": "OK",
+  "disconnectGoogleAccount": "Disconnect Google account?",
+  "thisRemovesGoogleAccessForRemyaApps": "This removes Google access for Remya Apps on this account.",
+  "thisRemovesGoogleAccessForRemyaAppsYouHaveTaskCompletionsWaiting": "This removes Google access for Remya Apps. You have task completions waiting to sync.",
+  "keepSyncing": "Keep syncing",
+  "discardAndDisconnect": "Discard and disconnect",
+  "keepLocalChangesAndDisconnect": "Keep local changes and disconnect",
+  "couldntDiscardLocalChanges": "Couldn’t discard local changes",
+  "waitForTheCurrentSyncToFinish": "Wait for the current sync to finish, then try again.",
+  "searchLists": "Search lists",
+  "noMatchingLists": "No matching lists",
+  "showAll": "Show all",
+  "savedTasksChangesCouldNotBeLoaded": "Saved Tasks changes could not be loaded.",
+  "couldNotSaveTheChangeOnThis": "Could not save the change on this device.",
+  "savedWorkingOnTasksCouldNotBe": "Saved Working on tasks could not be loaded.",
+  "couldNotSaveWorkingOnTasksOn": "Could not save Working on tasks on this device.",
+  "couldNotOpenGoogleAuthorization": "Could not open Google authorization.",
+  "theConnectedGoogleAccountChanged": "The connected Google account changed.",
+  "waitForTheCurrentChangeToFinish": "Wait for the current change to finish syncing.",
+  "thisTaskCannotBeAddedToWorking": "This task cannot be added to Working on.",
+  "thisTaskIsReadOnly": "This task is read-only.",
+  "taskCompleted": "Task completed",
+  "connectGoogleTasksToSaveChanges": "Connect Google Tasks to save changes.",
+  "thisItemBelongsToADifferentGoogle": "This item belongs to a different Google account.",
+  "thisTaskIsNoLongerAvailable": "This task is no longer available.",
+  "reconnectToSyncYourChangesSentence": "Reconnect to sync your changes.",
+  "couldNotSaveTasksDataOnThis": "Could not save Tasks data on this device.",
+  "lap": "Lap",
+  "resume": "Resume",
+  "snooze": "Snooze",
+  "alarm": "Alarm",
+  "timer": "Timer",
+  "shorter": "Shorter",
+  "longer": "Longer",
+  "labelOr1530": "Label or 15:30",
+  "rings": "Rings",
+  "@rings": {
+    "description": "Countdown mode: plays a sound"
+  },
+  "notifies": "Notifies",
+  "setLabel": "Set",
+  "start": "Start",
+  "countdown": "Countdown",
+  "noLaps": "No laps",
+  "noCountdowns": "No countdowns",
+  "endsAt": "ends {time}",
+  "@endsAt": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "duration": "Duration",
+  "notifyInstead": "Notify instead",
+  "ringInstead": "Ring instead",
+  "choose": "Choose",
+  "clear": "Clear",
+  "startOrPause": "Start or pause",
+  "pin": "Pin",
+  "newLabel": "New",
+  "countdownCancelled": "Countdown cancelled",
+  "missed": "Missed",
+  "lapNumber": "Lap {number}",
+  "@lapNumber": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "atTime": "at {time}",
+  "@atTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "n1MinMore": "1 min more",
+  "unpin": "Unpin",
+  "releaseToMove": "Release to move",
+  "ringsLower": "rings",
+  "notifiesLower": "notifies",
+  "pausedLower": "paused",
+  "application": "Application",
+  "collapseTrayApps": "Collapse tray apps",
+  "expandTrayApps": "Expand tray apps",
+  "openApplication": "Open application",
+  "applicationMenu": "Application menu",
+  "moveToOverflow": "Move to overflow",
+  "noMenuItems": "No menu items",
+  "chooseALocation": "Choose a location",
+  "weatherUnavailable": "Weather unavailable",
+  "loadingWeather": "Loading weather",
+  "temperatureFeelsLike": "{temperature} (feels like {feelsLike})",
+  "@temperatureFeelsLike": {
+    "placeholders": {
+      "temperature": {
+        "type": "Object"
+      },
+      "feelsLike": {
+        "type": "Object"
+      }
+    }
+  },
+  "weatherWithDetails": "Weather. {details}",
+  "@weatherWithDetails": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "openForecast": "Open forecast",
+  "updatesPaused": "Updates paused",
+  "showingSavedWeather": "Showing saved weather",
+  "searchByCityOrPostalCode": "Search by city or postal code.",
+  "addLocation": "Add location",
+  "tryAgainLater": "Try again later.",
+  "lastConditions": "Last conditions",
+  "temperatureUnavailable": "Temperature unavailable",
+  "feelsLike": "Feels like {temperature}",
+  "@feelsLike": {
+    "placeholders": {
+      "temperature": {
+        "type": "Object"
+      }
+    }
+  },
+  "highLowSpoken": "High {high}, low {low}",
+  "@highLowSpoken": {
+    "placeholders": {
+      "high": {
+        "type": "Object"
+      },
+      "low": {
+        "type": "Object"
+      }
+    }
+  },
+  "highLowShort": "H {high}   L {low}",
+  "@highLowShort": {
+    "placeholders": {
+      "high": {
+        "type": "Object"
+      },
+      "low": {
+        "type": "Object"
+      }
+    }
+  },
+  "wind": "Wind",
+  "humidity": "Humidity",
+  "precipitation": "Precipitation",
+  "precipitationProbability": "Precipitation probability, {percent}",
+  "@precipitationProbability": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "couldNotLoadWeatherSettings": "Could not load weather settings.",
+  "couldNotSaveWeatherSettingsReloadAnd": "Could not save weather settings. Reload and try again.",
+  "couldNotLoadWeatherLocations": "Could not load weather locations.",
+  "couldNotSaveTheLocationReloadAnd": "Could not save the location. Reload and try again.",
+  "hourly": "Hourly",
+  "hourlyForecastUnavailable": "Hourly forecast unavailable",
+  "last": "Last",
+  "timeNextDays": "{count, plural, =1{{time}, +{count} day} other{{time}, +{count} days}}",
+  "@timeNextDays": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hourForecastSpoken": "{time}, {condition}, {temperature}, precipitation probability {probability}, precipitation amount {amount}",
+  "@hourForecastSpoken": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      },
+      "condition": {
+        "type": "Object"
+      },
+      "temperature": {
+        "type": "Object"
+      },
+      "probability": {
+        "type": "Object"
+      },
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "sunrise": "Sunrise",
+  "sunset": "Sunset",
+  "dailyForecastUnavailable": "Daily forecast unavailable",
+  "dayForecastSpoken": "{day}, {condition}, precipitation probability {probability}, low {low}, high {high}, precipitation amount {amount}",
+  "@dayForecastSpoken": {
+    "placeholders": {
+      "day": {
+        "type": "Object"
+      },
+      "condition": {
+        "type": "Object"
+      },
+      "probability": {
+        "type": "Object"
+      },
+      "low": {
+        "type": "Object"
+      },
+      "high": {
+        "type": "Object"
+      },
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "precipitationAmountNotAvailable": "Precipitation amount not available",
+  "precipitationAmount": "Precipitation amount {amount}",
+  "@precipitationAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "Object"
+      }
+    }
+  },
+  "location": "Location",
+  "couldNotFindLocationsTryAgain": "Could not find locations. Try again.",
+  "couldNotSaveTheLocation": "Could not save the location.",
+  "enterCoordinates": "Enter coordinates",
+  "locations": "Locations",
+  "closeLocationPicker": "Close location picker",
+  "searchCityOrPostalCode": "Search city or postal code",
+  "searchingForLocations": "Searching for locations",
+  "noMatchingLocations": "No matching locations",
+  "saved": "Saved",
+  "searchesAndCoordinatesAreSentToOpen": "Searches and coordinates are sent to Open-Meteo.",
+  "enterAValueBetween": "Enter a value from −{bound} to {bound}.",
+  "@enterAValueBetween": {
+    "placeholders": {
+      "bound": {
+        "type": "Object"
+      }
+    }
+  },
+  "locationName": "Location name",
+  "enterAValidLocationName": "Enter a valid location name.",
+  "latitude": "Latitude",
+  "longitude": "Longitude",
+  "saving": "Saving…",
+  "saveLocation": "Save location",
+  "weatherDataByOpenMeteo": "Weather data by Open-Meteo",
+  "clearSky": "Clear sky",
+  "partlyCloudy": "Partly cloudy",
+  "cloudy": "Cloudy",
+  "fog": "Fog",
+  "rain": "Rain",
+  "thunderstorm": "Thunderstorm",
+  "snow": "Snow",
+  "clearNight": "Clear night",
+  "partlyCloudyNight": "Partly cloudy night",
+  "rimeFog": "Rime fog",
+  "lightDrizzle": "Light drizzle",
+  "drizzle": "Drizzle",
+  "heavyDrizzle": "Heavy drizzle",
+  "lightFreezingDrizzle": "Light freezing drizzle",
+  "heavyFreezingDrizzle": "Heavy freezing drizzle",
+  "lightRain": "Light rain",
+  "heavyRain": "Heavy rain",
+  "lightFreezingRain": "Light freezing rain",
+  "heavyFreezingRain": "Heavy freezing rain",
+  "lightSnow": "Light snow",
+  "heavySnow": "Heavy snow",
+  "snowGrains": "Snow grains",
+  "lightRainShowers": "Light rain showers",
+  "rainShowers": "Rain showers",
+  "heavyRainShowers": "Heavy rain showers",
+  "lightSnowShowers": "Light snow showers",
+  "heavySnowShowers": "Heavy snow showers",
+  "heavyThunderstorm": "Heavy thunderstorm",
+  "thunderstormWithHail": "Thunderstorm with hail",
+  "weatherConditionUnavailable": "Weather condition unavailable",
+  "degreesFahrenheit": "degrees Fahrenheit",
+  "degreesCelsius": "degrees Celsius",
+  "change": "Change",
+  "savedLocations": "Saved locations",
+  "active": "Active",
+  "useLocation": "Use location",
+  "removeWithName": "Remove {name}",
+  "@removeWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "units": "Units",
+  "temperature": "Temperature",
+  "temperatureUnit": "Temperature unit · {unit}",
+  "@temperatureUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "windSpeed": "Wind speed",
+  "precipitationProbabilityIsAlwaysShownAsA": "Precipitation probability is always shown as a percentage",
+  "appearance": "Appearance",
+  "weatherAppearance": "Weather appearance",
+  "followWeather": "Follow weather",
+  "useAppTheme": "Use app theme",
+  "colorTheWeatherPill": "Color the weather pill",
+  "pillContent": "Pill content",
+  "iconTemperature": "Icon + temperature",
+  "iconOnly": "Icon only",
+  "temperatureOnly": "Temperature only",
+  "showUnitInPill": "Show unit in pill",
+  "defaultForecast": "Default forecast",
+  "refreshInterval": "Refresh interval",
+  "backgroundRefresh": "Background refresh",
+  "updateTheForecastWhileTheWeatherCard": "Update the forecast while the weather card is closed",
+  "special": "Special",
+  "window": "Window",
+  "workspaceName": "Workspace {name}",
+  "@workspaceName": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "visibleOn": "Visible on {display}",
+  "@visibleOn": {
+    "placeholders": {
+      "display": {
+        "type": "Object"
+      }
+    }
+  },
+  "urgent": "Urgent",
+  "displayNumberName": "Display {number} ({name})",
+  "@displayNumberName": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "refreshing": "Refreshing",
+  "markAsOutOfDateAfter": "Mark as out of date after",
+  "dimmedInTheBarUntilTheNext": "Dimmed in the bar until the next update",
+  "updatedJustNow": "Updated just now",
+  "updatedMinutesAgo": "Updated {minutes} min ago",
+  "@updatedMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedHoursAgo": "Updated {hours} hr ago",
+  "@updatedHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedDaysAgo": "{count, plural, =1{Updated 1 day ago} other{Updated {count} days ago}}",
+  "@updatedDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationDays": "{days}d",
+  "@durationDays": {
+    "description": "Compact duration",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours}h",
+  "@durationHours": {
+    "description": "Compact duration",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{minutes}m",
+  "@durationMinutes": {
+    "description": "Compact duration",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationSeconds": "{seconds}s",
+  "@durationSeconds": {
+    "description": "Compact duration",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationUnderAMinute": "<1m",
+  "paceReserve": "{percent} in reserve",
+  "@paceReserve": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "paceDeficit": "{percent} in deficit",
+  "@paceDeficit": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "percentUsed": "{percent} used",
+  "@percentUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "percentLeft": "{percent} left",
+  "@percentLeft": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "spendToday": "{amount} today",
+  "@spendToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "spendThirtyDays": "{amount} / 30 days",
+  "@spendThirtyDays": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "batteryCharging": "Battery {percent}%, charging",
+  "@batteryCharging": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryLevel": "Battery {percent}%",
+  "@batteryLevel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "timeToFull": "{time} to full",
+  "@timeToFull": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "drawLabel": "Draw",
+  "@drawLabel": {
+    "description": "Battery power draw in watts"
+  },
+  "batteryPerformanceShort": "Perf",
+  "@batteryPerformanceShort": {
+    "description": "Short power mode name: performance"
+  },
+  "inTime": "in {time}",
+  "@inTime": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "minutes": "{minutes} min",
+  "@minutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hours": "{hours} h",
+  "@hours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "days": "{count, plural, =1{{count} day} other{{count} days}}",
+  "@days": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rightNow": "now",
+  "timeAgo": "{time} ago",
+  "@timeAgo": {
+    "placeholders": {
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "underAMinute": "<1 min",
+  "eventCount": "{count, plural, =1{1 event} other{{count} events}}",
+  "@eventCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selected": "selected",
+  "notificationCount": "{count, plural, =1{1 notification} other{{count} notifications}}",
+  "@notificationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trafficToday": "{period}  ↓ {download}  ·  ↑ {upload}",
+  "@trafficToday": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "download": {
+        "type": "Object"
+      },
+      "upload": {
+        "type": "Object"
+      }
+    }
+  },
+  "todayObserved": "Today (observed)",
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfKept": "kept",
+  "shelfUsed": "used",
+  "autoBrightnessOn": "Auto brightness on",
+  "autoBrightnessOff": "Auto brightness off",
+  "unmuteDevice": "Unmute {device}",
+  "@unmuteDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "muteDevice": "Mute {device}",
+  "@muteDevice": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "uptime": "Up {time}",
+  "@uptime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openNetwork": "Open",
+  "@openNetwork": {
+    "description": "Wi-Fi network without a password"
+  },
+  "savedNetwork": "Saved",
+  "@savedNetwork": {
+    "description": "Wi-Fi network with a stored password"
+  },
+  "signalStrength": "Signal: {percent}",
+  "@signalStrength": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDone": "done",
+  "taskNotDone": "not done",
+  "taskAssigned": "assigned",
+  "taskPending": "pending",
+  "taskCouldNotSync": "couldn’t sync",
+  "windSpoken": "Wind, {wind}",
+  "@windSpoken": {
+    "placeholders": {
+      "wind": {
+        "type": "String"
+      }
+    }
+  },
+  "metricUnavailable": "unavailable",
+  "hoursShort": "{hours} hr",
+  "@hoursShort": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -19,7 +19,7 @@ class _SidebarTime extends StatelessWidget {
       backend: TimeBackend.instance,
       focusRequest: focusRequest,
       onClose: onClose,
-      closeLabel: 'Back',
+      closeLabel: l10n.back,
     ),
   );
 }
@@ -28,6 +28,6 @@ class _SidebarTime extends StatelessWidget {
 String sidebarTimeLabel() {
   final backend = TimeBackend.instance;
   final count = backend.items.length;
-  if (count > 0) return count == 1 ? '1 countdown' : '$count countdowns';
-  return backend.stopwatchActive ? 'Stopwatch' : 'None';
+  if (count > 0) return l10n.countdownCount(count: count);
+  return backend.stopwatchActive ? l10n.stopwatch : l10n.none;
 }

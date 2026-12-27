@@ -11,9 +11,9 @@ class _ForecastTabs extends StatelessWidget {
     return Row(
       spacing: 3,
       children: [
-        for (final (label, value, icon) in const [
-          ('Hourly', false, Icons.schedule_rounded),
-          ('7 days', true, Icons.calendar_today_outlined),
+        for (final (label, value, icon) in [
+          (l10n.hourly, false, Icons.schedule_rounded),
+          (l10n.n7Days, true, Icons.calendar_today_outlined),
         ])
           Expanded(
             child: Semantics(
@@ -120,7 +120,7 @@ class _HourlyForecastState extends State<_HourlyForecast> {
             (!widget.lastConditions || hour.validAt > now),
       ),
     ];
-    if (hours.isEmpty) return const Text('Hourly forecast unavailable');
+    if (hours.isEmpty) return Text(l10n.hourlyForecastUnavailable);
     final slots = _slots(hours, snapshot.daily);
     // A dry forecast leaves out the percentages under the chart too.
     final wet = slots.any(
@@ -156,8 +156,8 @@ class _HourlyForecastState extends State<_HourlyForecast> {
                       final active = slot.at == selected;
                       final time = hour?.validAt == current?.validAt
                           ? widget.lastConditions
-                                ? 'Last'
-                                : 'Now'
+                                ? l10n.last
+                                : l10n.now
                           : slot.sun == null
                           ? format.forecastHour(slot.at, snapshot.timezone)
                           : format.time(slot.at, snapshot.timezone);
@@ -167,13 +167,26 @@ class _HourlyForecastState extends State<_HourlyForecast> {
                       final days = _day(
                         format.localDateTime(slot.at, snapshot.timezone),
                       ).difference(firstDay).inDays;
-                      final when = days == 0 ? time : '$time, +$days day';
+                      final when = days == 0
+                          ? time
+                          : l10n.timeNextDays(time: time, count: days);
                       final label = hour == null
                           ? '${slot.sun}, $when'
-                          : '$when, ${weatherCondition(hour.condition, hour.weatherCode)}, '
-                                '${format.temperature(hour.temperatureC, withUnit: true)}, '
-                                'precipitation probability $precip, '
-                                'precipitation amount ${format.precipitation(hour.precipitationMm)}';
+                          : l10n.hourForecastSpoken(
+                              time: when,
+                              condition: weatherCondition(
+                                hour.condition,
+                                hour.weatherCode,
+                              ),
+                              temperature: format.temperature(
+                                hour.temperatureC,
+                                withUnit: true,
+                              ),
+                              probability: precip,
+                              amount: format.precipitation(
+                                hour.precipitationMm,
+                              ),
+                            );
                       return Semantics(
                         selected: active,
                         button: true,
@@ -329,8 +342,8 @@ List<_Slot> _slots(List<WeatherHour> hours, List<WeatherDay> days) {
     for (final hour in hours) (at: hour.validAt, hour: hour, sun: null),
     for (final day in days)
       for (final (name, time) in [
-        ('Sunrise', day.sunrise),
-        ('Sunset', day.sunset),
+        (l10n.sunrise, day.sunrise),
+        (l10n.sunset, day.sunset),
       ])
         if (time != null && time > first && time < last)
           (at: time, hour: null, sun: name),
@@ -461,7 +474,7 @@ class _DailyForecast extends StatelessWidget {
     final forecast = days
         .where((day) => day.date.compareTo(today) >= 0)
         .toList();
-    if (forecast.isEmpty) return const Text('Daily forecast unavailable');
+    if (forecast.isEmpty) return Text(l10n.dailyForecastUnavailable);
     final range = [
       for (final day in forecast) ...[?day.lowC, ?day.highC],
     ];
@@ -475,17 +488,20 @@ class _DailyForecast extends StatelessWidget {
           Builder(
             builder: (context) {
               final label = day.date == today
-                  ? 'Today'
+                  ? l10n.today
                   : format.weekday(day.date);
               final minTemp = format.temperature(day.lowC);
               final maxTemp = format.temperature(day.highC);
               final precip = format.probability(day.precipitationProbability);
               return Semantics(
-                label:
-                    '$label, ${weatherCondition(day.condition, day.weatherCode)}, '
-                    'precipitation probability $precip, low ${format.temperature(day.lowC, withUnit: true)}, '
-                    'high ${format.temperature(day.highC, withUnit: true)}, '
-                    'precipitation amount ${format.precipitation(day.precipitationMm)}',
+                label: l10n.dayForecastSpoken(
+                  day: label,
+                  condition: weatherCondition(day.condition, day.weatherCode),
+                  probability: precip,
+                  low: format.temperature(day.lowC, withUnit: true),
+                  high: format.temperature(day.highC, withUnit: true),
+                  amount: format.precipitation(day.precipitationMm),
+                ),
                 excludeSemantics: true,
                 child: Padding(
                   padding: const .symmetric(vertical: 6),
@@ -511,8 +527,12 @@ class _DailyForecast extends StatelessWidget {
                             flex: 3,
                             child: Tooltip(
                               message: day.precipitationMm == null
-                                  ? 'Precipitation amount not available'
-                                  : 'Precipitation amount ${format.precipitation(day.precipitationMm)}',
+                                  ? l10n.precipitationAmountNotAvailable
+                                  : l10n.precipitationAmount(
+                                      amount: format.precipitation(
+                                        day.precipitationMm,
+                                      ),
+                                    ),
                               child: FittedBox(
                                 fit: .scaleDown,
                                 alignment: AlignmentDirectional.centerStart,

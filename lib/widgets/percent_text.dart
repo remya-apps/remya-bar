@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remya_ui/remya_ui.dart';
 
 /// Displays [number] followed by a `%` glyph styled like the clock's seconds
 /// readout (slightly smaller and 70% foreground opacity).
@@ -8,8 +9,7 @@ class PercentText extends StatelessWidget {
     super.key,
     this.style,
     this.unitFontSize,
-    this.prefix = '',
-    this.suffix = '',
+    this.message,
     this.textAlign,
     this.maxLines,
     this.overflow,
@@ -18,8 +18,9 @@ class PercentText extends StatelessWidget {
   final String number;
   final TextStyle? style;
   final double? unitFontSize;
-  final String prefix;
-  final String suffix;
+
+  /// The sentence around the percentage, such as `Signal: 80%`.
+  final String Function(String percent)? message;
   final TextAlign? textAlign;
   final int? maxLines;
   final TextOverflow? overflow;
@@ -30,9 +31,9 @@ class PercentText extends StatelessWidget {
     String number, {
     TextStyle? style,
     double? unitFontSize,
-    String prefix = '',
-    String suffix = '',
+    String Function(String percent)? message,
   }) {
+    final (prefix, suffix) = message == null ? ('', '') : messageParts(message);
     final base = DefaultTextStyle.of(context).style.merge(style);
     final baseSize = base.fontSize ?? 14;
     final color = base.color;
@@ -60,8 +61,7 @@ class PercentText extends StatelessWidget {
         number,
         style: resolved,
         unitFontSize: unitFontSize,
-        prefix: prefix,
-        suffix: suffix,
+        message: message,
       ),
       style: resolved,
       textAlign: textAlign,

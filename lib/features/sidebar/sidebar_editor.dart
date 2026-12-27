@@ -173,22 +173,22 @@ extension _Editor on _RightSidebarState {
 
   Widget _editHeader() => Row(
     children: [
-      const Expanded(
+      Expanded(
         child: _SidebarLabel(
-          'Edit tiles',
-          'Select tiles to rearrange and resize',
+          l10n.editTiles,
+          l10n.selectTilesToRearrangeAndResize,
           titleSize: 20,
           bold: true,
         ),
       ),
       BarPopupButton(
         const Icon(Icons.restart_alt_rounded, size: 20),
-        'Reset',
+        l10n.reset,
         _busy ? null : _reset,
       ),
       BarPopupButton(
         const Icon(Icons.check_rounded, size: 20),
-        'Done',
+        l10n.done,
         _busy ? null : _edit,
         selected: true,
       ),
@@ -222,7 +222,7 @@ extension _Editor on _RightSidebarState {
           height: _draft!.isEmpty ? _tileHeight : _smallTileHeight,
           child: Center(
             child: _draft!.isEmpty
-                ? Text(candidates.isEmpty ? 'Drag tiles here' : 'Drop to add')
+                ? Text(candidates.isEmpty ? l10n.dragTilesHere : l10n.dropToAdd)
                 : Icon(Icons.add_rounded, color: colors.onSurfaceVariant),
           ),
         ),
@@ -256,7 +256,7 @@ extension _Editor on _RightSidebarState {
               children: [
                 if (candidates.isNotEmpty)
                   Text(
-                    'Drop to remove',
+                    l10n.dropToRemove,
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: colors.onErrorContainer,
                     ),
@@ -290,7 +290,7 @@ extension _Editor on _RightSidebarState {
                   ],
                 if (used.length == _tileInfo.length)
                   Text(
-                    'All tiles are in use',
+                    l10n.allTilesAreInUse,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),
@@ -303,15 +303,15 @@ extension _Editor on _RightSidebarState {
     );
   }
 
-  Widget _editHints() => const Wrap(
+  Widget _editHints() => Wrap(
     spacing: 16,
     runSpacing: 6,
     children: [
-      RemyaKeyHint(['Arrows'], label: 'Select'),
-      RemyaKeyHint(['Shift', 'Arrows'], label: 'Move'),
-      RemyaKeyHint(['R'], label: 'Resize'),
-      RemyaKeyHint(['Del'], label: 'Remove'),
-      RemyaKeyHint(['Esc'], label: 'Done'),
+      RemyaKeyHint(const ['Arrows'], label: l10n.select),
+      RemyaKeyHint(const ['Shift', 'Arrows'], label: l10n.move),
+      RemyaKeyHint(const ['R'], label: l10n.resize),
+      RemyaKeyHint(const ['Del'], label: l10n.remove),
+      RemyaKeyHint(const ['Esc'], label: l10n.done),
     ],
   );
 }
@@ -409,7 +409,7 @@ class _EditableTile extends StatelessWidget {
                 right: -4,
                 top: -4,
                 child: BarTooltip(
-                  message: 'Remove',
+                  message: l10n.remove,
                   child: Material(
                     shape: CircleBorder(
                       side: BorderSide(
@@ -472,7 +472,7 @@ class _ResizeHandleState extends State<_ResizeHandle> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return BarTooltip(
-      message: 'Resize',
+      message: l10n.resize,
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeLeftRight,
         onEnter: (_) => setState(() => _hovered = true),
@@ -570,7 +570,7 @@ class _AvailableTile extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: 'Add $label',
+      label: l10n.add(label: label),
       onTap: onAdd,
       excludeSemantics: true,
       child: Draggable<String>(

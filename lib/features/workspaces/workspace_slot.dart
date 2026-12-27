@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_icon_trim.dart';
 import '../hyprland/hyprland_backend.dart';
 
@@ -155,10 +156,16 @@ class _WorkspaceSlotState extends State<WorkspaceSlot>
     final showOwner = other && owner != null && backend.monitors.length > 1;
     final outputName = owner == null
         ? slot.owner ?? widget.output.name
-        : 'Display ${owner.outputNumber} (${owner.name})';
+        : l10n.displayNumberName(
+            number: '${owner.outputNumber}',
+            name: owner.name,
+          );
     final apps = slot.apps.where((name) => name.isNotEmpty).join(', ');
-    final label =
-        'Workspace ${slot.name}, $outputName${apps.isEmpty ? '' : ', $apps'}';
+    final label = [
+      l10n.workspaceName(name: slot.name),
+      outputName,
+      if (apps.isNotEmpty) apps,
+    ].join(', ');
     final colors = Theme.of(context).colorScheme;
     final numbers = backend.superHeld;
     final onShape = visible && showOwner;

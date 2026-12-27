@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
 import '../../widgets/bar_pill.dart';
 import '../system/system_backend.dart';
 
@@ -119,7 +120,9 @@ class BarBattery extends StatelessWidget {
             width: _width,
             height: _height,
             child: Semantics(
-              label: 'Battery $percent%${charging ? ', charging' : ''}',
+              label: charging
+                  ? l10n.batteryCharging(percent: percent)
+                  : l10n.batteryLevel(percent: percent),
               excludeSemantics: true,
               child: DecoratedBox(
                 decoration: ShapeDecoration(

@@ -158,6 +158,66 @@ void main() {
       expect(splitTrail.center, 1);
     });
 
+    test('left, middle and right remain reachable from either direction', () {
+      for (final gap in [0.0, 6.0, 16.0, 288.0]) {
+        final geo = _geometry(
+          layout: baseLayout,
+          draggedId: 'weather',
+          visibleGroups: [
+            BarGroupMetrics(
+              groupIndex: 0,
+              pills: [
+                for (final pill in baseGroups.first.pills)
+                  BarPillMetrics(
+                    id: pill.id,
+                    groupIndex: 0,
+                    pillIndex: pill.pillIndex,
+                    left: pill.left + 288 - gap,
+                    width: pill.width,
+                  ),
+              ],
+            ),
+            ...baseGroups.skip(1),
+          ],
+        );
+        final middle = 480 - gap / 2;
+        final step = gap > 0 ? gap / 3 : 1.0;
+        final left = geo.resolveTarget(middle - step);
+        final right = geo.resolveTarget(middle + step);
+        expect(geo.applyTarget(left).groups[0], [
+          'notifications',
+          'resources',
+          'weather',
+        ]);
+        expect(geo.applyTarget(right).groups[1], [
+          'weather',
+          'workspaces',
+          'clock',
+        ]);
+        for (final previous in [left, right]) {
+          final split = geo.resolveTarget(middle, previous: previous);
+          expect(
+            split,
+            const BarDropNewGroup(insertGroupIndex: 1, gapIndex: 1),
+          );
+          expect(geo.resolveTarget(middle - step, previous: split), left);
+          expect(geo.resolveTarget(middle + step, previous: split), right);
+          final preview = geo.previewPositions(split, middle);
+          final badge = preview.newGroup!;
+          expect((badge.left + badge.right) / 2, middle);
+          expect(badge.width, geo.draggedWidth);
+          expect(
+            preview.groupTrays[0].right + geo.groupGap,
+            lessThanOrEqualTo(badge.left),
+          );
+          expect(
+            preview.groupTrays[1].left - geo.groupGap,
+            greaterThanOrEqualTo(badge.right),
+          );
+        }
+      }
+    });
+
     test('handles singleton centered group safely', () {
       const singletonLayout = BarLayout(
         groups: [

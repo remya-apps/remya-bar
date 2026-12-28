@@ -6,6 +6,8 @@ import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import 'bar_edit_motion.dart';
+import 'bar_pill_names.dart';
 import 'bar_pill_reorder_model.dart';
 
 /// Tells pills, hover cards, and tooltips that the bar is currently reordering
@@ -73,7 +75,9 @@ class ReorderSpringValue {
     if (sim == null) return false;
     _elapsed += dt;
     value = sim.x(_elapsed);
-    if (sim.isDone(_elapsed)) {
+    // Avoid waiting for invisible subpixel motion before enabling the next drag.
+    if (sim.isDone(_elapsed) ||
+        ((value - target).abs() < .01 && sim.dx(_elapsed).abs() < .25)) {
       value = target;
       _sim = null;
       return false;
@@ -206,15 +210,15 @@ class BarReorderBackdrop extends StatelessWidget {
 class _GroupTray extends StatelessWidget {
   const _GroupTray({
     super.key,
-    required this.left,
-    required this.width,
+    this.left,
+    this.width,
     required this.active,
     required this.centered,
     required this.bottom,
   });
 
-  final double left;
-  final double width;
+  final double? left;
+  final double? width;
   final bool active;
   final bool centered;
   final bool bottom;
@@ -224,9 +228,10 @@ class _GroupTray extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final still = MediaQuery.disableAnimationsOf(context);
     return Positioned(
-      left: left,
+      left: left ?? -4,
+      right: width == null ? -4 : null,
       top: 0,
-      width: math.max(0, width),
+      width: width == null ? null : math.max(0, width!),
       height: 40,
       child: AnimatedContainer(
         duration: still ? Duration.zero : const Duration(milliseconds: 160),
@@ -275,9 +280,7 @@ class BarPillReorderTarget extends StatelessWidget {
     required this.holding,
     required this.reduceMotion,
     required this.onHoldDown,
-    required this.onStart,
-    required this.onMoveUpdate,
-    required this.onEnd,
+    required this.onLongPress,
     required this.onCancel,
     required this.child,
   });
@@ -286,9 +289,7 @@ class BarPillReorderTarget extends StatelessWidget {
   final bool holding;
   final bool reduceMotion;
   final VoidCallback onHoldDown;
-  final GestureLongPressStartCallback onStart;
-  final GestureLongPressMoveUpdateCallback onMoveUpdate;
-  final VoidCallback onEnd;
+  final VoidCallback onLongPress;
   final VoidCallback onCancel;
   final Widget child;
 
@@ -307,11 +308,7 @@ class BarPillReorderTarget extends StatelessWidget {
                 ..onLongPressDown = (_) {
                   onHoldDown();
                 }
-                ..onLongPressStart = onStart
-                ..onLongPressMoveUpdate = onMoveUpdate
-                ..onLongPressEnd = (_) {
-                  onEnd();
-                }
+                ..onLongPress = onLongPress
                 ..onLongPressCancel = onCancel;
             },
           ),
@@ -325,53 +322,6 @@ class BarPillReorderTarget extends StatelessWidget {
       child: SizedBox(height: 40, child: Center(widthFactor: 1, child: child)),
     ),
   );
-}
-
-/// Visual lift treatment (scale, primary ring, elevation shadow) for the
-/// floating dragged pill.
-class BarLiftedPill extends StatelessWidget {
-  const BarLiftedPill({super.key, required this.lift, required this.child});
-
-  final double lift;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final clamped = lift.clamp(0.0, 1.0);
-    return Transform.scale(
-      scale: 1 + 0.06 * lift,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          shape: const StadiumBorder(),
-          shadows: clamped <= 0.01
-              ? const []
-              : [
-                  BoxShadow(
-                    color: colors.shadow.withValues(alpha: .26 * clamped),
-                    blurRadius: 10 * clamped,
-                    offset: Offset(0, 2 * clamped),
-                  ),
-                ],
-        ),
-        child: DecoratedBox(
-          position: .foreground,
-          decoration: ShapeDecoration(
-            shape: StadiumBorder(
-              side: clamped <= 0.01
-                  ? .none
-                  : BorderSide(
-                      color: colors.primary.withValues(alpha: clamped),
-                      width: 2,
-                      strokeAlign: BorderSide.strokeAlignOutside,
-                    ),
-            ),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
 }
 
 class _DashedStadiumPainter extends CustomPainter {
@@ -424,4 +374,92 @@ class _DashedStadiumPainter extends CustomPainter {
 double reorderVerticalOffset(double pointerY) {
   final e2x = math.exp(2 * ((pointerY - 20) / 36).clamp(-10.0, 10.0));
   return 2.5 * (e2x - 1) / (e2x + 1);
+}
+
+/// Paint the same tray at rest without changing the group's measured width.
+class BarEditGroup extends StatelessWidget {
+  const BarEditGroup({
+    super.key,
+    required this.visible,
+    required this.centered,
+    required this.bottom,
+    required this.child,
+  });
+
+  final bool visible;
+  final bool centered;
+  final bool bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: .none,
+    children: [
+      if (visible)
+        _GroupTray(active: false, centered: centered, bottom: bottom),
+      KeyedSubtree(key: const ValueKey('pills'), child: child),
+    ],
+  );
+}
+
+class BarEditablePill extends StatelessWidget {
+  const BarEditablePill({
+    super.key,
+    required this.id,
+    required this.onStart,
+    required this.onMove,
+    required this.onRemove,
+    required this.child,
+  });
+
+  final String id;
+  final ValueChanged<Offset> onStart;
+  final ValueChanged<Offset> onMove;
+  final VoidCallback? onRemove;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: GestureDetector(
+          behavior: .opaque,
+          dragStartBehavior: .down,
+          onPanStart: (details) => onStart(details.globalPosition),
+          onPanUpdate: (details) => onMove(details.globalPosition),
+          child: BarEditPress(
+            child: IgnorePointer(
+              child: SizedBox(
+                height: 40,
+                child: Center(widthFactor: 1, child: child),
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (onRemove != null)
+        Positioned(
+          right: 0,
+          top: 0,
+          child: Semantics(
+            button: true,
+            label: l10n.removeWithName(name: barPillNames[id] ?? id),
+            child: InkResponse(
+              canRequestFocus: false,
+              key: ValueKey('remove-$id'),
+              onTap: onRemove,
+              radius: 12,
+              child: const SizedBox.square(
+                dimension: 24,
+                child: Align(
+                  alignment: .topRight,
+                  child: BarEditBadge(remove: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 }

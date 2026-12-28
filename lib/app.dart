@@ -108,6 +108,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   set _sidebarOpen(bool value) {
     if (value == _sidebarOpenValue) return;
     _sidebarOpenValue = value;
+    if (!value) _popup.editor.finish();
     if (mounted) setState(() {});
   }
 
@@ -212,17 +213,6 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
 
   String? _sidebarDetail;
   int _sidebarDetailRequest = 0;
-
-  Map<String, Object?> get _sidebarData => {
-    if (_sidebarDetail case final detail?) ...{
-      'detail': detail,
-      'detailRequest': _sidebarDetailRequest,
-      'activated': true,
-    },
-    'account': widget.account?.data ?? const {},
-    ...?_sidebar?.data,
-    'keyboardLock': KeyboardLock.instance.until,
-  };
 
   Future<void> _toggleSidebar(
     Rect anchor,
@@ -455,6 +445,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
   @override
   void initState() {
     super.initState();
+    _popup.editor.addListener(_syncEditing);
     KeyboardLock.instance.addListener(_updateSidebar);
     if (widget.system case final system?) {
       system.addListener(_applyWorkspaceCount);
@@ -704,6 +695,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
 
   @override
   void dispose() {
+    _popup.editor.removeListener(_syncEditing);
     KeyboardLock.instance.removeListener(_updateSidebar);
     _fullscreenRetry?.cancel();
     _toastExit?.cancel();
@@ -751,6 +743,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
       child: ClipRRect(
         borderRadius: .circular(20),
         child: Scaffold(
+          backgroundColor: Colors.transparent,
           body: ListenableBuilder(
             listenable: Listenable.merge([
               widget.preferences,
@@ -789,7 +782,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                       ),
                 onToggleSidebar: _toggleSidebar,
                 onToggleNotifications: _toggleNotifications,
-                onReorderStart: _onPillReorderStart,
+                onEditStart: _onPillEditStart,
               ),
             ),
           ),

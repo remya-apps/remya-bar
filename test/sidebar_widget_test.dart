@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 import 'package:remya_bar/features/settings/remya_settings_installed.dart';
 import 'package:remya_bar/features/sidebar/right_sidebar.dart';
+import 'package:remya_bar/widgets/bar_edit_session.dart';
 
 void main() {
   debugRemyaSettingsInstalled = true;
@@ -17,6 +18,7 @@ void main() {
     WidgetTester tester,
     List<Map<String, Object?>> actions, {
     Map<String, Object?> overrides = const {},
+    BarEditSession? editor,
     Future<void> Function(Map<String, Object?>)? onAction,
     // A window taller than the sidebar, which sits at its top as in popups.
     double? windowHeight,
@@ -30,6 +32,7 @@ void main() {
         home: Align(
           alignment: windowHeight == null ? .center : .topRight,
           child: RightSidebar(
+            editor: editor,
             data: {
               'account': {'username': 'Tester'},
               'uptimeSeconds': 3600,
@@ -218,24 +221,35 @@ void main() {
     ]);
   });
 
-  testWidgets('editing removes a selected tile and saves on Escape', (
+  Future<void> tapEditorButton(WidgetTester tester, String name) async {
+    await tester.tap(find.byTooltip(name));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('all tiles show remove buttons before and after selection', (
     tester,
   ) async {
     final actions = <Map<String, Object?>>[];
-    await showSidebar(tester, actions);
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
+    final editor = BarEditSession();
+    await showSidebar(tester, actions, editor: editor);
+    await tapEditorButton(tester, 'Edit tiles');
+    expect(editor.active, isTrue);
     // Two large tiles or five small ones per row, large ones on top.
     final internet = tester.getRect(find.byKey(const ValueKey('internet')));
     final caffeine = tester.getRect(find.byKey(const ValueKey('caffeine')));
     expect(internet.width * 2 + 8, closeTo(caffeine.width * 5 + 32, 5));
     expect(caffeine.top, greaterThan(internet.bottom));
-    await tester.tap(find.text('Internet'));
+    final remove = find.byIcon(Icons.close_rounded);
+    expect(remove, findsNWidgets(3));
+    await tester.tap(find.byKey(const ValueKey('audio')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.remove_rounded));
+    expect(remove, findsNWidgets(3));
+    await tester.tap(remove.first);
     await tester.pumpAndSettle();
+    expect(remove, findsNWidgets(2));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(editor.active, isFalse);
     expect(actions.single, {
       'action': 'sidebar.layout',
       'target': _layout(['internet', 'audio', 'caffeine']),
@@ -246,11 +260,51 @@ void main() {
     expect(actions.last, {'action': 'close'});
   });
 
+  testWidgets('bar editing waits for tiles and shares undo and redo', (
+    tester,
+  ) async {
+    final editor = BarEditSession()..begin();
+    final actions = <Map<String, Object?>>[];
+    await showSidebar(
+      tester,
+      actions,
+      editor: editor,
+      overrides: {'layout': null},
+    );
+    expect(find.byTooltip('Done'), findsNothing);
+    await showSidebar(tester, actions, editor: editor);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Done'), findsOneWidget);
+    final tile = find.byKey(const ValueKey('internet'));
+    await tester.tap(tile);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    var pill = true;
+    editor.record(
+      owner: actions,
+      undo: () => pill = false,
+      redo: () => pill = true,
+    );
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.pumpAndSettle();
+    expect(pill, isFalse);
+    expect(tile, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.pumpAndSettle();
+    expect(tile, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyY);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(tile, findsNothing);
+    await tapEditorButton(tester, 'Done');
+    expect(editor.active, isFalse);
+    expect(actions.single['value'], _layout(['audio', 'caffeine']));
+  });
+
   testWidgets('keys select, move, resize and remove tiles', (tester) async {
     final actions = <Map<String, Object?>>[];
     await showSidebar(tester, actions);
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
     // The first arrow selects the first tile; Shift moves it.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -260,8 +314,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Done');
     expect(actions.single['value'], [
       {'id': 'audio', 'size': 'large'},
       {'id': 'internet', 'size': 'small'},
@@ -273,8 +326,7 @@ void main() {
   ) async {
     final actions = <Map<String, Object?>>[];
     await showSidebar(tester, actions);
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
     final handle = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == '_ResizeHandle',
     );
@@ -289,8 +341,7 @@ void main() {
     );
     await tester.drag(handle, const Offset(40, 0));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Done');
     expect(actions.single['value'], [
       {'id': 'internet', 'size': 'large'},
       {'id': 'audio', 'size': 'large'},
@@ -307,14 +358,12 @@ void main() {
       {'id': 'audio', 'size': 'large'},
     ];
     await showSidebar(tester, actions, overrides: {'layout': layout});
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
     // A large tile made small becomes the first small tile.
     await tester.tap(find.text('Audio'));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Done');
     // The Replace target is the stored order, not the shown one.
     expect(actions.single['target'], layout);
     expect(actions.single['value'], [
@@ -329,8 +378,7 @@ void main() {
     final actions = <Map<String, Object?>>[];
     final layout = _layout(['time', 'audio', 'caffeine', 'record']);
     await showSidebar(tester, actions, overrides: {'layout': layout});
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
     expect(find.text('Connectivity'), findsOneWidget);
     // Dropped on a tile, a new tile takes its place.
     final bluetooth = find.byIcon(Icons.bluetooth_rounded);
@@ -346,8 +394,7 @@ void main() {
     await tester.tap(keyboard);
     await tester.pumpAndSettle();
     expect(find.text('On-screen keyboard'), findsNothing);
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Done');
     expect(actions.single, {
       'action': 'sidebar.layout',
       'target': layout,
@@ -372,10 +419,8 @@ void main() {
       actions,
       overrides: {'layout': null, 'layoutInvalid': true},
     );
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
+    await tapEditorButton(tester, 'Done');
     expect(actions.single, {
       'action': 'sidebar.layout',
       'target': null,
@@ -386,12 +431,9 @@ void main() {
   testWidgets('Reset restores the default layout', (tester) async {
     final actions = <Map<String, Object?>>[];
     await showSidebar(tester, actions);
-    await tester.tap(find.byTooltip('Edit tiles'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reset'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Done'));
-    await tester.pumpAndSettle();
+    await tapEditorButton(tester, 'Edit tiles');
+    await tapEditorButton(tester, 'Reset');
+    await tapEditorButton(tester, 'Done');
     expect(actions.single['value'], sidebarDefaultLayout);
   });
 
@@ -603,43 +645,21 @@ void main() {
         tester.widget<Slider>(find.byType(Slider).first).onChanged,
         isNotNull,
       );
-      expect(
-        tester
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit tiles',
-              ),
-            )
-            .onPressed,
-        isNull,
+      IconButton edit() => tester.widget(
+        find.byWidgetPredicate(
+          (w) => w is IconButton && w.tooltip == 'Edit tiles',
+        ),
       );
+      expect(edit().onPressed, isNull);
       writes.first.complete();
       await tester.pump();
-      expect(
-        tester
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit tiles',
-              ),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(edit().onPressed, isNull);
       writes.last.completeError(
         PlatformException(code: 'failed', message: 'Write failed'),
       );
       await tester.pumpAndSettle();
       expect(find.text('Write failed'), findsOneWidget);
-      expect(
-        tester
-            .widget<IconButton>(
-              find.byWidgetPredicate(
-                (w) => w is IconButton && w.tooltip == 'Edit tiles',
-              ),
-            )
-            .onPressed,
-        isNotNull,
-      );
+      expect(edit().onPressed, isNotNull);
     },
   );
 

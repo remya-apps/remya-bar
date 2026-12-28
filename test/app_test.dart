@@ -161,6 +161,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('expanded bar only paints the top 40 px capsule', (tester) async {
+    tester.view.physicalSize = const Size(1920, 96);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RemyaBarApp(popup: _popup, preferences: _themeController()),
+    );
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      Colors.transparent,
+    );
+    expect(
+      tester.getRect(find.byKey(const ValueKey('bar-capsule'))),
+      const Rect.fromLTWH(0, 0, 1920, 40),
+    );
+  });
+
   testWidgets(
     'bar exposes Quick settings while its Settings action remains available',
     (tester) async {

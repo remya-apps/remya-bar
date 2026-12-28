@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_ui/settings_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../../widgets/bar_pill_names.dart';
 import '../popups/bar_popup.dart';
 import 'bar_live_pills.dart';
 import 'bar_pill_panel.dart';

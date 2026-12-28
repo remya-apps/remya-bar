@@ -62,6 +62,7 @@ struct BarPopup {
   bool ready = false;
   bool visible = false;
   bool sidebar = false;
+  bool editing = false;
   bool notifications = false;
   bool tray = false;
   bool tooltip = false;
@@ -149,7 +150,10 @@ struct BarPopup {
     }
   }
 
+  void set_editing(bool active);
+
   void hide() {
+    if (editing) set_editing(false);
     cancel_hide();
     cancel_dismiss();
     owner_hovered = popup_hovered = false;

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../popups/bar_card_surface.dart';
 import '../popups/bar_detail_card.dart';
-import 'bar_workspaces.dart' show SpatialSpring;
+import '../../widgets/spatial_spring.dart';
 import 'workspace_captures.dart';
 import 'workspace_preview_data.dart';
 import 'workspace_slot.dart';

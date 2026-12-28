@@ -40,15 +40,18 @@ class BarGroupPresence extends ParentDataWidget<_GroupParentData> {
   const BarGroupPresence({
     super.key,
     required this.presence,
+    this.lifted = false,
     required super.child,
   });
 
   final double presence;
+  final bool lifted;
 
   @override
   void applyParentData(RenderObject renderObject) {
     final data = renderObject.parentData! as _GroupParentData;
-    if (data.presence == presence) return;
+    if (data.presence == presence && data.lifted == lifted) return;
+    data.lifted = lifted;
     data.presence = presence;
     renderObject.parent?.markNeedsLayout();
   }
@@ -59,6 +62,7 @@ class BarGroupPresence extends ParentDataWidget<_GroupParentData> {
 
 class _GroupParentData extends ContainerBoxParentData<RenderBox> {
   double presence = 1;
+  bool lifted = false;
 }
 
 /// Computes horizontal positions for pill groups using [BarGroupsLayout]'s
@@ -214,8 +218,23 @@ class RenderBarGroups extends RenderBox
   }
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    RenderBox? lifted;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final data = child.parentData! as _GroupParentData;
+      if (data.lifted) {
+        lifted = child;
+      } else {
+        context.paintChild(child, offset + data.offset);
+      }
+    }
+    if (lifted != null) {
+      context.paintChild(
+        lifted,
+        offset + (lifted.parentData! as _GroupParentData).offset,
+      );
+    }
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>

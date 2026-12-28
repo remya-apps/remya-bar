@@ -2,44 +2,83 @@ part of 'right_sidebar.dart';
 
 /// Pixel-style tile editing: select, resize, drag anywhere, add by category.
 extension _Editor on _RightSidebarState {
+  void _syncEditor() {
+    final editor = widget.editor;
+    if (editor == null) return;
+    if (editor.active) {
+      if (_draft == null) _beginDraft();
+    } else {
+      _clearDraft();
+    }
+  }
+
+  void _beginDraft() {
+    _detail = null;
+    _power = false;
+    _clearConfirmation();
+    final saved = _saved;
+    if (saved == null && !_layoutInvalid) return;
+    _stored = saved == null ? null : widget.data['layout'];
+    _draft = _original = saved ?? _parseLayout(sidebarDefaultLayout);
+  }
+
+  void _clearDraft() {
+    _draft = _original = _selected = null;
+    _stored = null;
+  }
+
   Future<void> _edit() async {
     if (_busy) return;
     final draft = _draft;
     if (draft == null) {
-      final saved =
-          _saved ??
-          (_layoutInvalid ? _parseLayout(sidebarDefaultLayout) : null);
-      if (saved == null) return;
-      _update(() {
-        _power = false;
-        _clearConfirmation();
-        _original = saved;
-        _stored = widget.data['layout'];
-        _draft = [...saved];
-        _selected = null;
-      });
-    } else if (!_layoutInvalid && listEquals(draft, _original) ||
-        await _send(
-          'sidebar.layout',
-          value: _layoutJson(draft),
-          // No target: overwrite a value saved under an older schema.
-          target: _saved == null ? null : _stored,
-        )) {
-      if (mounted) {
-        _update(() {
-          _draft = _original = _selected = null;
-          _stored = null;
-        });
-      }
+      _update(_beginDraft);
+      if (_draft != null) widget.editor?.begin();
+      return;
     }
+    // Keep the Replace target from the start of this draft across live updates.
+    if (_stored == null || !listEquals(draft, _original)) {
+      final saved = await _send(
+        'sidebar.layout',
+        value: _layoutJson(draft),
+        target: _stored,
+      );
+      if (!mounted || !saved || _draft != draft) return;
+    }
+    _update(_clearDraft);
+    widget.editor?.finish();
+  }
+
+  void _change(void Function(List<_Tile>) change) {
+    final before = _draft;
+    if (_busy || before == null) return;
+    final selected = _selected;
+    final next = [...before];
+    _update(() {
+      change(next);
+      _draft = _sections(next);
+    });
+    final after = _draft!;
+    if (listEquals(before, after)) return;
+    final selection = _selected;
+    widget.editor?.record(
+      owner: this,
+      undo: () => _restore(before, selected),
+      redo: () => _restore(after, selection),
+    );
+  }
+
+  void _restore(List<_Tile> tiles, String? selected) {
+    if (!mounted || _draft == null) return;
+    _update(() {
+      _draft = tiles;
+      _selected = selected;
+    });
   }
 
   /// Moves or adds [id] to where [target] is, taking its size, or to the
   /// end of its own size's section.
   void _place(String id, String? target) {
-    if (_busy) return;
-    _update(() {
-      final draft = _draft!;
+    _change((draft) {
       final targetLarge = draft
           .where((tile) => tile.id == target)
           .firstOrNull
@@ -59,35 +98,31 @@ extension _Editor on _RightSidebarState {
           ? to + 1
           : to;
       draft.insert(math.min(index, draft.length), tile);
-      _draft = _sections(draft);
       _selected = id;
     });
   }
 
   void _remove(String id) {
-    if (_busy) return;
-    _update(() {
-      _draft!.removeWhere((tile) => tile.id == id);
+    _change((draft) {
+      draft.removeWhere((tile) => tile.id == id);
       if (_selected == id) _selected = null;
     });
   }
 
   void _resize(String id) {
-    if (_busy) return;
-    _update(() {
-      final draft = _draft!;
+    _change((draft) {
       final index = draft.indexWhere((tile) => tile.id == id);
       if (index < 0) return;
       // The tile lands where the two sections meet.
       draft[index] = (id: id, large: !draft[index].large);
-      _draft = _sections(draft);
     });
   }
 
   void _reset() {
-    if (_busy) return;
-    _update(() {
-      _draft = _parseLayout(sidebarDefaultLayout);
+    _change((draft) {
+      draft
+        ..clear()
+        ..addAll(_parseLayout(sidebarDefaultLayout));
       _selected = null;
     });
   }
@@ -162,9 +197,7 @@ extension _Editor on _RightSidebarState {
     };
     if (HardwareKeyboard.instance.isShiftPressed) {
       // A tile moves within its own section.
-      _update(
-        () => _draft = _sections(draft..insert(next, draft.removeAt(index))),
-      );
+      _change((tiles) => tiles.insert(next, tiles.removeAt(index)));
     } else {
       _update(() => _selected = draft[next].id);
     }
@@ -197,7 +230,6 @@ extension _Editor on _RightSidebarState {
 
   Widget _editable(_Tile tile, _TileView view, Widget child) => _EditableTile(
     id: tile.id,
-    icon: view.icon,
     selected: _selected == tile.id,
     large: tile.large,
     onSelect: _busy ? null : () => _update(() => _selected = tile.id),
@@ -239,7 +271,10 @@ extension _Editor on _RightSidebarState {
       onWillAcceptWithDetails: (drag) => !_busy && used.contains(drag.data),
       onAcceptWithDetails: (drag) => _remove(drag.data),
       builder: (context, candidates, _) => AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        curve: Easing.emphasizedDecelerate,
         padding: const .all(12),
         decoration: ShapeDecoration(
           color: candidates.isEmpty
@@ -311,6 +346,10 @@ extension _Editor on _RightSidebarState {
       RemyaKeyHint(const ['Shift', 'Arrows'], label: l10n.move),
       RemyaKeyHint(const ['R'], label: l10n.resize),
       RemyaKeyHint(const ['Del'], label: l10n.remove),
+      if (widget.editor != null) ...[
+        RemyaKeyHint(const ['Ctrl', 'Z'], label: l10n.undo),
+        RemyaKeyHint(const ['Ctrl', 'Y'], label: l10n.redo),
+      ],
       RemyaKeyHint(const ['Esc'], label: l10n.done),
     ],
   );
@@ -321,7 +360,6 @@ class _EditableTile extends StatelessWidget {
   const _EditableTile({
     required this.id,
     required this.title,
-    required this.icon,
     required this.selected,
     required this.large,
     required this.child,
@@ -333,7 +371,6 @@ class _EditableTile extends StatelessWidget {
 
   final String id;
   final String title;
-  final IconData icon;
   final bool selected;
   final bool large;
   final Widget child;
@@ -345,15 +382,24 @@ class _EditableTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final draggable = Draggable<String>(
-      data: id,
-      maxSimultaneousDrags: onSelect == null ? 0 : 1,
-      onDragStarted: onSelect,
-      feedback: _DragFeedback(icon: icon),
-      childWhenDragging: Opacity(opacity: .38, child: child),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.grab,
-        child: GestureDetector(onTap: onSelect, child: child),
+    final draggable = LayoutBuilder(
+      builder: (context, bounds) => Draggable<String>(
+        data: id,
+        maxSimultaneousDrags: onSelect == null ? 0 : 1,
+        onDragStarted: onSelect,
+        feedback: _DragFeedback(
+          child: SizedBox.fromSize(size: bounds.biggest, child: child),
+        ),
+        childWhenDragging: CustomPaint(
+          foregroundPainter: _TileOutline(colors.primary),
+          child: Opacity(opacity: .26, child: child),
+        ),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.grab,
+          child: BarEditPress(
+            child: GestureDetector(onTap: onSelect, child: child),
+          ),
+        ),
       ),
     );
     return Semantics(
@@ -377,24 +423,26 @@ class _EditableTile extends StatelessWidget {
                 right: -_outlineGap,
                 bottom: -_outlineGap,
                 child: IgnorePointer(
-                  child: DecoratedBox(
+                  child: AnimatedContainer(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 160),
+                    curve: Easing.emphasizedDecelerate,
                     decoration: ShapeDecoration(
+                      color: colors.primary.withValues(
+                        alpha: candidates.isEmpty ? 0 : .14,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: .circular(
                           (large ? 28 : 26) + _outlineGap,
                         ),
-                        side: BorderSide(
-                          color: candidates.isEmpty
-                              ? colors.primary
-                              : colors.tertiary,
-                          width: 2,
-                        ),
+                        side: BorderSide(color: colors.primary, width: 2),
                       ),
                     ),
                   ),
                 ),
               ),
-            if (selected) ...[
+            if (selected)
               Positioned(
                 // Hit tests only reach inside the tile; the grip paints
                 // further out, on the outline.
@@ -405,35 +453,24 @@ class _EditableTile extends StatelessWidget {
                   child: _ResizeHandle(large: large, onResize: onResize),
                 ),
               ),
-              Positioned(
-                right: -4,
-                top: -4,
-                child: BarTooltip(
-                  message: l10n.remove,
-                  child: Material(
-                    shape: CircleBorder(
-                      side: BorderSide(
-                        color: colors.surfaceContainer,
-                        width: 2,
-                      ),
-                    ),
-                    color: colors.primaryContainer,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onRemove,
-                      child: SizedBox.square(
-                        dimension: 22,
-                        child: Icon(
-                          Icons.remove_rounded,
-                          size: 14,
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
+            Positioned(
+              right: 0,
+              top: 0,
+              child: BarTooltip(
+                message: l10n.removeWithName(name: title),
+                child: InkResponse(
+                  onTap: onRemove,
+                  radius: 12,
+                  child: const SizedBox.square(
+                    dimension: 20,
+                    child: Align(
+                      alignment: .topRight,
+                      child: BarEditBadge(remove: true),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -490,7 +527,10 @@ class _ResizeHandleState extends State<_ResizeHandle> {
               transformHitTests: false,
               child: Center(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  curve: Easing.emphasizedDecelerate,
                   width: _hovered ? 6 : 4,
                   height: _hovered ? 28 : 20,
                   decoration: ShapeDecoration(
@@ -576,7 +616,16 @@ class _AvailableTile extends StatelessWidget {
       child: Draggable<String>(
         data: id,
         maxSimultaneousDrags: onAdd == null ? 0 : 1,
-        feedback: _DragFeedback(icon: icon),
+        feedback: _DragFeedback(
+          child: Material(
+            shape: const CircleBorder(),
+            color: colors.primaryContainer,
+            child: SizedBox.square(
+              dimension: 52,
+              child: Icon(icon, fill: 1, color: colors.onPrimaryContainer),
+            ),
+          ),
+        ),
         childWhenDragging: Opacity(opacity: .38, child: circle),
         child: Column(
           spacing: 6,
@@ -601,23 +650,20 @@ class _AvailableTile extends StatelessWidget {
 }
 
 class _DragFeedback extends StatelessWidget {
-  const _DragFeedback({required this.icon});
+  const _DragFeedback({required this.child});
 
-  final IconData icon;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      shape: const StadiumBorder(),
-      color: colors.primaryContainer,
-      elevation: 3,
-      child: Padding(
-        padding: const .all(14),
-        child: Icon(icon, fill: 1, color: colors.onPrimaryContainer),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    curve: editLiftCurve,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : editLiftDuration,
+    builder: (_, lift, child) => BarEditLift(lift: lift, child: child!),
+    child: child,
+  );
 }
 
 class _TileOutline extends CustomPainter {

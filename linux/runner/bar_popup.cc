@@ -110,6 +110,35 @@ void place_toast(BarPopup* state, FlValue* args) {
   state->vertical_insets = owner_bottom(state) ? 64 : 56;
 }
 
+void BarPopup::set_editing(bool active) {
+  if (editing == active) return;
+  editing = active;
+  auto* bar = GTK_WINDOW(gtk_widget_get_toplevel(GTK_WIDGET(owner)));
+  constexpr int kControlsHeight = 56;  // barGroupControlsHeight in Dart.
+  const int extra = active ? kControlsHeight : 0;
+  // The group controls share the bar view without moving desktop windows.
+  if (active) gtk_layer_set_exclusive_zone(bar, 40);
+  gtk_widget_set_size_request(GTK_WIDGET(bar), -1, 40 + extra);
+  gtk_window_resize(bar, gtk_widget_get_allocated_width(GTK_WIDGET(bar)), 40 + extra);
+  for (auto* dismiss : dismiss_windows) {
+    auto* layer = GTK_WINDOW(dismiss);
+    if (gtk_layer_get_monitor(layer) == gtk_layer_get_monitor(bar)) {
+      gtk_layer_set_margin(layer, owner_bottom(this) ? GTK_LAYER_SHELL_EDGE_BOTTOM
+                                                    : GTK_LAYER_SHELL_EDGE_TOP, extra);
+    }
+  }
+  place_vertical(this, edge_margin() + extra);
+  vertical_insets += active ? kControlsHeight : -kControlsHeight;
+  GdkRectangle monitor;
+  gdk_monitor_get_geometry(gtk_layer_get_monitor(bar), &monitor);
+  const int height = MAX(1, monitor.height - vertical_insets);
+  gtk_widget_set_size_request(GTK_WIDGET(view), width, height);
+  gtk_window_resize(GTK_WINDOW(window), width, height);
+  gtk_layer_set_keyboard_mode(GTK_WINDOW(window),
+      active ? GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE : GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+  if (active) gtk_widget_grab_focus(GTK_WIDGET(view));
+}
+
 void replace_content(BarPopup* state, FlValue* args, bool opening) {
   if (opening) state->deferred_hide = false;
   g_autoptr(FlValue) content = copy_map(args);
@@ -117,6 +146,10 @@ void replace_content(BarPopup* state, FlValue* args, bool opening) {
   fl_value_set_string_take(content, "bottom", fl_value_new_bool(owner_bottom(state)));
   if (state->sidebar) {
     g_autoptr(FlValue) details = copy_map(fl_value_lookup_string(content, "data"));
+    auto* editing = fl_value_lookup_string(details, "editing");
+    const bool active = editing != nullptr && fl_value_get_type(editing) == FL_VALUE_TYPE_BOOL &&
+                        fl_value_get_bool(editing);
+    state->set_editing(active);
     fl_value_set_string_take(details, "keyboardOpen", fl_value_new_bool(open_keyboard != nullptr));
     fl_value_set_string(content, "data", details);
   }
@@ -766,6 +799,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
   gdk_monitor_get_geometry(gtk_layer_get_monitor(owner), &monitor);
   if (panel) {
     // Panels keep their window, so a focused opening must not outlive itself.
+    state->editing = false;
     gtk_layer_set_keyboard_mode(GTK_WINDOW(state->window), GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
     FlValue* details = fl_value_lookup_string(args, "data");
     FlValue* reserved = details != nullptr && fl_value_get_type(details) == FL_VALUE_TYPE_MAP

@@ -279,12 +279,33 @@ extension _PopupActions on _RemyaBarAppState {
     }
   }
 
-  void _onPillReorderStart() {
-    _panelRequest++;
+  Map<String, Object?> get _sidebarData => {
+    'barViewId': _popup.viewId,
+    'editing': _popup.editor.active,
+    if (_sidebarDetail case final detail?) ...{
+      'detail': detail,
+      'detailRequest': _sidebarDetailRequest,
+      'activated': true,
+    },
+    'account': widget.account?.data ?? const {},
+    ...?_sidebar?.data,
+    'keyboardLock': KeyboardLock.instance.until,
+  };
+
+  void _syncEditing() {
     if (_sidebarOpen) {
-      _sidebarOpen = false;
-      _sidebar?.close();
+      _sidebarDetail = null;
+      _updateSidebar();
+    } else if (_popup.editor.active) {
+      final scale = MediaQueryData.fromView(View.of(context)).textScaler
+          .scale(1);
+      unawaited(_toggleSidebar(_RemyaBarAppState._popupAnchor, scale));
     }
+  }
+
+  void _onPillEditStart() {
+    if (_sidebarOpen) return;
+    _panelRequest++;
     if (_notificationsOpen) {
       _notificationsOpen = false;
       unawaited(_syncToasts());

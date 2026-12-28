@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../hyprland/hyprland_backend.dart';
 import '../../widgets/bar_pill.dart';
+import '../../widgets/spatial_spring.dart';
 import 'workspace_preview_data.dart';
 import 'workspace_slot.dart';
 
@@ -295,19 +295,6 @@ class _WorkspaceSlotsState extends State<_WorkspaceSlots> {
       ],
     );
   }
-}
-
-/// A [Curve] that follows a spring over a fixed [duration].
-class SpatialSpring extends Curve {
-  SpatialSpring(this.duration, SpringDescription spring)
-    : _spring = SpringSimulation(spring, 0, 1, 0);
-
-  final Duration duration;
-  final SpringSimulation _spring;
-
-  @override
-  double transformInternal(double t) =>
-      _spring.x(t * duration.inMilliseconds / 1000).clamp(0.0, 1.0);
 }
 
 class _IndicatorTween extends Tween<Rect> {

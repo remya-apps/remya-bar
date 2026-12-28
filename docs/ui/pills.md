@@ -33,24 +33,36 @@ card pill.
 
 ## Reordering
 
-Holding a primary press still on any visible bar pill for 250 ms enters
-reorder mode (`lib/widgets/bar_pill_reorder.dart` and
-`lib/widgets/bar_pill_reorder_model.dart`) whenever at least two pills are
-visible and no external shelf drag is active. Pressing down cancels pending
-hover-card and tooltip timers and gives a subtle 97% press-in cue (including
-when a card is already attached); entering reorder mode closes any open card,
-tooltip, sidebar or notification panel, suppresses hover expansion, cards and
-tooltips, and saves the committed `BarLayout` through
-`SystemBackend.saveLayout` with a revision-checked Core `Replace` (matching
-`BarPillLayoutEditor` in Settings).
+Hold a pill for 250 ms or choose Edit tiles in the sidebar to edit both
+surfaces on the current output. A hold closes hover content and opens both editors
+without lifting a pill. Moving or releasing that same press cannot reorder
+anything. Release and drag with a fresh press, without waiting again.
+Only the sidebar requests keyboard focus. An external shelf drag disables
+pill editing.
 
+The corner × hides a pill in Settings, except for
+the required sidebar pill. Ctrl+Z and Ctrl+Y walk one history of pill and tile
+changes. Pill changes use immediate revision-checked Core Replace writes.
+Done or Escape saves the tile draft and ends both editors, leaving the regular
+sidebar open. Dismissing the panel ends editing and discards unsaved tile edits.
+Pills and tiles share press, lift and badge motion with reduced-motion support.
+
+- **Group controls** appear below each visible group (above a bottom bar).
+  The first button toggles centering. Drag the grip horizontally to move the
+  entire group, keeping its pills and center flag together. The 56 px row
+  is transparent around two standard 40 px Expressive icon buttons with
+  20 px icons and 8 px spacing. The exclusive zone stays at 40 px.
+  In the sidebar every placed tile has a remove badge. Only the selected
+  tile shows the resize handle.
 - **Group trays**: every visible group reveals a concentric 40 px stadium
   tray (`surfaceContainer` with a 1 px `outlineVariant` border, 4 px padding
   around 32 px rest pills). The centered group carries a 20 × 3 px `primary`
   anchor tick on its inner edge. The active target group tints to
   `secondaryContainer` with a 1.5 px `primary` border and opens a dashed
   `primary` placeholder capsule for the dragged pill.
-- **Splitting into a new group**: dragging into the space between two groups
+- **Splitting into a new group**: dragging into the middle third of a narrow gap
+  creates a group. The left and right thirds join the adjacent groups. In wide
+  gaps each join zone is capped at 96 px. A new group target between groups
   or past the first or last group opens a dashed `primaryContainer` capsule
   with a `+` mark (and `New group` when width allows), creating a standalone
   group via `BarLayout.insertGroup` unless the 10-group schema limit would be
@@ -59,7 +71,7 @@ tooltips, and saves the committed `BarLayout` through
   `Springs.expressiveFastSpatial` with a 2 px `primary` ring, elevation shadow
   and `grabbing` cursor, tracking the pointer horizontally with rubber-banded
   vertical damping inside the 40 px bar. Hit-test zones use the resting
-  snapshot captured at drag start with 4 px hysteresis; neighbouring pills and
+  snapshot captured at drag start with up to 4 px of hysteresis; neighbouring pills and
   trays part on `Springs.expressiveFastSpatial`, and releasing glides all
   pills to their final `BarGroupsLayout` positions on
   `Springs.expressiveDefaultSpatial`. Secondary click or pointer cancel

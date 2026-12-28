@@ -7,6 +7,8 @@ import 'package:remya_bar/src/rust/system_bridge/frb_generated.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_bar/features/settings/bar_preferences.dart';
 
+import 'helpers/fake_bar_settings_client.dart';
+
 MediaPlayerSnapshot _player(String status) => .new(
   busName: 'org.mpris.MediaPlayer2.test',
   identity: 'Test',
@@ -184,6 +186,64 @@ _startTimedBackend(WidgetTester tester) async {
 }
 
 void main() {
+  group('layout edits', () {
+    late FakeBarSettingsClient client;
+    late SystemBackend backend;
+
+    setUp(() async {
+      final api = _MediaApi();
+      SystemRustLib.initMock(api: api);
+      client = FakeBarSettingsClient(emitOnReplace: true);
+      backend = SystemBackend(settings: client)..start();
+      addTearDown(() async {
+        backend.dispose();
+        await api.updates.close();
+        await client.close();
+        SystemRustLib.dispose();
+      });
+      await _flush();
+    });
+
+    test('deletion and undo serialize writes and ignore stale reads', () async {
+      final initial = backend.layout;
+      final stale = client.blockRead = Completer<void>();
+      client.signals.add((topic: barLayoutSettingId, value: {}));
+      final gate = client.blockWrite = Completer<void>();
+      final deletion = backend.saveLayout(initial.hidePill('clock'));
+      final undo = backend.saveLayout(initial);
+      expect(backend.layout, initial);
+      expect(client.writes, hasLength(1));
+      gate.complete();
+      await Future.wait([deletion, undo]);
+      expect(client.writes, hasLength(2));
+      expect(client.values['layout'], initial.toJson());
+      final moved = initial.movePill('clock', 0);
+      await backend.saveLayout(moved);
+      final updates = <BarLayout>[];
+      backend.addListener(() => updates.add(backend.layout));
+      stale.complete();
+      await _flush();
+      expect(updates, isNot(contains(initial)));
+      expect(backend.layout, moved);
+      expect(client.values['layout'], moved.toJson());
+    });
+
+    test('a conflict drops queued edits without overwriting Core', () async {
+      final initial = backend.layout;
+      final gate = client.blockWrite = Completer<void>();
+      final deletion = backend.saveLayout(initial.hidePill('clock'));
+      final undo = backend.saveLayout(initial);
+      final external = initial.movePill('clock', 0);
+      client.external('layout', external.toJson());
+      gate.complete();
+      await Future.wait([deletion, undo]);
+      await _flush();
+      expect(client.writes, hasLength(1));
+      expect(backend.layout, external);
+      expect(client.values['layout'], external.toJson());
+    });
+  });
+
   group('playback and settings', () {
     late _MediaApi api;
     late _Settings settings;

@@ -221,7 +221,7 @@ class BarReorderGeometry {
       throw ArgumentError.value(draggedId, 'draggedId', 'Not in visibleGroups');
     }
     draggedPill = found;
-    srcGroupIndex = found.groupIndex;
+    srcGroup = foundGroup;
     srcPillIndex = found.pillIndex;
     originalVisibleSlot = foundVisibleIndex;
     srcWasSingletonVisible = foundGroup.pills.length == 1;
@@ -276,7 +276,8 @@ class BarReorderGeometry {
   final double groupGap;
 
   late final BarPillMetrics draggedPill;
-  late final int srcGroupIndex;
+  late final BarGroupMetrics srcGroup;
+  int get srcGroupIndex => srcGroup.groupIndex;
   late final int srcPillIndex;
   late final int originalVisibleSlot;
   late final bool srcWasSingletonVisible;
@@ -293,111 +294,80 @@ class BarReorderGeometry {
     final count = remainingGroups.length;
     if (count == 0) return const BarDropOriginal();
 
-    final zoneLeft = List<double>.filled(count, 0);
-    final zoneRight = List<double>.filled(count, 0);
-
-    bool gapAllowed(int gapIndex) =>
-        canCreateNewGroup ||
-        (srcWasSingletonVisible && originalGapIndex == gapIndex);
-
-    // Leading edge before remainingGroups[0].
-    final firstLeft = remainingGroups.first.restLeft;
-    if (gapAllowed(0)) {
-      final leadSpace = firstLeft - barPadding;
-      zoneLeft[0] = leadSpace > 24
-          ? firstLeft - _maxJoinPad
-          : math.max(12.0, firstLeft - 4);
-    } else {
-      zoneLeft[0] = double.negativeInfinity;
-    }
-
-    // Interior gaps between remainingGroups[i - 1] and remainingGroups[i].
-    for (var i = 1; i < count; i++) {
-      final prevR = remainingGroups[i - 1].restRight;
-      final nextL = remainingGroups[i].restLeft;
-      final gapW = math.max(0.0, nextL - prevR);
-      if (gapAllowed(i)) {
-        final pad = math.min(_maxJoinPad, gapW * 0.25);
-        zoneRight[i - 1] = prevR + pad;
-        zoneLeft[i] = nextL - pad;
-      } else {
-        final mid = (prevR + nextL) / 2;
-        zoneRight[i - 1] = mid;
-        zoneLeft[i] = mid;
-      }
-    }
-
-    // Trailing edge after remainingGroups.last.
-    final lastRight = remainingGroups.last.restRight;
-    if (gapAllowed(count)) {
-      final trailSpace = contentWidth - barPadding - lastRight;
-      zoneRight[count - 1] = trailSpace > 24
-          ? lastRight + _maxJoinPad
-          : math.min(contentWidth - 12.0, lastRight + 4);
-    } else {
-      zoneRight[count - 1] = double.infinity;
-    }
-
-    // Apply light stickiness to the active zone to avoid 1-pixel boundary flicker.
-    final prevGroupIndex = switch (previous) {
-      BarDropInGroup(:final groupIndex) => remainingGroups.indexWhere(
-        (g) => g.groupIndex == groupIndex,
-      ),
-      BarDropOriginal() when !srcWasSingletonVisible =>
-        remainingGroups.indexWhere((g) => g.groupIndex == srcGroupIndex),
-      _ => -1,
+    final previousGroup = switch (previous) {
+      BarDropInGroup(:final groupIndex) => groupIndex,
+      BarDropOriginal() when !srcWasSingletonVisible => srcGroupIndex,
+      _ => null,
     };
-    final prevGapIndex = switch (previous) {
+    final previousGap = switch (previous) {
       BarDropNewGroup(:final gapIndex) => gapIndex,
-      BarDropOriginal() when srcWasSingletonVisible => originalGapIndex!,
-      _ => -1,
+      BarDropOriginal() when srcWasSingletonVisible => originalGapIndex,
+      _ => null,
     };
 
-    if (prevGroupIndex >= 0) {
-      final leftLimit = prevGroupIndex == 0
-          ? 0.0
-          : (zoneRight[prevGroupIndex - 1] + zoneLeft[prevGroupIndex]) / 2;
-      final rightLimit = prevGroupIndex == count - 1
-          ? contentWidth
-          : (zoneRight[prevGroupIndex] + zoneLeft[prevGroupIndex + 1]) / 2;
-      if (zoneLeft[prevGroupIndex].isFinite) {
-        zoneLeft[prevGroupIndex] = math.max(
-          leftLimit,
-          zoneLeft[prevGroupIndex] - _hysteresis,
-        );
-      }
-      if (zoneRight[prevGroupIndex].isFinite) {
-        zoneRight[prevGroupIndex] = math.min(
-          rightLimit,
-          zoneRight[prevGroupIndex] + _hysteresis,
-        );
-      }
-    } else if (prevGapIndex >= 0) {
-      if (prevGapIndex > 0) {
-        final prevG = remainingGroups[prevGapIndex - 1];
-        zoneRight[prevGapIndex - 1] = math.max(
-          prevG.restLeft,
-          zoneRight[prevGapIndex - 1] - _hysteresis,
-        );
-      }
-      if (prevGapIndex < count) {
-        final nextG = remainingGroups[prevGapIndex];
-        zoneLeft[prevGapIndex] = math.min(
-          nextG.restRight,
-          zoneLeft[prevGapIndex] + _hysteresis,
-        );
+    bool gapAllowed(int index) =>
+        canCreateNewGroup || index == originalGapIndex;
+
+    double joinPadding(
+      BarRemainingGroup group,
+      int gap,
+      double pad,
+      double sticky,
+    ) {
+      if (previousGap == gap) return pad - sticky;
+      if (previousGroup == group.groupIndex) return pad + sticky;
+      return pad;
+    }
+
+    final first = remainingGroups.first;
+    if (gapAllowed(0)) {
+      final pad = first.restLeft - barPadding > 24 ? _maxJoinPad : 4.0;
+      if (pointerX < first.restLeft - joinPadding(first, 0, pad, _hysteresis)) {
+        return _gapTarget(0);
       }
     }
 
-    for (var i = 0; i < count; i++) {
-      if (pointerX < zoneLeft[i]) {
-        return _gapTarget(i);
+    for (var i = 1; i < count; i++) {
+      final left = remainingGroups[i - 1];
+      final right = remainingGroups[i];
+      final gap = right.restLeft - left.restRight;
+      if (!gapAllowed(i)) {
+        if (pointerX <= left.restRight + gap / 2) {
+          return _slotTarget(left, pointerX, previous: previous);
+        }
+        continue;
       }
-      if (pointerX <= zoneRight[i]) {
-        return _slotTarget(remainingGroups[i], pointerX, previous: previous);
+
+      // Reserve the middle third for splitting. A fixed 4 px of stickiness
+      // can swallow the midpoint of a narrow gap when approaching either way.
+      final halfZone = math.max(0.5, gap / 6);
+      final sticky = math.min(_hysteresis, halfZone / 2);
+      // Keep wide empty stretches available for a new group.
+      final pad = math.min(96.0, gap / 2 - halfZone);
+      var end = left.restRight + joinPadding(left, i, pad, sticky);
+      var start = right.restLeft - joinPadding(right, i, pad, sticky);
+      // A lifted singleton may be off-center in the combined gap.
+      if (i == originalGapIndex) {
+        end = math.min(end, draggedPill.left);
+        start = math.max(start, draggedPill.right);
+      }
+      if (pointerX <= end) {
+        return _slotTarget(left, pointerX, previous: previous);
+      }
+      if (pointerX < start) return _gapTarget(i);
+    }
+
+    final last = remainingGroups.last;
+    if (gapAllowed(count)) {
+      final pad = contentWidth - barPadding - last.restRight > 24
+          ? _maxJoinPad
+          : 4.0;
+      if (pointerX >
+          last.restRight + joinPadding(last, count, pad, _hysteresis)) {
+        return _gapTarget(count);
       }
     }
-    return _gapTarget(count);
+    return _slotTarget(last, pointerX, previous: previous);
   }
 
   BarDropTarget _gapTarget(int gapIndex) {
@@ -554,20 +524,16 @@ class BarReorderGeometry {
         ),
       );
     } else if (newGapIndex != null) {
-      final leftBound = newGapIndex == 0
-          ? barPadding
-          : blocks[newGapIndex - 1].right + groupGap;
-      final rightBound = newGapIndex == blocks.length
-          ? contentWidth - barPadding
-          : blocks[newGapIndex].left - groupGap;
-      final availSpace = math.max(0.0, rightBound - leftBound);
-      final width = availSpace >= draggedWidth
-          ? draggedWidth
-          : math.max(_minNewGroupWidth, math.min(draggedWidth, availSpace));
-      final maxLeft = rightBound - width;
-      final desiredLeft = leftBound <= maxLeft
-          ? (pointerX - width / 2).clamp(leftBound, maxLeft)
-          : (leftBound + maxLeft) / 2;
+      final width = math.max(_minNewGroupWidth, draggedWidth);
+      final desiredLeft = pointerX - width / 2;
+      // Make room on both sides of the pointer before enforcing bar bounds.
+      var edge = desiredLeft - groupGap;
+      for (var i = newGapIndex - 1; i >= 0; i--) {
+        final block = blocks[i];
+        if (block.right <= edge) break;
+        block.left = edge - block.width;
+        edge = block.left - groupGap;
+      }
       blocks.insert(
         newGapIndex,
         _Block(

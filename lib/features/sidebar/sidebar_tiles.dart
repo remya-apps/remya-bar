@@ -341,35 +341,40 @@ extension _Tiles on _RightSidebarState {
 
   Widget _tileGrid(List<_Tile> tiles) => LayoutBuilder(
     builder: (context, bounds) {
-      final large = _cellWidth(bounds.maxWidth, _largeColumns);
-      final small = _cellWidth(bounds.maxWidth, _smallColumns);
-      Widget section(Iterable<_Tile> tiles, {Widget? end}) => Wrap(
-        spacing: _tileGap,
-        runSpacing: _tileGap,
-        children: [
-          for (final tile in tiles)
-            SizedBox(
-              key: ValueKey(tile.id),
-              width: tile.large ? large : small,
-              height: tile.large ? _tileHeight : _smallTileHeight,
-              child: _tile(tile),
+      final animate =
+          _draft != null && !MediaQuery.disableAnimationsOf(context);
+      final cells = <Widget>[];
+      double top = 0;
+      for (final large in [true, false]) {
+        final columns = large ? _largeColumns : _smallColumns;
+        final width = _cellWidth(bounds.maxWidth, columns);
+        final height = large || tiles.isEmpty ? _tileHeight : _smallTileHeight;
+        final section = tiles.where((tile) => tile.large == large).toList();
+        final count = section.length + (!large && _draft != null ? 1 : 0);
+        for (var i = 0; i < count; i++) {
+          final tile = section.elementAtOrNull(i);
+          final cellWidth = tiles.isEmpty ? bounds.maxWidth : width;
+          cells.add(
+            AnimatedPositionedDirectional(
+              key: ValueKey(tile?.id ?? "drop-end"),
+              start: (i % columns) * (width + _tileGap),
+              top: top + (i ~/ columns) * (height + _tileGap),
+              duration: animate ? editLiftDuration : Duration.zero,
+              curve: editLiftCurve,
+              child: SizedBox(
+                width: cellWidth,
+                height: height,
+                child: tile == null ? _dropAtEnd(cellWidth) : _tile(tile),
+              ),
             ),
-          ?end,
-        ],
-      );
-      return Column(
-        crossAxisAlignment: .start,
-        spacing: _tileGap,
-        children: [
-          if (tiles.any((tile) => tile.large))
-            section(tiles.where((tile) => tile.large)),
-          section(
-            tiles.where((tile) => !tile.large),
-            end: _draft == null
-                ? null
-                : _dropAtEnd(tiles.isEmpty ? bounds.maxWidth : small),
-          ),
-        ],
+          );
+        }
+        top += (count / columns).ceil() * (height + _tileGap);
+      }
+      return SizedBox(
+        width: bounds.maxWidth,
+        height: top - _tileGap,
+        child: Stack(clipBehavior: .none, children: cells),
       );
     },
   );

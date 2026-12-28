@@ -358,6 +358,7 @@ class _BarPopupAppState extends State<BarPopupApp>
                         actionError: _actionError,
                       )
                     : RightSidebar(
+                        editor: BarPopup.editorFor(details['barViewId']),
                         data: details,
                         onAction: (action) =>
                             widget.channel.invokeMethod<void>('action', action),

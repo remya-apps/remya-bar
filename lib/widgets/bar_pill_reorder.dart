@@ -2,9 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/settings/bar_preference_models.dart';
+import '../l10n/l10n.dart';
+import 'bar_edit_motion.dart';
+import 'bar_edit_session.dart';
 import 'bar_groups_layout.dart';
 import 'bar_pill_reorder_model.dart';
 import 'bar_pill_reorder_overlay.dart';
@@ -12,13 +16,19 @@ import 'bar_pill_slot.dart';
 
 export 'bar_pill_reorder_overlay.dart' show BarReorderScope;
 
-/// How long a primary press must stay still on a pill before reorder drag
-/// mode activates. Shorter than [BarHoverCard]'s 300 ms hover delay.
+part 'bar_pill_reorder_view.dart';
+part 'bar_group_edit.dart';
+
+/// How long a primary press must stay still on a pill before entering
+/// edit mode. Shorter than [BarHoverCard]'s 300 ms hover delay.
 const barPillReorderHoldDuration = Duration(milliseconds: 250);
+
+/// Two standard icon buttons sit 8 px away from the bar and the window edge.
+const barGroupControlsHeight = 56.0;
 
 enum _DragPhase { idle, dragging, settling }
 
-/// Hosts the horizontal scrollable bar pill groups and supports long-press
+/// Hosts the horizontal scrollable bar pill groups and supports edit-mode
 /// drag reordering across pills and groups with spring animations.
 class BarPillReorderArea extends StatefulWidget {
   const BarPillReorderArea({
@@ -30,7 +40,8 @@ class BarPillReorderArea extends StatefulWidget {
     this.barPadding = 24,
     this.enabled = true,
     this.onLayoutChanged,
-    this.onReorderStart,
+    this.onEditStart,
+    this.editor,
   });
 
   final BarLayout layout;
@@ -40,7 +51,8 @@ class BarPillReorderArea extends StatefulWidget {
   final double barPadding;
   final bool enabled;
   final ValueChanged<BarLayout>? onLayoutChanged;
-  final VoidCallback? onReorderStart;
+  final VoidCallback? onEditStart;
+  final BarEditSession? editor;
 
   @override
   State<BarPillReorderArea> createState() => _BarPillReorderAreaState();
@@ -52,7 +64,57 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
   static const _edgeScrollMargin = 48.0;
   static const _edgeScrollSpeed = 360.0;
 
+  late final _editor = widget.editor ?? BarEditSession();
+  final _focus = FocusNode(debugLabel: 'Bar pill editor');
+  BarLayout? _expected;
+  BarLayout? _beforeRemoval;
+  bool get _editing => _editor.active;
+
+  // Keep 8 px between adjacent pairs even under single 32 px pills.
+  double get _groupGap => _editing ? 64 : 16;
+
+  @override
+  void initState() {
+    super.initState();
+    _editor.addListener(_syncEditor);
+  }
+
+  void _syncEditor() {
+    if (!_editing) {
+      _clearHolding();
+      _finishToIdle();
+      _expected = null;
+      _beforeRemoval = null;
+      _focus.unfocus();
+    } else {
+      if (widget.editor == null) _focus.requestFocus();
+      setState(() {});
+    }
+  }
+
+  void _applyEdit(BarLayout next) {
+    if (_phase != _DragPhase.idle) _finishToIdle();
+    _expected = next;
+    widget.onLayoutChanged?.call(next);
+  }
+
+  void _commit(BarLayout next) {
+    final previous = _expected ?? widget.layout;
+    if (!_editing || next == previous) return;
+    _editor.record(
+      owner: this,
+      undo: () => _applyEdit(previous),
+      redo: () => _applyEdit(next),
+    );
+    _expected = next;
+    widget.onLayoutChanged?.call(next);
+  }
+
   final _scroll = ScrollController();
+  final _groupLinks = <int, LayerLink>{};
+  final _groupOffsets = <String, ReorderSpringValue>{};
+  BarReorderGeometry? _moving;
+  int? _destination;
   final _stackKey = GlobalKey();
   final _pillKeys = <String, GlobalKey>{};
   final _slotKeys = <String, GlobalKey>{};
@@ -110,6 +172,26 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
   @override
   void didUpdateWidget(BarPillReorderArea oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    // Keep the old slot mounted so its existing presence animation can collapse.
+    if (widget.layout != oldWidget.layout) {
+      _beforeRemoval =
+          _editing &&
+              widget.layout == _expected &&
+              widget.layout.hidden.length > oldWidget.layout.hidden.length
+          ? oldWidget.layout
+          : null;
+    }
+    if (widget.layout != oldWidget.layout && widget.layout != _expected) {
+      // A Core rollback or another view's edit invalidates our undo chain.
+      _editor.forget(this);
+      _expected = null;
+    }
+    if (_moving != null &&
+        (!widget.enabled || widget.layout != oldWidget.layout)) {
+      _moving = null;
+      _groupOffsets.clear();
+    }
     if (_phase == _DragPhase.dragging) {
       if (!widget.enabled || widget.layout != oldWidget.layout) {
         _cancelDrag();
@@ -125,6 +207,10 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
 
   @override
   void dispose() {
+    _editor.removeListener(_syncEditor);
+    _editor.forget(this);
+    if (widget.editor == null) _editor.dispose();
+    _focus.dispose();
     _ticker.dispose();
     _scroll.dispose();
     super.dispose();
@@ -185,19 +271,28 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
       draggedId: draggedId,
       visibleGroups: groups,
       contentWidth: stack.size.width,
+      groupGap: _groupGap,
       barPadding: widget.barPadding,
     );
   }
 
-  void _startDrag(String id, LongPressStartDetails details) {
-    if (!widget.enabled || _phase != _DragPhase.idle) return;
+  void _enterEditing() {
+    if (!widget.enabled || _editing || _phase != _DragPhase.idle) return;
+    _clearHolding();
+    widget.onEditStart?.call();
+    _editor.begin();
+  }
+
+  void _startDrag(String id, Offset position) {
+    if (!_editing || !widget.enabled || _phase != _DragPhase.idle) return;
+    if (_moving != null) return;
     final geometry = _captureGeometry(id);
     final stack = _stackBox;
     if (geometry == null || stack == null) return;
 
-    widget.onReorderStart?.call();
+    _beforeRemoval = null;
 
-    final local = stack.globalToLocal(details.globalPosition);
+    final local = stack.globalToLocal(position);
     final scrollOffset = _scroll.hasClients ? _scroll.offset : 0.0;
     _pointerContentX = local.dx;
     _pointerViewportX = local.dx - scrollOffset;
@@ -234,7 +329,7 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
     _dragX.snap(geometry.draggedPill.left);
     _dragY.snap(0);
     _lift.snap(0);
-    _chrome.snap(0);
+    _chrome.snap(1);
     _newGroupScale.snap(0);
     _lastNewGroupGap = null;
     if (preview.placeholderLeft case final left?) {
@@ -247,7 +342,6 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
 
     final instant = _reduceMotion;
     _lift.setTarget(1, Springs.expressiveFastSpatial, instant: instant);
-    _chrome.setTarget(1, Springs.expressiveFastSpatial, instant: instant);
 
     setState(() {
       _holdingId = null;
@@ -256,9 +350,6 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
     });
     if (!instant) _ensureTicking();
   }
-
-  void _updateDrag(LongPressMoveUpdateDetails details) =>
-      _updateDragAt(details.globalPosition);
 
   void _updateDragAt(Offset globalPosition) {
     if (_phase != _DragPhase.dragging) return;
@@ -384,12 +475,8 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
       );
     }
 
-    if (instant) {
-      setState(() {});
-    } else {
-      _ensureTicking();
-      setState(() {});
-    }
+    if (!instant) _ensureTicking();
+    setState(() {});
   }
 
   void _clearHolding() {
@@ -409,7 +496,7 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
     }
     final nextLayout = geometry.applyTarget(_target);
     final changed = nextLayout != geometry.initialLayout;
-    if (changed) widget.onLayoutChanged?.call(nextLayout);
+    if (changed) _commit(nextLayout);
     _beginSettle(geometry, changed ? nextLayout : geometry.initialLayout);
   }
 
@@ -453,7 +540,7 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
     _dragY.setTarget(0, Springs.expressiveDefaultSpatial);
     _lift.setTarget(0, Springs.expressiveDefaultSpatial);
     _chrome.setTarget(0, Springs.expressiveFastSpatial);
-    _newGroupScale.setTarget(0, Springs.expressiveFastSpatial);
+    _newGroupScale.snap(0);
 
     setState(() {
       _phase = _DragPhase.settling;
@@ -486,6 +573,8 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
 
   void _finishToIdle() {
     _ticker.stop();
+    _moving = null;
+    _groupOffsets.clear();
     setState(() {
       _phase = _DragPhase.idle;
       _geometry = null;
@@ -505,31 +594,36 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
         ? 1 / 60
         : (elapsed - _lastTick).inMicroseconds / 1e6;
     _lastTick = elapsed;
+    final settling = _phase == _DragPhase.settling;
     final clampedDt = dt.clamp(0.0, 0.05);
 
     var active = false;
-    if (_phase == _DragPhase.dragging) {
+    for (final offset in _groupOffsets.values) {
+      active |= offset.step(clampedDt);
+    }
+    if (_phase == _DragPhase.dragging || _moving != null) {
       active |= _stepEdgeAutoScroll(clampedDt);
     }
 
     active |= _lift.step(clampedDt);
-    active |= _chrome.step(clampedDt);
     active |= _dragX.step(clampedDt);
     active |= _dragY.step(clampedDt);
-    active |= _placeholderLeft.step(clampedDt);
-    active |= _placeholderWidth.step(clampedDt);
-    active |= _newGroupScale.step(clampedDt);
-    active |= _newGroupLeft.step(clampedDt);
-    active |= _newGroupWidth.step(clampedDt);
-
+    active |= _chrome.step(clampedDt);
     for (final s in _pillX.values) {
       active |= s.step(clampedDt);
     }
-    for (final s in _trayLeft.values) {
-      active |= s.step(clampedDt);
-    }
-    for (final s in _trayRight.values) {
-      active |= s.step(clampedDt);
+    if (!settling) {
+      active |= _placeholderLeft.step(clampedDt);
+      active |= _placeholderWidth.step(clampedDt);
+      active |= _newGroupScale.step(clampedDt);
+      active |= _newGroupLeft.step(clampedDt);
+      active |= _newGroupWidth.step(clampedDt);
+      for (final s in _trayLeft.values) {
+        active |= s.step(clampedDt);
+      }
+      for (final s in _trayRight.values) {
+        active |= s.step(clampedDt);
+      }
     }
 
     if (!active) {
@@ -563,228 +657,37 @@ class _BarPillReorderAreaState extends State<BarPillReorderArea>
     if (delta.abs() < 0.01) return false;
     _scroll.jumpTo(next);
     _pointerContentX += delta;
+    if (_moving != null) _previewGroup();
     if (_geometry case final geometry?) {
       _applyDragPointer(geometry);
     }
     return true;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final layout = _displayLayout;
-    final reordering = _phase != _DragPhase.idle;
-    final draggedId = _geometry?.draggedId;
-    final built = <String, Widget?>{
-      for (final group in layout.groups)
-        for (final id in group) id: widget.buildPill(id),
-    };
-
-    // If the dragged pill disappears mid-drag (e.g. timer finished), cancel.
-    if (reordering && draggedId != null && built[draggedId] == null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _phase != _DragPhase.idle) _finishToIdle();
-      });
+  void _hold(String id) {
+    if (_phase == _DragPhase.idle && _holdingId != id) {
+      setState(() => _holdingId = id);
     }
-
-    Widget slotWidget(String id, Widget? child, bool leading) {
-      final isDragged = reordering && id == draggedId;
-      final Widget? slotChild;
-      if (child == null) {
-        slotChild = null;
-      } else if (isDragged) {
-        slotChild = SizedBox(
-          key: _slotKey(id),
-          width: _geometry!.draggedWidth,
-          height: 40,
-        );
-      } else {
-        final keyed = KeyedSubtree(key: _pillKey(id), child: child);
-        final interactive = reordering ? IgnorePointer(child: keyed) : keyed;
-        final dx = reordering && _pillX.containsKey(id)
-            ? _pillX[id]!.value - (_layoutBaseX[id] ?? _pillX[id]!.value)
-            : 0.0;
-        slotChild = KeyedSubtree(
-          key: _slotKey(id),
-          child: dx == 0
-              ? interactive
-              : Transform.translate(offset: Offset(dx, 0), child: interactive),
-        );
-      }
-
-      Widget? content = slotChild;
-      if (widget.enabled && content != null) {
-        content = BarPillReorderTarget(
-          holdDuration: barPillReorderHoldDuration,
-          holding: !reordering && _holdingId == id,
-          reduceMotion: _reduceMotion,
-          onHoldDown: () {
-            if (_phase == _DragPhase.idle && _holdingId != id) {
-              setState(() => _holdingId = id);
-            }
-          },
-          onStart: (details) => _startDrag(id, details),
-          onMoveUpdate: _updateDrag,
-          onEnd: _endDrag,
-          onCancel: _cancelDrag,
-          child: content,
-        );
-      }
-
-      return BarPillSlot(
-        key: ValueKey(id),
-        leading: leading,
-        animateSpacing: !reordering && !_suppressNextPresenceAnim,
-        child: content,
-      );
-    }
-
-    Widget groupWidget(List<String> ids) {
-      final pills = [for (final id in ids) built[id]];
-      return TweenAnimationBuilder<double>(
-        tween: Tween(end: pills.any((p) => p != null) ? 1 : 0),
-        duration: _reduceMotion || reordering || _suppressNextPresenceAnim
-            ? Duration.zero
-            : BarPillSlot.duration,
-        curve: BarPillSlot.curve,
-        builder: (context, presence, child) =>
-            BarGroupPresence(presence: presence, child: child!),
-        child: Row(
-          mainAxisSize: .min,
-          children: [
-            for (final (i, child) in pills.indexed)
-              slotWidget(ids[i], child, pills.take(i).any((p) => p != null)),
-          ],
-        ),
-      );
-    }
-
-    final draggedPill = reordering && draggedId != null
-        ? built[draggedId]
-        : null;
-    final chromeOpacity = _chrome.value.clamp(0.0, 1.0);
-    final lift = _lift.value;
-
-    return BarReorderScope(
-      active: reordering,
-      draggedId: draggedId,
-      child: MouseRegion(
-        cursor: _phase == _DragPhase.dragging
-            ? SystemMouseCursors.grabbing
-            : MouseCursor.defer,
-        child: Listener(
-          onPointerDown: (event) {
-            if (_phase == _DragPhase.dragging &&
-                (event.buttons & kSecondaryMouseButton) != 0) {
-              _cancelDrag();
-            } else if (_phase == _DragPhase.idle &&
-                event.buttons == kPrimaryMouseButton) {
-              _activePointer = event.pointer;
-            }
-          },
-          onPointerMove: (event) {
-            if (_phase == _DragPhase.dragging &&
-                event.pointer == _activePointer) {
-              _updateDragAt(event.position);
-            }
-          },
-          onPointerUp: (event) {
-            if (event.pointer == _activePointer) _endDrag();
-          },
-          onPointerCancel: (event) {
-            if (event.pointer == _activePointer) _cancelDrag();
-          },
-          onPointerSignal: (event) {
-            if (reordering) return;
-            final delta = event is PointerScrollEvent
-                ? event.scrollDelta.dy
-                : 0.0;
-            if (delta == 0 ||
-                !_scroll.hasClients ||
-                _scroll.position.maxScrollExtent == 0) {
-              return;
-            }
-            GestureBinding.instance.pointerSignalResolver.register(event, (_) {
-              final position = _scroll.position;
-              _scroll.jumpTo(
-                (position.pixels + delta).clamp(0.0, position.maxScrollExtent),
-              );
-            });
-          },
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(context)
-                .copyWith(scrollbars: false),
-            child: SingleChildScrollView(
-              controller: _scroll,
-              scrollDirection: .horizontal,
-              physics: reordering ? const NeverScrollableScrollPhysics() : null,
-              child: Stack(
-                key: _stackKey,
-                clipBehavior: .none,
-                children: [
-                  if (reordering && chromeOpacity > 0.005)
-                    Positioned.fill(
-                      key: const ValueKey('reorder-backdrop'),
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: chromeOpacity,
-                          child: BarReorderBackdrop(
-                            preview: _preview,
-                            trayLeft: _trayLeft,
-                            trayRight: _trayRight,
-                            trayPad: _trayPad,
-                            bottom: widget.bottom,
-                            showPlaceholder:
-                                _phase == _DragPhase.dragging &&
-                                _hadPlaceholder,
-                            placeholderLeft: _placeholderLeft.value,
-                            placeholderWidth: _placeholderWidth.value,
-                            newGroupScale: _newGroupScale.value,
-                            newGroupLeft: _newGroupLeft.value,
-                            newGroupWidth: _newGroupWidth.value,
-                          ),
-                        ),
-                      ),
-                    ),
-                  Padding(
-                    key: const ValueKey('reorder-groups'),
-                    padding: .symmetric(horizontal: widget.barPadding),
-                    child: ConstrainedBox(
-                      constraints: .new(
-                        minWidth: widget.availableWidth,
-                        maxHeight: 40,
-                      ),
-                      child: BarGroupsLayout(
-                        center: layout.center,
-                        children: [
-                          for (final ids in layout.groups) groupWidget(ids),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (draggedPill != null && draggedId != null)
-                    Positioned(
-                      key: const ValueKey('reorder-floating'),
-                      left: _dragX.value,
-                      top: _dragY.value,
-                      height: 40,
-                      child: IgnorePointer(
-                        child: Center(
-                          child: BarLiftedPill(
-                            lift: lift,
-                            child: KeyedSubtree(
-                              key: _pillKey(draggedId),
-                              child: draggedPill,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      if (_editing && widget.editor == null) ...{
+        const SingleActivator(LogicalKeyboardKey.escape): _editor.finish,
+        const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+            _editor.undo,
+        const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+            _editor.redo,
+      },
+    },
+    child: Focus(
+      focusNode: _focus,
+      skipTraversal: true,
+      child: LayoutBuilder(
+        builder: (context, bounds) =>
+            _buildBar(context, bounds.maxHeight >= 40 + barGroupControlsHeight),
+      ),
+    ),
+  );
 }

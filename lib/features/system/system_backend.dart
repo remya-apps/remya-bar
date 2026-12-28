@@ -48,7 +48,7 @@ class SystemBackend extends ChangeNotifier {
   StreamSubscription<bool>? _serviceChanges;
   bool _writingPower = false;
   int _powerRevision = 0;
-  bool _writingLayout = false;
+  Future<void>? _layoutWrite;
   int _layoutRevision = 0;
   bool showClockSeconds = true;
   BarLayout layout = BarLayout.defaults;
@@ -296,63 +296,72 @@ class SystemBackend extends ChangeNotifier {
     (next) => bottom = next,
   );
 
-  Future<void> _refreshLayout() {
-    if (_writingLayout) {
+  Future<void> _refreshLayout() async {
+    if (_disposed) return;
+    if (_layoutWrite != null || !_readingPreferences.add('layout')) {
       _stalePreferences.add('layout');
-      return Future.value();
+      return;
     }
-    return _refreshPreference('layout', _preferences.readLayout, () => layout, (
-      next,
-    ) {
-      layout = next;
-      _syncHardwareTimer();
-    });
+    final revision = _layoutRevision;
+    bool current() => !_disposed && revision == _layoutRevision;
+    try {
+      final value = await _preferences.read('layout', isCurrent: current);
+      if (current()) _applyLayout(BarLayout.fromJson(value));
+    } catch (failure) {
+      if (!_disposed) debugPrint('Settings bar layout: $failure');
+    } finally {
+      _readingPreferences.remove('layout');
+      if (_stalePreferences.remove('layout')) unawaited(_refreshLayout());
+    }
   }
 
-  /// Persists a reordered bar [next] layout using a revision-checked Replace,
-  /// applying it optimistically and rolling back if Core rejects or conflicts.
-  Future<void> saveLayout(BarLayout next) async {
-    if (_disposed || _writingLayout || next == layout) return;
-    final json = next.toJson();
-    BarPreferences.validate('layout', json);
-    final previous = layout;
+  void _applyLayout(BarLayout next) {
+    if (_disposed || next == layout) return;
     layout = next;
     _syncHardwareTimer();
     notifyListeners();
-    final writeId = ++_layoutRevision;
-    _writingLayout = true;
+  }
+
+  /// Display each edit immediately. While Replace is pending, [layout] holds
+  /// the latest requested state, including any undo or redo.
+  Future<void> saveLayout(BarLayout next) async {
+    if (_disposed || next == layout) return;
+    BarPreferences.validate('layout', next.toJson());
+    final previous = layout;
+    _layoutRevision++;
+    _applyLayout(next);
+    return _layoutWrite ??= _persistLayout(previous);
+  }
+
+  Future<void> _persistLayout(BarLayout previous) async {
     try {
-      if (_preferences.lastValid('layout') == null) {
-        await _preferences.readLayout();
+      if (_preferences.lastValid('layout') == null &&
+          await _preferences.readLayout() != previous) {
+        throw StateError('Layout changed before the first edit');
       }
-      final saved = BarLayout.fromJson(
-        await _preferences.replace(
-          'layout',
-          json,
-          _preferences.revision('layout'),
-        ),
-      );
-      if (!_disposed && writeId == _layoutRevision && saved != layout) {
-        layout = saved;
-        _syncHardwareTimer();
-        notifyListeners();
+      while (!_disposed && layout != previous) {
+        final requested = layout;
+        previous = BarLayout.fromJson(
+          await _preferences.replace(
+            'layout',
+            requested.toJson(),
+            _preferences.revision('layout'),
+          ),
+        );
+        if (requested == layout) _applyLayout(previous);
       }
     } catch (failure) {
-      if (!_disposed && writeId == _layoutRevision) {
+      if (!_disposed) {
         debugPrint('Settings bar layout save: $failure');
         final fallback = _preferences.lastValid('layout');
-        layout = fallback == null ? previous : BarLayout.fromJson(fallback);
-        _syncHardwareTimer();
-        notifyListeners();
+        _applyLayout(
+          fallback == null ? previous : BarLayout.fromJson(fallback),
+        );
         _stalePreferences.add('layout');
       }
     } finally {
-      if (writeId == _layoutRevision) {
-        _writingLayout = false;
-        if (!_disposed && _stalePreferences.remove('layout')) {
-          unawaited(_refreshLayout());
-        }
-      }
+      _layoutWrite = null;
+      if (_stalePreferences.remove('layout')) unawaited(_refreshLayout());
     }
   }
 

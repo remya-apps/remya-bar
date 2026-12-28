@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:remya_client/remya_client.dart';
 import 'package:remya_ui/remya_ui.dart';
 
+import '../../widgets/bar_edit_session.dart';
+
 /// The owning view supplies the same Settings theme to its popup Flutter view,
 /// and both know which output edge the bar sits on.
 class BarPopupScope extends InheritedWidget {
@@ -46,10 +48,17 @@ class BarPopupScope extends InheritedWidget {
 
 /// Routes popup requests and card state for a single bar view.
 final class BarPopup {
-  BarPopup(this.channel);
+  BarPopup(this.channel, {this.viewId}) {
+    if (viewId case final id?) _editors[id] = editor;
+  }
+
+  final int? viewId;
+  final editor = BarEditSession();
+  static final _editors = <int, BarEditSession>{};
+  static BarEditSession? editorFor(Object? id) => _editors[id];
 
   BarPopup.forView(int viewId)
-    : this(MethodChannel('top.remya.bar/bar/$viewId/popup'));
+    : this(MethodChannel('top.remya.bar/bar/$viewId/popup'), viewId: viewId);
 
   final MethodChannel channel;
   final openCard = ValueNotifier<String?>(null);
@@ -151,6 +160,8 @@ final class BarPopup {
 
   void dispose() {
     _disposed = true;
+    _editors.remove(viewId);
+    editor.dispose();
     openCard.dispose();
   }
 }

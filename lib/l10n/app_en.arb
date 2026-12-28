@@ -751,6 +751,7 @@
   "done": "Done",
   "open": "Open",
   "undo": "Undo",
+  "redo": "Redo",
   "lock": "Lock",
   "suspend": "Suspend",
   "logOut": "Log out",

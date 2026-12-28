@@ -6,6 +6,7 @@ import 'package:remya_ui/remya_ui.dart';
 import '../../bar_content.dart';
 import '../../bar_theme.dart';
 import '../../l10n/l10n.dart';
+import '../../widgets/bar_pill_names.dart';
 import '../ai_usage/ai_usage_backend.dart';
 import '../clock/bar_clock.dart';
 import '../hyprland/hyprland_backend.dart';
@@ -19,22 +20,6 @@ import '../tray/bar_tray.dart';
 import '../tray/tray_backend.dart';
 import '../weather/weather_controller.dart';
 import 'bar_preference_models.dart';
-
-Map<String, String> get barPillNames => {
-  'notifications': l10n.notifications,
-  'window': l10n.activeWindow,
-  'resources': l10n.systemResources,
-  'media': l10n.media,
-  'workspaces': l10n.workspaces,
-  'clock': l10n.clock,
-  'time': l10n.timerAndStopwatch,
-  'shelf': l10n.shelf,
-  'weather': l10n.weather,
-  'tray': l10n.appTray,
-  'ai-usage': l10n.aiUsage,
-  'battery': l10n.battery,
-  'sidebar': l10n.quickSettings,
-};
 
 const _pillIcons = {
   'notifications': Icons.notifications_rounded,

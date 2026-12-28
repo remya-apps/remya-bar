@@ -51,7 +51,7 @@ class BarContent extends StatelessWidget {
     this.tray,
     this.layoutOverride,
     this.onLayoutChanged,
-    this.onReorderStart,
+    this.onEditStart,
   });
 
   final String? error;
@@ -72,7 +72,7 @@ class BarContent extends StatelessWidget {
   final Future<void> Function(Rect, double) onToggleNotifications;
   final BarLayout? layoutOverride;
   final ValueChanged<BarLayout>? onLayoutChanged;
-  final VoidCallback? onReorderStart;
+  final VoidCallback? onEditStart;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -148,20 +148,45 @@ class BarContent extends StatelessWidget {
           (system == null
               ? null
               : (BarLayout next) => unawaited(system!.saveLayout(next)));
-      // Overlong content scrolls instead of squeezing or dropping pills.
-      return BarCardTriggers(
-        clickKinds: {
-          for (final id in layout.clickCards) id == 'clock' ? 'datetime' : id,
-        },
-        child: BarPillReorderArea(
-          layout: layout,
-          availableWidth: width - 48,
-          bottom: BarPopupScope.bottomOf(context),
-          enabled: !shelfDragging && onChanged != null,
-          buildPill: pill,
-          onLayoutChanged: onChanged,
-          onReorderStart: onReorderStart,
-        ),
+      final bottom = BarPopupScope.bottomOf(context);
+      final padding = constraints.maxHeight >= 40 + barGroupControlsHeight
+          ? 32.0
+          : 24.0;
+      return Stack(
+        children: [
+          // The edit controls float outside the 40 px capsule.
+          Positioned(
+            key: const ValueKey('bar-capsule'),
+            left: 0,
+            right: 0,
+            height: 40,
+            top: bottom ? null : 0,
+            bottom: bottom ? 0 : null,
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                shape: const StadiumBorder(),
+              ),
+            ),
+          ),
+          BarCardTriggers(
+            clickKinds: {
+              for (final id in layout.clickCards)
+                id == 'clock' ? 'datetime' : id,
+            },
+            child: BarPillReorderArea(
+              layout: layout,
+              barPadding: padding,
+              availableWidth: (width - 2 * padding).clamp(0.0, width),
+              bottom: bottom,
+              enabled: !shelfDragging && onChanged != null,
+              buildPill: pill,
+              onLayoutChanged: onChanged,
+              onEditStart: onEditStart,
+              editor: BarPopup.maybeOf(context)?.editor,
+            ),
+          ),
+        ],
       );
     },
   );

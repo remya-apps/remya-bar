@@ -15,6 +15,8 @@ import '../../l10n/l10n.dart';
 import '../settings/bar_preferences.dart'
     show BarOsdPreferences, sidebarDefaultLayout;
 
+import '../../widgets/bar_edit_motion.dart';
+import '../../widgets/bar_edit_session.dart';
 import '../../widgets/bar_pill.dart';
 import '../../widgets/bar_refresh_button.dart';
 import '../../widgets/bar_tooltip.dart';
@@ -128,11 +130,13 @@ class RightSidebar extends StatefulWidget {
     required this.data,
     required this.onAction,
     required this.onHeight,
+    this.editor,
   });
 
   final Map<String, Object?> data;
   final Future<void> Function(Map<String, Object?>) onAction;
   final ValueChanged<double> onHeight;
+  final BarEditSession? editor;
 
   @override
   State<RightSidebar> createState() => _RightSidebarState();
@@ -207,6 +211,7 @@ class _RightSidebarState extends State<RightSidebar> {
   @override
   void initState() {
     super.initState();
+    _syncEditor();
     if (_detail != null) widget.onHeight(sidebarSize.height);
     _syncTick();
   }
@@ -227,6 +232,12 @@ class _RightSidebarState extends State<RightSidebar> {
   void didUpdateWidget(RightSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncTick();
+    if (oldWidget.editor != widget.editor) {
+      oldWidget.editor?.forget(this);
+      _clearDraft();
+    }
+    _syncEditor();
+    if (widget.editor?.active == true) return;
     final detail = widget.data['detail'];
     if (detail is String &&
         widget.data['detailRequest'] != oldWidget.data['detailRequest']) {
@@ -236,6 +247,7 @@ class _RightSidebarState extends State<RightSidebar> {
 
   @override
   void dispose() {
+    widget.editor?.forget(this);
     _confirmation?.cancel();
     _tick?.cancel();
     _scroll.dispose();
@@ -323,6 +335,8 @@ class _RightSidebarState extends State<RightSidebar> {
   void _escape() {
     if (_draft != null) {
       unawaited(_edit());
+    } else if (widget.editor?.active == true) {
+      widget.editor!.finish();
     } else {
       unawaited(widget.onAction({'action': 'close'}));
     }
@@ -332,7 +346,15 @@ class _RightSidebarState extends State<RightSidebar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _escape},
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): _escape,
+        if (widget.editor case final editor? when editor.active && !_busy) ...{
+          const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+              editor.undo,
+          const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+              editor.redo,
+        },
+      },
       child: Focus(
         autofocus: true,
         onKeyEvent: (_, event) => _editorKey(event),

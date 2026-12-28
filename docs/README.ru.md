@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 через flake
 
-Добавьте flake релиза в список входов вашего flake NixOS. Модуль включает Remya Core `0.6.0`.
+Добавьте flake релиза в список входов вашего flake NixOS. Модуль включает Remya Core `0.7.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.7.0/remya-bar-0.7.0-nix-x86_64.tar.gz";
 ```
 
 Добавьте `inputs.remya-bar.nixosModules.default` в список `modules` системной конфигурации и пересоберите систему.
 
 ### 1c. Ручная установка в Arch Linux из релизного архива (x86_64)
 
-Сначала установите [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) или новее. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0). Проверьте архив и запустите скрипт `tool/install.py` из архива.
+Сначала установите [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) или новее. Скачайте релизный архив Linux x86_64 и файл `SHA256SUMS` со страницы [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.7.0). Проверьте архив и запустите скрипт `tool/install.py` из архива.
 
 ```bash
 # Проверка контрольной суммы
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Распаковка и установка
-tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
-cd remya_bar-0.6.0-linux-x86_64
+tar --zstd -xf remya_bar-0.7.0-linux-x86_64.tar.zst
+cd remya_bar-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -234,7 +234,7 @@ Shelf принимает файлы и текст перетаскиванием
 
 ## ⚡ Производительность
 
-**v0.6.0**: Резидентная панель в простое занимает 259 MiB и 9.1% одного ядра CPU (3 дисплея, Intel Core Ultra 7 255H).
+**v0.7.0**: Резидентная панель в простое занимает 233 MiB и 6.4% одного ядра CPU (3 дисплея, Intel Core Ultra 7 255H).
 
 ## ⌨️ Разработка
 

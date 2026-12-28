@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 mediante flake
 
-Añade el flake de la versión a las entradas de tu flake de NixOS. El módulo incluye Remya Core `0.6.0`.
+Añade el flake de la versión a las entradas de tu flake de NixOS. El módulo incluye Remya Core `0.7.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.7.0/remya-bar-0.7.0-nix-x86_64.tar.gz";
 ```
 
 Añade `inputs.remya-bar.nixosModules.default` a la lista `modules` de tu configuración y recompila el sistema.
 
 ### 1c. Instalación manual en Arch Linux desde el archivo de lanzamiento (x86_64)
 
-Instala primero [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) o posterior. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
+Instala primero [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) o posterior. Descarga el archivo de lanzamiento para Linux x86_64 y `SHA256SUMS` desde [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.7.0). Verifica el archivo y ejecuta el script incluido `tool/install.py`.
 
 ```bash
 # Verificar la suma de comprobación
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Extraer e instalar
-tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
-cd remya_bar-0.6.0-linux-x86_64
+tar --zstd -xf remya_bar-0.7.0-linux-x86_64.tar.zst
+cd remya_bar-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -234,7 +234,7 @@ Los ajustes de la barra cubren la distribución, el tiempo, las notificaciones y
 
 ## ⚡ Rendimiento
 
-**v0.6.0**: La barra residente usa 259 MiB y el 9.1% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
+**v0.7.0**: La barra residente usa 233 MiB y el 6.4% de un núcleo de CPU en reposo (3 pantallas, Intel Core Ultra 7 255H).
 
 ## ⌨️ Desarrollo
 

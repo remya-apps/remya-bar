@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. NixOS x86_64 über Flake
 
-Füge den Release-Flake zu den Eingaben deines NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.6.0`.
+Füge den Release-Flake zu den Eingaben deines NixOS-Flakes hinzu. Das Modul enthält Remya Core `0.7.0`.
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.7.0/remya-bar-0.7.0-nix-x86_64.tar.gz";
 ```
 
 Füge `inputs.remya-bar.nixosModules.default` zur `modules`-Liste deiner Systemkonfiguration hinzu und baue das System neu.
 
 ### 1c. Manuelle Installation unter Arch Linux aus dem Release-Archiv (x86_64)
 
-Installiere zuerst [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) oder neuer. Lade das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0) herunter. Prüfe das Archiv und führe das mitgelieferte `tool/install.py` aus.
+Installiere zuerst [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) oder neuer. Lade das Linux-x86_64-Release-Archiv und `SHA256SUMS` von [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.7.0) herunter. Prüfe das Archiv und führe das mitgelieferte `tool/install.py` aus.
 
 ```bash
 # Datei-Prüfsumme verifizieren
 sha256sum -c SHA256SUMS --ignore-missing
 
 # Entpacken und installieren
-tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
-cd remya_bar-0.6.0-linux-x86_64
+tar --zstd -xf remya_bar-0.7.0-linux-x86_64.tar.zst
+cd remya_bar-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -234,7 +234,7 @@ Die Leisteneinstellungen umfassen Layout, Wetter, Benachrichtigungen und KI-Kont
 
 ## ⚡ Leistung
 
-**v0.6.0**: Die residente Leiste belegt im Leerlauf 259 MiB und 9.1% eines CPU-Kerns (3 Bildschirme, Intel Core Ultra 7 255H).
+**v0.7.0**: Die residente Leiste belegt im Leerlauf 233 MiB und 6.4% eines CPU-Kerns (3 Bildschirme, Intel Core Ultra 7 255H).
 
 ## ⌨️ Entwicklung
 

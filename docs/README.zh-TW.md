@@ -46,25 +46,25 @@ yay -S remya-bar
 
 ### 1b. 在 NixOS x86_64 上透過 flake 安裝
 
-將發行版 flake 加入 NixOS 設定的 flake 輸入。此模組包含 Remya Core `0.6.0`。
+將發行版 flake 加入 NixOS 設定的 flake 輸入。此模組包含 Remya Core `0.7.0`。
 
 ```nix
-inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.6.0/remya-bar-0.6.0-nix-x86_64.tar.gz";
+inputs.remya-bar.url = "tarball+https://github.com/remya-apps/remya-bar/releases/download/v0.7.0/remya-bar-0.7.0-nix-x86_64.tar.gz";
 ```
 
 將 `inputs.remya-bar.nixosModules.default` 加入系統設定的 `modules` 清單，然後重建系統。
 
 ### 1c. 在 Arch Linux 上使用發行壓縮檔手動安裝（x86_64）
 
-請先安裝 [Remya Core 0.6.0](https://github.com/remya-apps/remya-core/releases/tag/v0.6.0) 或更新版本。從 [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.6.0) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
+請先安裝 [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) 或更新版本。從 [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.7.0) 下載 Linux x86_64 發行壓縮檔和 `SHA256SUMS`，驗證後執行隨附的 `tool/install.py`。
 
 ```bash
 # 校驗檔案雜湊
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 解壓縮並安裝
-tar --zstd -xf remya_bar-0.6.0-linux-x86_64.tar.zst
-cd remya_bar-0.6.0-linux-x86_64
+tar --zstd -xf remya_bar-0.7.0-linux-x86_64.tar.zst
+cd remya_bar-0.7.0-linux-x86_64
 python tool/install.py
 ```
 
@@ -234,7 +234,7 @@ Shelf 接受透過拖放、剪貼簿貼上（Ctrl+V，也支援圖片）或 `rem
 
 ## ⚡ 效能
 
-**v0.6.0**：常駐狀態列在閒置時使用 259 MiB 記憶體和單核 9.1% 的 CPU（3 台顯示器，Intel Core Ultra 7 255H）。
+**v0.7.0**：常駐狀態列在閒置時使用 233 MiB 記憶體和單核 6.4% 的 CPU（3 台顯示器，Intel Core Ultra 7 255H）。
 
 ## ⌨️ 開發
 

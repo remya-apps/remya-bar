@@ -1,11 +1,17 @@
+use std::env;
+use std::ffi::OsStr;
 use std::io::{self, ErrorKind};
 use std::net::{Ipv4Addr, TcpListener};
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::Mutex;
 use tokio::time::timeout;
+
+const FALLBACK_DIRS: &[&str] = &["/opt/brew/bin", "/home/linuxbrew/.linuxbrew/bin"];
 
 struct Server {
     token: String,
@@ -15,8 +21,49 @@ struct Server {
 
 static SERVER: Mutex<Option<Server>> = Mutex::const_new(None);
 
+fn is_executable(path: &Path) -> bool {
+    std::fs::metadata(path)
+        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+}
+
+fn resolve_executable(
+    path_var: Option<&OsStr>,
+    home: Option<&OsStr>,
+    fallbacks: &[&str],
+) -> PathBuf {
+    if let Some(paths) = path_var {
+        for dir in env::split_paths(paths) {
+            let candidate = dir.join("codexbar");
+            if is_executable(&candidate) {
+                return candidate;
+            }
+        }
+    }
+    for dir in fallbacks {
+        let candidate = Path::new(dir).join("codexbar");
+        if is_executable(&candidate) {
+            return candidate;
+        }
+    }
+    if let Some(home) = home {
+        let home_path = Path::new(home);
+        if home_path.is_absolute() {
+            let candidate = home_path.join(".local/bin/codexbar");
+            if is_executable(&candidate) {
+                return candidate;
+            }
+        }
+    }
+    PathBuf::from("codexbar")
+}
+
 fn command() -> Command {
-    let mut command = Command::new("codexbar");
+    let program = resolve_executable(
+        env::var_os("PATH").as_deref(),
+        env::var_os("HOME").as_deref(),
+        FALLBACK_DIRS,
+    );
+    let mut command = Command::new(program);
     command.stdin(Stdio::null()).kill_on_drop(true);
     let parent = std::process::id();
     // Flutter engines may disappear without disposing their Dart objects.
@@ -141,4 +188,82 @@ pub async fn notify(provider: &str, window: &str, threshold: i32) {
         ..Default::default()
     })
     .await;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = env::temp_dir().join(format!(
+            "remya-bar-codexbar-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write_bin(dir: &Path, executable: bool) -> PathBuf {
+        let path = dir.join("codexbar");
+        fs::write(&path, "#!/bin/sh\n").unwrap();
+        let mode = if executable { 0o755 } else { 0o644 };
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+        path
+    }
+
+    #[test]
+    fn resolves_path_before_fallbacks() {
+        let path_dir = temp_dir("path");
+        let fallback_dir = temp_dir("fallback");
+        let in_path = write_bin(&path_dir, true);
+        let _in_fallback = write_bin(&fallback_dir, true);
+
+        let found = resolve_executable(
+            Some(path_dir.as_os_str()),
+            None,
+            &[fallback_dir.to_str().unwrap()],
+        );
+        assert_eq!(found, in_path);
+
+        let _ = fs::remove_dir_all(path_dir);
+        let _ = fs::remove_dir_all(fallback_dir);
+    }
+
+    #[test]
+    fn falls_back_to_brew_and_home_bin_ignoring_non_executable() {
+        let empty = temp_dir("empty");
+        let non_exec = temp_dir("nonexec");
+        let fallback_dir = temp_dir("brew");
+        let _ignored = write_bin(&non_exec, false);
+        let in_fallback = write_bin(&fallback_dir, true);
+
+        let found = resolve_executable(
+            Some(non_exec.as_os_str()),
+            None,
+            &[empty.to_str().unwrap(), fallback_dir.to_str().unwrap()],
+        );
+        assert_eq!(found, in_fallback);
+
+        let home = temp_dir("home");
+        let local_bin = home.join(".local/bin");
+        fs::create_dir_all(&local_bin).unwrap();
+        let in_home = write_bin(&local_bin, true);
+        let found_home = resolve_executable(Some(empty.as_os_str()), Some(home.as_os_str()), &[]);
+        assert_eq!(found_home, in_home);
+
+        let missing =
+            resolve_executable(Some(empty.as_os_str()), Some(OsStr::new("relative")), &[]);
+        assert_eq!(missing, PathBuf::from("codexbar"));
+
+        let _ = fs::remove_dir_all(empty);
+        let _ = fs::remove_dir_all(non_exec);
+        let _ = fs::remove_dir_all(fallback_dir);
+        let _ = fs::remove_dir_all(home);
+    }
 }

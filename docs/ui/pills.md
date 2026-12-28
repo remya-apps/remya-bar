@@ -31,12 +31,48 @@ state layers and focus rings, so the capsule itself draws no state layer and
 no outline. A group with a `BarPillCard` opens and attaches its card like any
 card pill.
 
+## Reordering
+
+Holding a primary press still on any visible bar pill for 250 ms enters
+reorder mode (`lib/widgets/bar_pill_reorder.dart` and
+`lib/widgets/bar_pill_reorder_model.dart`) whenever at least two pills are
+visible and no external shelf drag is active. Pressing down cancels pending
+hover-card and tooltip timers and gives a subtle 97% press-in cue (including
+when a card is already attached); entering reorder mode closes any open card,
+tooltip, sidebar or notification panel, suppresses hover expansion, cards and
+tooltips, and saves the committed `BarLayout` through
+`SystemBackend.saveLayout` with a revision-checked Core `Replace` (matching
+`BarPillLayoutEditor` in Settings).
+
+- **Group trays**: every visible group reveals a concentric 40 px stadium
+  tray (`surfaceContainer` with a 1 px `outlineVariant` border, 4 px padding
+  around 32 px rest pills). The centered group carries a 20 × 3 px `primary`
+  anchor tick on its inner edge. The active target group tints to
+  `secondaryContainer` with a 1.5 px `primary` border and opens a dashed
+  `primary` placeholder capsule for the dragged pill.
+- **Splitting into a new group**: dragging into the space between two groups
+  or past the first or last group opens a dashed `primaryContainer` capsule
+  with a `+` mark (and `New group` when width allows), creating a standalone
+  group via `BarLayout.insertGroup` unless the 10-group schema limit would be
+  exceeded.
+- **Lifted pill and motion**: the grabbed pill lifts to 106% scale on
+  `Springs.expressiveFastSpatial` with a 2 px `primary` ring, elevation shadow
+  and `grabbing` cursor, tracking the pointer horizontally with rubber-banded
+  vertical damping inside the 40 px bar. Hit-test zones use the resting
+  snapshot captured at drag start with 4 px hysteresis; neighbouring pills and
+  trays part on `Springs.expressiveFastSpatial`, and releasing glides all
+  pills to their final `BarGroupsLayout` positions on
+  `Springs.expressiveDefaultSpatial`. Secondary click or pointer cancel
+  reverts without saving; reduced motion snaps immediately.
+
 ## Cards
 
 Card pills follow the rules in [backend.md](../backend.md): hover opens after
 300 ms unless Layout lists the card under `click-cards`, a click (or a
 secondary click with `openOnSecondaryTap`) opens it with keyboard focus, and
-Escape closes a focused card.
+Escape closes a focused card. Hover previews keep keyboard focus in the
+current app until the pointer enters the card. This avoids refocusing the
+underlying window when a pill drag dismisses the preview.
 
 Build variable-height detail cards with `BarCardSections`. Keep the header
 and tab controls mounted as the selected content changes. The shared body

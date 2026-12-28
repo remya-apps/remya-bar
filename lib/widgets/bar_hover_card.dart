@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/popups/bar_card_surface.dart';
 import '../features/popups/bar_popup.dart';
 import '../features/workspaces/workspace_preview_data.dart';
+import 'bar_pill_reorder.dart';
 
 /// A live Flutter card hosted outside the fixed-height bar surface.
 class BarHoverCard extends StatefulWidget {
@@ -54,13 +55,21 @@ class _BarHoverCardState extends State<BarHoverCard> {
   Rect? _lastAnchor;
   BarPopup? _popup;
 
+  bool _reordering = false;
+  bool _pointerDown = false;
+
   void _send(Future<void> request) {
     request.catchError((Object error) => debugPrint('Bar card: $error'));
   }
 
   void _show({bool update = false, bool activated = false}) {
     final popup = _popup;
-    if (popup == null || update && popup.openCard.value != widget.kind) return;
+    if (_reordering ||
+        (!activated && _pointerDown) ||
+        popup == null ||
+        update && popup.openCard.value != widget.kind) {
+      return;
+    }
     final box = context.findRenderObject() as RenderBox?;
     if ((!update && !activated && !_hovered) || box == null || !box.hasSize) {
       return;
@@ -181,6 +190,18 @@ class _BarHoverCardState extends State<BarHoverCard> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final reordering = BarReorderScope.activeOf(context);
+    if (reordering != _reordering) {
+      _reordering = reordering;
+      if (reordering) {
+        _timer?.cancel();
+        if (_popup case final popup? when _shown) {
+          _shown = false;
+          _lastAnchor = null;
+          _send(popup.hide(kind: widget.kind));
+        }
+      }
+    }
     final popup = BarPopup.maybeOf(context);
     if (_popup == popup) return;
     _popup?.openCard.removeListener(_onOpenCard);
@@ -201,29 +222,39 @@ class _BarHoverCardState extends State<BarHoverCard> {
   }
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    onEnter: (_) {
-      _hovered = true;
-      if (_popup case final popup?) _send(popup.enter(kind: widget.kind));
+  Widget build(BuildContext context) => Listener(
+    behavior: .translucent,
+    onPointerDown: (_) {
+      _pointerDown = true;
       _timer?.cancel();
-      if (widget.hoverOpens) {
-        _timer = Timer(const Duration(milliseconds: 300), _show);
-      }
     },
-    onExit: (_) {
-      _hovered = false;
-      _timer?.cancel();
-      if (_popup case final popup? when _shown) {
-        _send(popup.leave(kind: widget.kind));
-      }
-    },
-    child: widget.openOnSecondaryTap
-        ? GestureDetector(
-            behavior: .opaque,
-            onSecondaryTap: _activate,
-            child: _content,
-          )
-        : _content,
+    onPointerUp: (_) => _pointerDown = false,
+    onPointerCancel: (_) => _pointerDown = false,
+    child: MouseRegion(
+      onEnter: (_) {
+        _hovered = true;
+        if (_reordering) return;
+        if (_popup case final popup?) _send(popup.enter(kind: widget.kind));
+        _timer?.cancel();
+        if (widget.hoverOpens && !_pointerDown) {
+          _timer = Timer(const Duration(milliseconds: 300), _show);
+        }
+      },
+      onExit: (_) {
+        _hovered = false;
+        _timer?.cancel();
+        if (_popup case final popup? when _shown) {
+          _send(popup.leave(kind: widget.kind));
+        }
+      },
+      child: widget.openOnSecondaryTap
+          ? GestureDetector(
+              behavior: .opaque,
+              onSecondaryTap: _activate,
+              child: _content,
+            )
+          : _content,
+    ),
   );
 
   Widget get _content => widget.builder != null

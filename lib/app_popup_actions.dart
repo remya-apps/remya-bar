@@ -278,4 +278,21 @@ extension _PopupActions on _RemyaBarAppState {
         throw const FormatException('Invalid notification action');
     }
   }
+
+  void _onPillReorderStart() {
+    _panelRequest++;
+    if (_sidebarOpen) {
+      _sidebarOpen = false;
+      _sidebar?.close();
+    }
+    if (_notificationsOpen) {
+      _notificationsOpen = false;
+      unawaited(_syncToasts());
+    }
+    unawaited(
+      _popup.hide().catchError(
+        (Object error) => debugPrint('Bar reorder hide popup: $error'),
+      ),
+    );
+  }
 }

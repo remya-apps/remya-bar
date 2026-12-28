@@ -6,7 +6,12 @@ import 'package:material_ui/material_ui.dart';
 /// out, so neighbours slide instead of jumping. [leading] adds the gap that
 /// separates this pill from an earlier visible pill in its group.
 class BarPillSlot extends StatefulWidget {
-  const BarPillSlot({super.key, this.child, this.leading = false});
+  const BarPillSlot({
+    super.key,
+    this.child,
+    this.leading = false,
+    this.animateSpacing = true,
+  });
 
   static const gap = 8.0;
   static const duration = Duration(milliseconds: 350);
@@ -14,6 +19,7 @@ class BarPillSlot extends StatefulWidget {
 
   final Widget? child;
   final bool leading;
+  final bool animateSpacing;
 
   @override
   State<BarPillSlot> createState() => _BarPillSlotState();
@@ -64,25 +70,29 @@ class _BarPillSlotState extends State<BarPillSlot>
     final child = _last;
     if (child == null) return const SizedBox.shrink();
     final duration = still ? Duration.zero : BarPillSlot.duration;
+    final gapDuration = widget.animateSpacing ? duration : Duration.zero;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: widget.leading ? BarPillSlot.gap : 0),
-      duration: duration,
+      duration: gapDuration,
       curve: BarPillSlot.curve,
       builder: (context, gap, child) => AnimatedBuilder(
         animation: _curved,
         builder: (context, child) {
           final t = _curved.value;
+          final body = t >= 1
+              ? child!
+              : ClipRect(
+                  child: Align(
+                    widthFactor: t,
+                    child: Opacity(
+                      opacity: t,
+                      child: Transform.scale(scale: .8 + .2 * t, child: child),
+                    ),
+                  ),
+                );
           return Padding(
             padding: .only(left: gap * t),
-            child: ClipRect(
-              child: Align(
-                widthFactor: t,
-                child: Opacity(
-                  opacity: t,
-                  child: Transform.scale(scale: .8 + .2 * t, child: child),
-                ),
-              ),
-            ),
+            child: body,
           );
         },
         child: child,

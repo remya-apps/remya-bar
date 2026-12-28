@@ -111,6 +111,7 @@ void place_toast(BarPopup* state, FlValue* args) {
 }
 
 void replace_content(BarPopup* state, FlValue* args, bool opening) {
+  if (opening) state->deferred_hide = false;
   g_autoptr(FlValue) content = copy_map(args);
   fl_value_set_string_take(content, "opening", fl_value_new_bool(opening));
   fl_value_set_string_take(content, "bottom", fl_value_new_bool(owner_bottom(state)));
@@ -374,9 +375,10 @@ void create_popup(BarPopup* state, bool sidebar, bool tray, bool tooltip, bool t
     gtk_layer_set_keyboard_mode(window, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
   } else {
     gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
+    // Hyprland focuses ON_DEMAND layers on map. Dismissing a focused preview
+    // can send a spurious pointer enter to the app below the bar.
     gtk_layer_set_keyboard_mode(window, tray ? GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE
-        : card ? GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND
-                    : GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+                                             : GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
   }
 
   if (card) {
@@ -689,6 +691,13 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
+  // Adding a popup FlView while button 1 is held on the bar cancels the active
+  // pointer in Flutter's engine, aborting pill long-press reordering.
+  if (root->owner_primary_down &&
+      (tooltip || (card && !focus_requested && !sticky && !dismiss_outside))) {
+    fl_method_call_respond_success(call, nullptr, nullptr);
+    return;
+  }
   if (card && state->visible) state->hide();
   if (shelf) {
     if (root->sidebar_popup != nullptr) root->sidebar_popup->hide();
@@ -730,6 +739,7 @@ void owner_method(FlMethodChannel* channel, FlMethodCall* call, gpointer data) {
     fl_method_call_respond_success(call, nullptr, nullptr);
     return;
   }
+  if (state->deferred_hide && !state->retains_view()) state->destroy_window();
   if (state->window == nullptr) {
     create_popup(state, sidebar, tray, tooltip, false, false, false, notifications);
     if (shelf) prepare_shelf(state);
@@ -848,6 +858,27 @@ void register_bar_popup(FlView* owner, BarViews* views) {
       fl_engine_get_binary_messenger(fl_view_get_engine(owner)),
       name, FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(state->owner_channel, owner_method, state, nullptr);
+  // Track button 1 across the full hold-and-drag lifetime (unlike MultiPress,
+  // GtkGestureDrag does not stop after 400 ms or cancel past 8 px of motion).
+  state->owner_press = gtk_gesture_drag_new(GTK_WIDGET(owner));
+  gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(state->owner_press),
+                                             GTK_PHASE_CAPTURE);
+  gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(state->owner_press), GDK_BUTTON_PRIMARY);
+  g_signal_connect(state->owner_press, "drag-begin",
+                   G_CALLBACK(+[](GtkGestureDrag*, double, double, gpointer data) {
+                     static_cast<BarPopup*>(data)->owner_primary_down = true;
+                   }),
+                   state);
+  g_signal_connect(state->owner_press, "drag-end",
+                   G_CALLBACK(+[](GtkGestureDrag*, double, double, gpointer data) {
+                     static_cast<BarPopup*>(data)->flush_deferred_hides();
+                   }),
+                   state);
+  g_signal_connect(state->owner_press, "cancel",
+                   G_CALLBACK(+[](GtkGesture*, GdkEventSequence*, gpointer data) {
+                     static_cast<BarPopup*>(data)->flush_deferred_hides();
+                   }),
+                   state);
   bar_drag_accept(GTK_WIDGET(owner), state->owner_channel, "bar");
 }
 

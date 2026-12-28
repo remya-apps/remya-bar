@@ -77,6 +77,9 @@ struct BarPopup {
   // Gap from the bar edge; tooltips compute their own from the pill.
   int edge_margin() const { return osd || toast || is_panel() ? 8 : tray || tooltip ? 2 : 0; }
   std::vector<GtkWidget*> dismiss_windows;
+  GtkGesture* owner_press = nullptr;
+  bool owner_primary_down = false;
+  bool deferred_hide = false;
   bool dismissing = false;
   bool owner_hovered = false;
   bool popup_hovered = false;
@@ -107,6 +110,10 @@ struct BarPopup {
     dismissing = false;
   }
   void enter() {
+    if (popup_hovered && visible && is_card(kind_of(content)) &&
+        gtk_layer_get_keyboard_mode(GTK_WINDOW(window)) == GTK_LAYER_SHELL_KEYBOARD_MODE_NONE) {
+      gtk_layer_set_keyboard_mode(GTK_WINDOW(window), GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+    }
     cancel_hide();
     if (!dismissing) return;
     cancel_dismiss();
@@ -120,6 +127,28 @@ struct BarPopup {
     fl_value_set_string_take(args, "open", fl_value_new_bool(open));
     fl_method_channel_invoke_method(owner_channel, "action", args, nullptr, nullptr, nullptr);
   }
+  BarPopup* owner_root() const {
+    return owner == nullptr
+        ? nullptr
+        : static_cast<BarPopup*>(g_object_get_data(G_OBJECT(owner), "remya-popup"));
+  }
+
+  void flush_deferred_hides() {
+    owner_primary_down = false;
+    for (auto* popup : {this, sidebar_popup, notifications_popup, tray_popup,
+                        tooltip_popup, tray_overflow, toast_popup, osd_popup,
+                        keyboard_popup, pinned_popup}) {
+      if (popup == nullptr || !popup->deferred_hide) continue;
+      popup->deferred_hide = false;
+      if (popup->retains_view()) {
+        popup->clear_dismiss_windows();
+        gtk_widget_hide(popup->window);
+      } else {
+        popup->destroy_window();
+      }
+    }
+  }
+
   void hide() {
     cancel_hide();
     cancel_dismiss();
@@ -158,7 +187,18 @@ struct BarPopup {
     }
     if (open_pinned == this) open_pinned = nullptr;
     keyboard.reset();
-    if (window != nullptr && retains_view()) {
+    auto* root = owner_root();
+    if (root != nullptr && root->owner_primary_down && window != nullptr &&
+        gtk_widget_get_visible(window)) {
+      // Hyprland can release the bar's button on unmap or a layer input change.
+      // Clear only Flutter pixels until the owner's press ends.
+      cancel_unmap();
+      end_pending_actions();
+      if (!deferred_hide && ready) {
+        fl_method_channel_invoke_method(channel, "closed", nullptr, nullptr, nullptr, nullptr);
+      }
+      deferred_hide = true;
+    } else if (window != nullptr && retains_view()) {
       clear_dismiss_windows();
       end_pending_actions();
       if (unmap_idle == 0 && gtk_widget_get_visible(window)) {
@@ -190,6 +230,7 @@ struct BarPopup {
     }
   }
   void destroy_window() {
+    deferred_hide = false;
     cancel_hide();
     cancel_unmap();
     cancel_dismiss();
@@ -223,6 +264,7 @@ struct BarPopup {
     delete keyboard_popup;
     delete pinned_popup;
     destroy_window();
+    g_clear_object(&owner_press);
     g_clear_object(&owner_channel);
     g_clear_pointer(&content, fl_value_unref);
   }

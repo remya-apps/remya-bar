@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/popups/bar_card_surface.dart';
 import '../features/popups/bar_popup.dart';
 import 'bar_hover_card.dart';
+import 'bar_pill_reorder.dart';
 
 class BarPillCard {
   const BarPillCard({
@@ -148,7 +149,9 @@ class _BarPillState extends State<BarPill> {
 
   Widget _buildPill(BuildContext context, VoidCallback? onTap) {
     final scheme = widget.scheme ?? Theme.of(context).colorScheme;
+    final reordering = BarReorderScope.activeOf(context);
     final attached =
+        !reordering &&
         widget.card != null &&
         BarPopup.maybeOf(context)?.openCard.value == widget.card!.kind;
     // Only an attached pill takes the card's colours; it needs a popup scope.
@@ -160,19 +163,27 @@ class _BarPillState extends State<BarPill> {
             BarPopupScope.themeOf(context).styleVariant,
             contrastLevel: BarPopupScope.contrastOf(context),
           );
-    final expanded = _hovered || _focused || _pressed || attached;
+    final pressed = !reordering && _pressed;
+    final hovered = !reordering && _hovered;
+    final focused = !reordering && _focused;
+    final expanded = hovered || focused || pressed || attached;
     final base = attached
-        ? cardScheme.surfaceContainer
-        : _pressed
+        ? pressed
+              ? Color.alphaBlend(
+                  scheme.primary.withValues(alpha: .14),
+                  cardScheme.surfaceContainer,
+                )
+              : cardScheme.surfaceContainer
+        : pressed
         ? scheme.primaryContainer
         : widget.toggled == true
         ? scheme.primary
         : widget.color ?? scheme.surfaceContainerHigh;
     final surface =
-        !widget.group && !attached && !_pressed && (_hovered || _focused)
+        !widget.group && !attached && !pressed && (hovered || focused)
         ? Color.alphaBlend(scheme.onSurface.withValues(alpha: .08), base)
         : base;
-    final foreground = _pressed
+    final foreground = pressed
         ? scheme.onPrimaryContainer
         : widget.toggled == true
         ? scheme.onPrimary
@@ -190,7 +201,7 @@ class _BarPillState extends State<BarPill> {
                   top: Radius.circular(attachedPillRadius),
                 )
         : BorderRadius.circular(
-            _pressed
+            pressed
                 ? 12
                 : expanded
                 ? 20
@@ -220,7 +231,7 @@ class _BarPillState extends State<BarPill> {
           decoration: ShapeDecoration(color: surface, shape: shape),
           foregroundDecoration: ShapeDecoration(
             shape: shape.copyWith(
-              side: _focused && !widget.group
+              side: focused && !widget.group
                   ? BorderSide(color: scheme.secondary, width: 3)
                   : .none,
             ),
@@ -235,7 +246,13 @@ class _BarPillState extends State<BarPill> {
                   canRequestFocus: false,
                   skipTraversal: true,
                   onFocusChange: (value) => setState(() => _focused = value),
-                  child: _content(context, duration, expanded, foreground),
+                  child: _content(
+                    context,
+                    duration,
+                    expanded,
+                    pressed,
+                    foreground,
+                  ),
                 )
               else
                 Material(
@@ -250,7 +267,13 @@ class _BarPillState extends State<BarPill> {
                       Colors.transparent,
                     ),
                     splashFactory: NoSplash.splashFactory,
-                    child: _content(context, duration, expanded, foreground),
+                    child: _content(
+                      context,
+                      duration,
+                      expanded,
+                      pressed,
+                      foreground,
+                    ),
                   ),
                 ),
             ],
@@ -266,6 +289,7 @@ class _BarPillState extends State<BarPill> {
     BuildContext context,
     Duration duration,
     bool expanded,
+    bool pressed,
     Color foreground,
   ) => SizedBox(
     height: double.infinity,
@@ -281,7 +305,7 @@ class _BarPillState extends State<BarPill> {
           context,
           BarPillState(
             expanded: expanded,
-            pressed: _pressed,
+            pressed: pressed,
             foreground: foreground,
           ),
         ),

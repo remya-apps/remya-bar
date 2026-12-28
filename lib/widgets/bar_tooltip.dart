@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/popups/bar_popup.dart';
+import 'bar_pill_reorder.dart';
 
 /// A Flutter tooltip hosted outside the bar's fixed-height surface.
 class BarTooltip extends StatefulWidget {
@@ -30,11 +31,13 @@ class _BarTooltipState extends State<BarTooltip> {
   bool _hovered = false;
   bool _focused = false;
   bool _shown = false;
+  bool _reordering = false;
   BarPopup? _popup;
 
   bool get _suppressed =>
-      widget.suppressWhenCardOpen != null &&
-      _popup?.openCard.value == widget.suppressWhenCardOpen;
+      _reordering ||
+      (widget.suppressWhenCardOpen != null &&
+          _popup?.openCard.value == widget.suppressWhenCardOpen);
 
   void _show() {
     final popup = _popup;
@@ -122,6 +125,11 @@ class _BarTooltipState extends State<BarTooltip> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final reordering = BarReorderScope.activeOf(context);
+    if (reordering != _reordering) {
+      _reordering = reordering;
+      _schedule();
+    }
     final popup = BarPopup.maybeOf(context);
     if (popup != _popup) {
       _popup?.openCard.removeListener(_schedule);
@@ -143,26 +151,30 @@ class _BarTooltipState extends State<BarTooltip> {
   @override
   Widget build(BuildContext context) => Semantics(
     tooltip: widget.message,
-    child: MouseRegion(
-      onEnter: (_) {
-        _hovered = true;
-        _schedule();
-      },
-      onExit: (_) {
-        _hovered = false;
-        _schedule();
-      },
-      child: widget.showOnFocus
-          ? Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              onFocusChange: (focused) {
-                _focused = focused;
-                _schedule();
-              },
-              child: widget.child,
-            )
-          : widget.child,
+    child: Listener(
+      behavior: .translucent,
+      onPointerDown: (_) => _hide(),
+      child: MouseRegion(
+        onEnter: (_) {
+          _hovered = true;
+          _schedule();
+        },
+        onExit: (_) {
+          _hovered = false;
+          _schedule();
+        },
+        child: widget.showOnFocus
+            ? Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onFocusChange: (focused) {
+                  _focused = focused;
+                  _schedule();
+                },
+                child: widget.child,
+              )
+            : widget.child,
+      ),
     ),
   );
 }

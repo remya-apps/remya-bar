@@ -48,6 +48,8 @@ class SystemBackend extends ChangeNotifier {
   StreamSubscription<bool>? _serviceChanges;
   bool _writingPower = false;
   int _powerRevision = 0;
+  bool _writingLayout = false;
+  int _layoutRevision = 0;
   bool showClockSeconds = true;
   BarLayout layout = BarLayout.defaults;
   BarResourcePreferences resources = BarResourcePreferences.defaults;
@@ -294,15 +296,65 @@ class SystemBackend extends ChangeNotifier {
     (next) => bottom = next,
   );
 
-  Future<void> _refreshLayout() => _refreshPreference(
-    'layout',
-    _preferences.readLayout,
-    () => layout,
-    (next) {
+  Future<void> _refreshLayout() {
+    if (_writingLayout) {
+      _stalePreferences.add('layout');
+      return Future.value();
+    }
+    return _refreshPreference('layout', _preferences.readLayout, () => layout, (
+      next,
+    ) {
       layout = next;
       _syncHardwareTimer();
-    },
-  );
+    });
+  }
+
+  /// Persists a reordered bar [next] layout using a revision-checked Replace,
+  /// applying it optimistically and rolling back if Core rejects or conflicts.
+  Future<void> saveLayout(BarLayout next) async {
+    if (_disposed || _writingLayout || next == layout) return;
+    final json = next.toJson();
+    BarPreferences.validate('layout', json);
+    final previous = layout;
+    layout = next;
+    _syncHardwareTimer();
+    notifyListeners();
+    final writeId = ++_layoutRevision;
+    _writingLayout = true;
+    try {
+      if (_preferences.lastValid('layout') == null) {
+        await _preferences.readLayout();
+      }
+      final saved = BarLayout.fromJson(
+        await _preferences.replace(
+          'layout',
+          json,
+          _preferences.revision('layout'),
+        ),
+      );
+      if (!_disposed && writeId == _layoutRevision && saved != layout) {
+        layout = saved;
+        _syncHardwareTimer();
+        notifyListeners();
+      }
+    } catch (failure) {
+      if (!_disposed && writeId == _layoutRevision) {
+        debugPrint('Settings bar layout save: $failure');
+        final fallback = _preferences.lastValid('layout');
+        layout = fallback == null ? previous : BarLayout.fromJson(fallback);
+        _syncHardwareTimer();
+        notifyListeners();
+        _stalePreferences.add('layout');
+      }
+    } finally {
+      if (writeId == _layoutRevision) {
+        _writingLayout = false;
+        if (!_disposed && _stalePreferences.remove('layout')) {
+          unawaited(_refreshLayout());
+        }
+      }
+    }
+  }
 
   Future<void> _refreshResources() => _refreshPreference(
     'resources',

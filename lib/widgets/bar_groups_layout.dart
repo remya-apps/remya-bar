@@ -61,6 +61,103 @@ class _GroupParentData extends ContainerBoxParentData<RenderBox> {
   double presence = 1;
 }
 
+/// Computes horizontal positions for pill groups using [BarGroupsLayout]'s
+/// exact spacing and centering rules.
+({List<double> offsets, double width}) layoutBarGroups({
+  required List<double> widths,
+  required List<double> presence,
+  required double available,
+  int? center,
+  double gap = 16,
+}) {
+  // Weight of the gap before each child in [from, to): it fades with the
+  // child and only exists once an earlier child is present.
+  List<double> gaps(int from, int to) {
+    var before = 0.0;
+    final weights = <double>[];
+    for (var i = from; i < to; i++) {
+      weights.add(math.min(presence[i], before));
+      before = math.max(before, presence[i]);
+    }
+    return weights;
+  }
+
+  double need(int from, int to) =>
+      widths.sublist(from, to).fold(0.0, (a, b) => a + b) +
+      gap * gaps(from, to).fold(0.0, (a, b) => a + b);
+
+  final total = need(0, widths.length);
+
+  // Spreads [from, to) across [start, end]. With under one gap's worth of
+  // presence, the leftover space places the group at [single].
+  void spread(
+    List<double> xs,
+    int from,
+    int to,
+    double start,
+    double end,
+    double single,
+  ) {
+    if (from >= to) return;
+    final weights = gaps(from, to);
+    final sum = weights.fold(0.0, (a, b) => a + b);
+    final free =
+        end - start - widths.sublist(from, to).fold(0.0, (a, b) => a + b);
+    var x = start + free * math.max(0, 1 - sum) * single;
+    for (var i = from; i < to; i++) {
+      x += free * weights[i - from] / math.max(1, sum);
+      xs[i] = x;
+      x += widths[i];
+    }
+  }
+
+  List<double> evenly() {
+    final xs = List.filled(widths.length, 0.0);
+    if (total <= available) {
+      spread(xs, 0, widths.length, 0, available, .5);
+      return xs;
+    }
+    // Overflowing groups sit [gap] apart, scaled by presence.
+    final weights = gaps(0, widths.length);
+    var x = 0.0;
+    for (var i = 0; i < widths.length; i++) {
+      x += gap * weights[i];
+      xs[i] = x;
+      x += widths[i];
+    }
+    return xs;
+  }
+
+  final centerFits =
+      center != null &&
+      center < widths.length &&
+      presence[center] > 0 &&
+      math.max(need(0, center), need(center + 1, widths.length)) * 2 +
+              widths[center] +
+              gap * 2 <=
+          available;
+  var xs = evenly();
+  if (centerFits) {
+    final centered = List.filled(widths.length, 0.0);
+    final left = (available - widths[center]) / 2;
+    centered[center] = left;
+    spread(centered, 0, center, 0, left - gap, 0);
+    spread(
+      centered,
+      center + 1,
+      widths.length,
+      left + widths[center] + gap,
+      available,
+      1,
+    );
+    xs = [
+      for (var i = 0; i < xs.length; i++)
+        lerpDouble(xs[i], centered[i], presence[center])!,
+    ];
+  }
+  return (offsets: xs, width: math.max(available, total));
+}
+
 class RenderBarGroups extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _GroupParentData>,
@@ -100,101 +197,20 @@ class RenderBarGroups extends RenderBox
       for (final child in children)
         (child.parentData! as _GroupParentData).presence.clamp(0.0, 1.0),
     ];
-
-    // Weight of the gap before each child in [from, to): it fades with the
-    // child and only exists once an earlier child is present.
-    List<double> gaps(int from, int to) {
-      var before = 0.0;
-      final weights = <double>[];
-      for (var i = from; i < to; i++) {
-        weights.add(math.min(presence[i], before));
-        before = math.max(before, presence[i]);
-      }
-      return weights;
-    }
-
-    double need(int from, int to) =>
-        widths.sublist(from, to).fold(0.0, (a, b) => a + b) +
-        _gap * gaps(from, to).fold(0.0, (a, b) => a + b);
-
-    final available = constraints.minWidth;
-    final total = need(0, children.length);
-
-    // Spreads [from, to) across [start, end]. With under one gap's worth of
-    // presence, the leftover space places the group at [single].
-    void spread(
-      List<double> xs,
-      int from,
-      int to,
-      double start,
-      double end,
-      double single,
-    ) {
-      if (from >= to) return;
-      final weights = gaps(from, to);
-      final sum = weights.fold(0.0, (a, b) => a + b);
-      final free =
-          end - start - widths.sublist(from, to).fold(0.0, (a, b) => a + b);
-      var x = start + free * math.max(0, 1 - sum) * single;
-      for (var i = from; i < to; i++) {
-        x += free * weights[i - from] / math.max(1, sum);
-        xs[i] = x;
-        x += widths[i];
-      }
-    }
-
-    List<double> evenly() {
-      final xs = List.filled(children.length, 0.0);
-      if (total <= available) {
-        spread(xs, 0, children.length, 0, available, .5);
-        return xs;
-      }
-      // Overflowing groups sit [gap] apart, scaled by presence.
-      final weights = gaps(0, children.length);
-      var x = 0.0;
-      for (var i = 0; i < children.length; i++) {
-        x += _gap * weights[i];
-        xs[i] = x;
-        x += widths[i];
-      }
-      return xs;
-    }
-
-    final center = _center;
-    final centerFits =
-        center != null &&
-        center < children.length &&
-        presence[center] > 0 &&
-        math.max(need(0, center), need(center + 1, children.length)) * 2 +
-                widths[center] +
-                _gap * 2 <=
-            available;
-    var xs = evenly();
-    if (centerFits) {
-      final centered = List.filled(children.length, 0.0);
-      final left = (available - widths[center]) / 2;
-      centered[center] = left;
-      spread(centered, 0, center, 0, left - _gap, 0);
-      spread(
-        centered,
-        center + 1,
-        children.length,
-        left + widths[center] + _gap,
-        available,
-        1,
-      );
-      xs = [
-        for (var i = 0; i < xs.length; i++)
-          lerpDouble(xs[i], centered[i], presence[center])!,
-      ];
-    }
+    final laid = layoutBarGroups(
+      widths: widths,
+      presence: presence,
+      available: constraints.minWidth,
+      center: _center,
+      gap: _gap,
+    );
     for (var i = 0; i < children.length; i++) {
       (children[i].parentData! as _GroupParentData).offset = Offset(
-        xs[i],
+        laid.offsets[i],
         (height - children[i].size.height) / 2,
       );
     }
-    size = constraints.constrain(Size(math.max(available, total), height));
+    size = constraints.constrain(Size(laid.width, height));
   }
 
   @override

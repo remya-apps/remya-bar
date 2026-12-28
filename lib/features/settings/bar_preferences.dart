@@ -334,6 +334,7 @@ class BarPreferences {
           valid =
               groups is List &&
               groups.isNotEmpty &&
+              groups.length <= 10 &&
               groups.every(
                 (group) => _strings(
                   group,

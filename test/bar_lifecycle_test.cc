@@ -96,6 +96,33 @@ static bool check_popup_views(MyApplication* app, FlView* owner) {
     root->hide();
   }
   g_assert_cmpuint(released_channels, ==, 6);
+  create_popup(root, false, false, false, false);
+  root->visible = true;
+  gtk_widget_show_all(root->window);
+  root->owner_primary_down = true;
+  root->hide();
+  g_assert_false(root->visible);
+  g_assert_true(gtk_widget_get_mapped(root->window));
+  g_assert_cmpint(gtk_layer_get_keyboard_mode(GTK_WINDOW(root->window)), ==,
+                  GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+  root->flush_deferred_hides();
+  g_assert_null(root->window);
+  g_assert_false(root->owner_primary_down);
+  create_popup(root, false, false, false, false);
+  root->visible = true;
+  root->content = fl_value_new_map();
+  fl_value_set_string_take(root->content, "kind", fl_value_new_string("datetime"));
+  auto* card = GTK_WINDOW(root->window);
+  root->owner_hovered = true;
+  root->enter();
+  g_assert_cmpint(gtk_layer_get_keyboard_mode(card), ==, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+  root->popup_hovered = true;
+  root->enter();
+  g_assert_cmpint(gtk_layer_get_keyboard_mode(card), ==, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+  gtk_layer_set_keyboard_mode(card, GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
+  root->enter();
+  g_assert_cmpint(gtk_layer_get_keyboard_mode(card), ==, GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
+  root->hide();
   show_test_tooltip(root, "Reopened view");
   g_assert_cmpint(fl_view_get_id(root->view), >, first_id);
   g_print("PASS: concurrent popup content, independent dismissal and fresh view ID\n");

@@ -789,6 +789,7 @@ class _RemyaBarAppState extends State<RemyaBarApp> {
                       ),
                 onToggleSidebar: _toggleSidebar,
                 onToggleNotifications: _toggleNotifications,
+                onReorderStart: _onPillReorderStart,
               ),
             ),
           ),

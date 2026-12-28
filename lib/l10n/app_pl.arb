@@ -431,6 +431,7 @@
   "done": "Gotowe",
   "open": "Otwórz",
   "undo": "Cofnij",
+  "redo": "Ponów",
   "lock": "Zablokuj",
   "suspend": "Uśpij",
   "logOut": "Wyloguj",

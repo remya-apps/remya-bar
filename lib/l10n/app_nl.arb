@@ -431,6 +431,7 @@
   "done": "Gereed",
   "open": "Openen",
   "undo": "Ongedaan maken",
+  "redo": "Opnieuw",
   "lock": "Vergrendelen",
   "suspend": "Pauzestand",
   "logOut": "Afmelden",

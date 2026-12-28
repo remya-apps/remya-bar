@@ -431,6 +431,7 @@
   "done": "Concluir",
   "open": "Abrir",
   "undo": "Desfazer",
+  "redo": "Refazer",
   "lock": "Bloquear",
   "suspend": "Suspender",
   "logOut": "Encerrar sessão",

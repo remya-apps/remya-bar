@@ -431,6 +431,7 @@
   "done": "Fertig",
   "open": "Öffnen",
   "undo": "Rückgängig",
+  "redo": "Wiederholen",
   "lock": "Sperren",
   "suspend": "Bereitschaft",
   "logOut": "Abmelden",

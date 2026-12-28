@@ -431,6 +431,7 @@
   "done": "完成",
   "open": "打开",
   "undo": "撤销",
+  "redo": "重做",
   "lock": "锁定",
   "suspend": "挂起",
   "logOut": "注销",

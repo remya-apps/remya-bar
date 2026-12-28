@@ -431,6 +431,7 @@
   "done": "Fine",
   "open": "Apri",
   "undo": "Annulla",
+  "redo": "Ripeti",
   "lock": "Blocca",
   "suspend": "Sospendi",
   "logOut": "Esci",

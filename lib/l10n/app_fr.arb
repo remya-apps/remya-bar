@@ -431,6 +431,7 @@
   "done": "Terminé",
   "open": "Ouvrir",
   "undo": "Annuler",
+  "redo": "Rétablir",
   "lock": "Verrouiller",
   "suspend": "Suspendre",
   "logOut": "Fermer la session",

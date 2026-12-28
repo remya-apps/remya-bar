@@ -116,157 +116,121 @@ Das Shelf nimmt Dateien und Text per Drag-and-drop, aus der Zwischenablage (Ctrl
 ## ✨ Funktionen
 
 <p align="center">
-  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
 - **Eine Leiste pro Monitor**: eine 40-px-Kapsel auf jedem Ausgang, die dem An- und Abstecken von Monitoren folgt.
-- **Konfigurierbares Layout**: Pills sind in Gruppen angeordnet, darunter eine zentrierte Gruppe.
+- **Layoutbearbeitung** lässt dich Pills zwischen Gruppen ziehen, ganze Gruppen verschieben und wählen, welche Gruppe zentriert bleibt.
 - **Material Design 3 Expressive**: Formen, Bewegung und Farben, die über Remya Core mit Remy'a Settings geteilt werden, in Hell und Dunkel.
 - **Rust-Backends**: Hyprland-, Medien-, Benachrichtigungs- und Systemdaten kommen von einer Rust-Engine.
 
 ### Statusleisten-Pills
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="Pills für Benachrichtigungen, aktives Fenster, Ressourcen und Medien" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Benachrichtigungen</strong>: Anzahl ungelesener Meldungen und Nicht-stören-Status</li>
-        <li><strong>Aktives Fenster</strong>: Titel des fokussierten Hyprland-Fensters</li>
-        <li><strong>Systemressourcen</strong>: aktuelle CPU-, Speicher- und Netzwerkraten</li>
-        <li><strong>Medien</strong>: aktueller Titel und Fortschritt, eingefärbt nach dem Cover</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Pills für Arbeitsbereiche und Uhr" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Arbeitsbereiche</strong>: App-Symbole, Fokus- und Dringlichkeitsanzeigen, spezielle Arbeitsbereiche und Fenstervorschauen mit Drag-and-drop zwischen Arbeitsbereichen</li>
-        <li><strong>Uhr</strong>: Uhrzeit und Datum in den gemeinsamen Remya-Formaten</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="Pills für Timer und Ablage" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Timer</strong>: der nächste Countdown, Wecker oder die Stoppuhr</li>
-        <li><strong>Systemablage</strong>: StatusNotifierItem-Symbole und -Menüs, mit Einklappen</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="Pills für KI-Nutzung, Wetter, Akku und Schnelleinstellungen" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>KI-Nutzung</strong>: verbleibendes Kontingent je KI-Abonnement</li>
-        <li><strong>Wetter</strong>: aktuelle Bedingungen von Open-Meteo</li>
-        <li><strong>Akku</strong>: Ladestand und Ladezustand</li>
-        <li><strong>Schnelleinstellungen</strong>: Status von Netzwerk, Bluetooth und Lautstärke</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/group-status.svg" alt="Pills für Benachrichtigungen, aktives Fenster, Ressourcen und Medien" width="713">
+</p>
+
+- **Benachrichtigungen**: Anzahl ungelesener Meldungen und Nicht-stören-Status.
+- **Aktives Fenster**: Titel des fokussierten Hyprland-Fensters.
+- **Systemressourcen**: aktuelle CPU-, Speicher- und Netzwerkraten.
+- **Medien**: aktueller Titel und Fortschritt, eingefärbt nach dem Cover.
+
+<p align="center">
+  <img src="../showcase/images/group-workspaces.svg" alt="Pills für Arbeitsbereiche und Uhr" width="437">
+</p>
+
+- **Arbeitsbereiche**: App-Symbole, Fokus- und Dringlichkeitsanzeigen, spezielle Arbeitsbereiche und Fenstervorschauen mit Drag-and-drop zwischen Arbeitsbereichen.
+- **Uhr**: Uhrzeit und Datum in den gemeinsamen Remya-Formaten.
+
+<p align="center">
+  <img src="../showcase/images/group-time.svg" alt="Pills für Timer und Ablage" width="280">
+</p>
+
+- **Timer**: der nächste Countdown, Wecker oder die Stoppuhr.
+- **Systemablage**: StatusNotifierItem-Symbole und -Menüs, mit Einklappen.
+
+<p align="center">
+  <img src="../showcase/images/group-system.svg" alt="Pills für KI-Nutzung, Wetter, Akku und Schnelleinstellungen" width="475">
+</p>
+
+- **KI-Nutzung**: verbleibendes Kontingent je KI-Abonnement.
+- **Wetter**: aktuelle Bedingungen von Open-Meteo.
+- **Akku**: Ladestand und Ladezustand.
+- **Schnelleinstellungen**: Status von Netzwerk, Bluetooth und Lautstärke.
 
 Das **Shelf** enthält Dateien, Text und neue Downloads. Ohne Inhalt bleibt es kompakt und zeigt mit Inhalt eine Vorschau neben der Liste.
 
 ### Hover-Karten
 
-Jede Pill öffnet eine Detailkarte, die aus ihr herauswächst.
+Das Überfahren einer Pill mit dem Zeiger klappt ihre Detailkarte auf.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-resources.svg" alt="Karte der Systemressourcen" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-media.svg" alt="Medienkarte" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Systemmonitor</b>: Verlauf von CPU, GPU, Speicher und Netzwerk</sub></td>
-    <td align="center"><sub><b>Medien</b>: Farben des Albumcovers, Spulen und Ausgabelautstärke</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-ai-usage.svg" alt="Karte der KI-Nutzung" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-weather.svg" alt="Wetterkarte" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>KI-Nutzung</b>: Sitzungs- und Wochenkontingente, Rücksetzzeiten und Ausgaben je Anbieter</sub></td>
-    <td align="center"><sub><b>Wetter</b>: Gefühlte Temperatur, Luftfeuchtigkeit, Wind, Sonnenauf- und -untergang sowie ein stündliches Diagramm von Temperatur und Niederschlag</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-time.svg" alt="Zeitkarte" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-battery.svg" alt="Akkukarte" width="100%">
-      <br><br>
-      <img src="../showcase/images/time-pinned.svg" alt="Angehefteter Timer" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Timer</b>: Countdowns, Wecker und eine Stoppuhr</sub></td>
-    <td align="center"><sub><b>Akku &amp; angeheftete Timer</b>: Leistungsaufnahme, Zustand und Energieprofile; auf dem Desktop angeheftete Timer</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="../showcase/images/card-clock.svg" alt="Uhrkarte mit Kalender und Aufgaben" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Uhr</b>: Ortszeit, Google Kalender und Google Tasks mit einer lokalen Liste für laufende Aufgaben</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/card-resources.svg" alt="Karte der Systemressourcen" width="420" align="middle">
+  <img src="../showcase/images/card-ai-usage.svg" alt="Karte der KI-Nutzung" width="420" align="middle">
+</p>
+
+- **Systemmonitor** zeichnet CPU-, GPU-, Speicher- und Netzwerkaktivität.
+- **KI-Nutzung** zeigt Sitzungs- und Wochenkontingente, Rücksetzzeiten und Ausgaben je Anbieter.
+
+<p align="center">
+  <img src="../showcase/images/card-media.svg" alt="Medienkarte" width="420" align="middle">
+  <img src="../showcase/images/card-battery.svg" alt="Akkukarte" width="420" align="middle">
+</p>
+
+- **Medien** nutzen die Farben des Albumcovers und enthalten Wiedergabe, Spulen und Lautstärkeregler.
+- **Akku** zeigt Leistungsaufnahme, Akkuzustand und Energieprofile.
+
+<p align="center">
+  <img src="../showcase/images/card-weather.svg" alt="Wetterkarte" width="420" align="middle">
+  <img src="../showcase/images/card-time.svg" alt="Zeitkarte" width="420" align="middle">
+</p>
+
+- **Wetter** zeigt die gefühlte Temperatur, Luftfeuchtigkeit, Sonnenauf- und -untergang sowie stündliche Temperatur und Niederschlag.
+- **Timer** umfassen Countdowns, Wecker und eine Stoppuhr. Ein Countdown kann auf dem Desktop angeheftet bleiben.
+
+<p align="center">
+  <img src="../showcase/images/time-pinned.svg" alt="Angehefteter Timer" width="312">
+</p>
+
+<p align="center">
+  <img src="../showcase/images/card-clock.svg" alt="Uhrkarte mit Kalender und Aufgaben" width="896">
+</p>
+
+Die **Uhr**-Karte vereint Ortszeit, Google Kalender und Google Tasks. Aufgaben sind in In Arbeit, Heute, Anstehend und Später gruppiert.
 
 ### Schnelleinstellungen &amp; Benachrichtigungen
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/sidebar.svg" alt="Schnelleinstellungen" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/notifications.svg" alt="Benachrichtigungszentrale" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Schnelleinstellungen</b>: Helligkeit, Lautstärke, Mikrofon, Konnektivität und anpassbare Kacheln, darunter eine Verknüpfung zum Bildschirmlineal von Remya Screen Capture</sub></td>
-    <td align="center"><sub><b>Benachrichtigungszentrale</b>: nach App gruppierte Benachrichtigungen, mit manuellem, geplantem und Vollbild-Nicht-stören</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/sidebar.svg" alt="Schnelleinstellungen" width="420">
+  <img src="../showcase/images/notifications.svg" alt="Benachrichtigungszentrale" width="420">
+</p>
+
+- **Schnelleinstellungen** steuern Helligkeit, Lautstärke, Mikrofon und Konnektivität. Anpassbare Kacheln umfassen eine Verknüpfung zum Bildschirmlineal von Remya Screen Capture.
+- **Benachrichtigungszentrale** gruppiert Benachrichtigungen nach App. Nicht stören kann manuell, nach Zeitplan oder bei einem Vollbildfenster laufen.
+
+<p align="center">
+  <img src="../showcase/images/sidebar-edit.svg" alt="Kacheleditor der Schnelleinstellungen mit großen und kompakten Kacheln" width="420">
+</p>
+
+Leiste und Schnelleinstellungen teilen einen Bearbeitungsmodus. Du kannst Kacheln in der Größe ändern, neu anordnen, hinzufügen oder entfernen und Änderungen an Pills und Kacheln rückgängig machen oder wiederholen.
 
 ### Bildschirmanzeige &amp; Ablagemenüs
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="../showcase/images/osd-volume.svg" alt="Lautstärke-OSD" width="260">
-      <br>
-      <img src="../showcase/images/osd-brightness.svg" alt="Helligkeits-OSD" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="../showcase/images/tray-menu.svg" alt="Ablagemenü" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>: Lautstärke mit Verstärkung sowie Hardware- oder Software-Helligkeit</sub></td>
-    <td align="center"><sub><b>Ablagemenüs</b>: App-Menüs im eigenen Thema der Leiste</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/osd-volume.svg" alt="Lautstärke-OSD" width="260" align="middle">
+  <img src="../showcase/images/osd-brightness.svg" alt="Helligkeits-OSD" width="260" align="middle">
+  <img src="../showcase/images/tray-menu.svg" alt="Ablagemenü" width="240" align="middle">
+</p>
+
+Die **Bildschirmanzeige** zeigt die Lautstärke einschließlich Verstärkung sowie Hardware- oder Software-Helligkeit. **Ablagemenüs** nutzen das Thema der Leiste.
 
 ### Einstellungen
 
 <p align="center">
-  <img src="../showcase/images/settings-layout.svg" alt="Leisteneinstellungen, Seite Layout" width="100%">
+  <img src="../showcase/images/settings-layout.svg" alt="Leisteneinstellungen, Seite Layout" width="1100">
 </p>
 
-Ein eigenes Einstellungsfenster umfasst Layout, Wetter, Benachrichtigungen und KI-Kontingentringe, und Änderungen gelten sofort.
+Die Leisteneinstellungen umfassen Layout, Wetter, Benachrichtigungen und KI-Kontingentringe. Die Oberfläche folgt der Spracheinstellung von Remya Core und unterstützt 20 Gebietsschemata.
 
 ## ⚡ Leistung
 

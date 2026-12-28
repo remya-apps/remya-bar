@@ -116,157 +116,121 @@ Shelf は、ドラッグアンドドロップ、クリップボードからの�
 ## ✨ 機能
 
 <p align="center">
-  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
 - **モニタごとに 1 本のバー**: 各出力に 40 px のカプセルを置き、モニタのホットプラグに追従します。
-- **設定できるレイアウト**: ピルはグループに並べ、中央に 1 グループを置きます。
+- **レイアウト編集**: グループ間でピルをドラッグし、グループ全体を移動し、中央に置くグループを選べます。
 - **Material Design 3 Expressive**: 形状、動き、色を Remya Core 経由で Remy'a Settings と共有し、ライトとダークに対応します。
 - **Rust バックエンド**: Hyprland、メディア、通知、システムデータは Rust エンジンから得ます。
 
 ### ステータスバーのピル
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="通知、アクティブウィンドウ、リソース、メディアのピル" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>通知</strong>：未読数とおやすみモードの状態</li>
-        <li><strong>アクティブウィンドウ</strong>：フォーカス中の Hyprland ウィンドウのタイトル</li>
-        <li><strong>システムリソース</strong>：CPU、メモリ、ネットワーク速度のリアルタイム表示</li>
-        <li><strong>メディア</strong>：再生中の曲とその進行。色はアートワークに合わせます</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="ワークスペースと時計のピル" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>ワークスペース</strong>：アプリアイコン、フォーカスと緊急の表示、特別なワークスペース、ワークスペース間でドラッグアンドドロップできるウィンドウプレビュー</li>
-        <li><strong>時計</strong>：Remya 共通形式の時刻と日付</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="タイマーとトレイのピル" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>タイマー</strong>：次のカウントダウン、アラーム、またはストップウォッチ</li>
-        <li><strong>システムトレイ</strong>：StatusNotifierItem のアイコンとメニュー。折りたたみに対応</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="AI 使用量、天気、バッテリー、クイック設定のピル" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>AI 使用量</strong>：AI サブスクリプションごとの残りクォータ</li>
-        <li><strong>天気</strong>：Open-Meteo の現在の気象</li>
-        <li><strong>バッテリー</strong>：残量と充電状態</li>
-        <li><strong>クイック設定</strong>：ネットワーク、Bluetooth、音量の状態</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/group-status.svg" alt="通知、アクティブウィンドウ、リソース、メディアのピル" width="713">
+</p>
+
+- **通知**: 未読数とおやすみモードの状態。
+- **アクティブウィンドウ**: フォーカス中の Hyprland ウィンドウのタイトル。
+- **システムリソース**: CPU、メモリ、ネットワーク速度のリアルタイム表示。
+- **メディア**: 再生中の曲とその進行。色はアートワークに合わせます。
+
+<p align="center">
+  <img src="../showcase/images/group-workspaces.svg" alt="ワークスペースと時計のピル" width="437">
+</p>
+
+- **ワークスペース**: アプリアイコン、フォーカスと緊急の表示、特別なワークスペース、ワークスペース間でドラッグアンドドロップできるウィンドウプレビュー。
+- **時計**: Remya 共通形式の時刻と日付。
+
+<p align="center">
+  <img src="../showcase/images/group-time.svg" alt="タイマーとトレイのピル" width="280">
+</p>
+
+- **タイマー**: 次のカウントダウン、アラーム、またはストップウォッチ。
+- **システムトレイ**: StatusNotifierItem のアイコンとメニュー。折りたたみに対応。
+
+<p align="center">
+  <img src="../showcase/images/group-system.svg" alt="AI 使用量、天気、バッテリー、クイック設定のピル" width="475">
+</p>
+
+- **AI 使用量**: AI サブスクリプションごとの残りクォータ。
+- **天気**: Open-Meteo の現在の気象。
+- **バッテリー**: 残量と充電状態。
+- **クイック設定**: ネットワーク、Bluetooth、音量の状態。
 
 **Shelf** はファイル、テキスト、新しいダウンロードを保持します。空のときはコンパクトなままで、項目があるとリストの横にプレビューを表示します。
 
 ### ホバーカード
 
-各ピルは、そこから伸びる詳細カードを開きます。
+ピルにポインタを重ねると、その詳細カードが展開されます。
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-resources.svg" alt="システムリソースカード" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-media.svg" alt="メディアカード" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>システムモニタ</b>：CPU、GPU、メモリ、ネットワークの履歴</sub></td>
-    <td align="center"><sub><b>メディア</b>：アルバムアートの色、シーク、出力音量</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-ai-usage.svg" alt="AI 使用量カード" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-weather.svg" alt="天気カード" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>AI 使用量</b>：プロバイダごとのセッションおよび週間クォータ、リセット時刻、支出</sub></td>
-    <td align="center"><sub><b>天気</b>：体感温度、湿度、風、日の出と日の入り、気温と降水の 1 時間ごとのグラフ</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-time.svg" alt="時間カード" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-battery.svg" alt="バッテリーカード" width="100%">
-      <br><br>
-      <img src="../showcase/images/time-pinned.svg" alt="ピン留めしたタイマー" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>タイマー</b>：カウントダウン、アラーム、ストップウォッチ</sub></td>
-    <td align="center"><sub><b>バッテリーとピン留めタイマー</b>：消費電力、健全性、電源プロファイル。デスクトップにピン留めしたタイマー</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="../showcase/images/card-clock.svg" alt="カレンダーとタスク付きの時計カード" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>時計</b>：現地時刻、Google カレンダー、Google ToDo リスト、ローカルの作業中リスト</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/card-resources.svg" alt="システムリソースカード" width="420" align="middle">
+  <img src="../showcase/images/card-ai-usage.svg" alt="AI 使用量カード" width="420" align="middle">
+</p>
+
+- **システムモニタ**は CPU、GPU、メモリ、ネットワークの活動をグラフで示します。
+- **AI 使用量**はプロバイダごとのセッションおよび週間クォータ、リセット時刻、支出を表示します。
+
+<p align="center">
+  <img src="../showcase/images/card-media.svg" alt="メディアカード" width="420" align="middle">
+  <img src="../showcase/images/card-battery.svg" alt="バッテリーカード" width="420" align="middle">
+</p>
+
+- **メディア**はアルバムアートの色を使い、再生、シーク、音量の操作を含みます。
+- **バッテリー**は消費電力、バッテリーの健全性、電源プロファイルを表示します。
+
+<p align="center">
+  <img src="../showcase/images/card-weather.svg" alt="天気カード" width="420" align="middle">
+  <img src="../showcase/images/card-time.svg" alt="時間カード" width="420" align="middle">
+</p>
+
+- **天気**は体感温度、湿度、日の出と日の入り、1 時間ごとの気温と降水を表示します。
+- **タイマー**はカウントダウン、アラーム、ストップウォッチを含みます。カウントダウンはデスクトップにピン留めしたままにできます。
+
+<p align="center">
+  <img src="../showcase/images/time-pinned.svg" alt="ピン留めしたタイマー" width="312">
+</p>
+
+<p align="center">
+  <img src="../showcase/images/card-clock.svg" alt="カレンダーとタスク付きの時計カード" width="896">
+</p>
+
+**時計**カードは現地時刻、Google カレンダー、Google ToDo リストをまとめます。タスクは作業中、今日、今後、後でにグループ分けされます。
 
 ### クイック設定と通知
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/sidebar.svg" alt="クイック設定パネル" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/notifications.svg" alt="通知センター" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>クイック設定</b>：明るさ、音量、マイク、接続状態、カスタマイズできるタイル。Remya Screen Capture の画面定規へのショートカットを含む</sub></td>
-    <td align="center"><sub><b>通知センター</b>：アプリごとにまとめた通知。手動、スケジュール、フルスクリーンのおやすみモードに対応</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/sidebar.svg" alt="クイック設定パネル" width="420">
+  <img src="../showcase/images/notifications.svg" alt="通知センター" width="420">
+</p>
+
+- **クイック設定**は明るさ、音量、マイク、接続を操作します。カスタマイズできるタイルには Remya Screen Capture の画面定規へのショートカットが含まれます。
+- **通知センター**は通知をアプリごとにまとめます。おやすみモードは手動、スケジュール、またはウィンドウがフルスクリーンになったときに実行できます。
+
+<p align="center">
+  <img src="../showcase/images/sidebar-edit.svg" alt="大きなタイルとコンパクトなタイルがあるクイック設定のタイルエディタ" width="420">
+</p>
+
+バーとクイック設定は編集モードを共有します。タイルのサイズ変更、並べ替え、追加、削除ができ、ピルとタイルの両方の変更を元に戻したりやり直したりできます。
 
 ### オンスクリーンディスプレイとトレイメニュー
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260">
-      <br>
-      <img src="../showcase/images/osd-brightness.svg" alt="明るさ OSD" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="../showcase/images/tray-menu.svg" alt="トレイメニュー" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>：ブースト付きの音量と、ハードウェアまたはソフトウェアの明るさ</sub></td>
-    <td align="center"><sub><b>トレイメニュー</b>：バー自身のテーマで表示するアプリメニュー</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260" align="middle">
+  <img src="../showcase/images/osd-brightness.svg" alt="明るさ OSD" width="260" align="middle">
+  <img src="../showcase/images/tray-menu.svg" alt="トレイメニュー" width="240" align="middle">
+</p>
+
+**オンスクリーンディスプレイ**はブーストを含む音量と、ハードウェアまたはソフトウェアの明るさを表示します。**トレイメニュー**はバーのテーマを使います。
 
 ### 設定
 
 <p align="center">
-  <img src="../showcase/images/settings-layout.svg" alt="バーの設定、レイアウトページ" width="100%">
+  <img src="../showcase/images/settings-layout.svg" alt="バーの設定、レイアウトページ" width="1100">
 </p>
 
-専用の設定ウィンドウでレイアウト、天気、通知、AI クォータリングを扱い、変更はすぐに反映されます。
+バーの設定はレイアウト、天気、通知、AI クォータリングを扱います。インターフェースは Remya Core の言語設定に従い、20 のロケールに対応します。
 
 ## ⚡ パフォーマンス
 

@@ -116,157 +116,121 @@ Shelf acepta archivos y texto arrastrándolos, pegándolos desde el portapapeles
 ## ✨ Características
 
 <p align="center">
-  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
 - **Una barra por monitor**: una cápsula de 40 px en cada salida, que sigue la conexión en caliente de los monitores.
-- **Distribución configurable**: las cápsulas se ordenan en grupos, con un grupo centrado.
+- **Edición de la distribución** permite arrastrar cápsulas entre grupos, mover grupos enteros y elegir qué grupo permanece centrado.
 - **Material Design 3 Expressive**: formas, movimiento y colores compartidos con Remy'a Settings a través de Remya Core, en claro y oscuro.
 - **Backends en Rust**: Hyprland, medios, notificaciones y datos del sistema proceden de un motor en Rust.
 
 ### Cápsulas de la barra de estado
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="Cápsulas de notificaciones, ventana activa, recursos y medios" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Notificaciones</strong>: recuento de no leídas y estado de No molestar</li>
-        <li><strong>Ventana activa</strong>: título de la ventana de Hyprland con el foco</li>
-        <li><strong>Recursos del sistema</strong>: tasas en vivo de CPU, memoria y red</li>
-        <li><strong>Medios</strong>: la pista actual y su progreso, teñidos por la carátula</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Cápsulas de espacios de trabajo y reloj" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Espacios de trabajo</strong>: iconos de apps, indicadores de foco y urgencia, espacios especiales y vistas previas de ventanas con arrastre entre espacios</li>
-        <li><strong>Reloj</strong>: hora y fecha en los formatos compartidos de Remya</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="Cápsulas de temporizador y bandeja" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Temporizadores</strong>: la siguiente cuenta atrás, alarma o cronómetro</li>
-        <li><strong>Bandeja del sistema</strong>: iconos y menús StatusNotifierItem, con plegado</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="Cápsulas de uso de IA, tiempo, batería y Ajustes rápidos" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Uso de IA</strong>: cuota restante por suscripción de IA</li>
-        <li><strong>Tiempo</strong>: condiciones actuales de Open-Meteo</li>
-        <li><strong>Batería</strong>: nivel de carga y estado de carga</li>
-        <li><strong>Ajustes rápidos</strong>: estado de red, Bluetooth y volumen</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/group-status.svg" alt="Cápsulas de notificaciones, ventana activa, recursos y medios" width="713">
+</p>
+
+- **Notificaciones**: recuento de no leídas y estado de No molestar.
+- **Ventana activa**: título de la ventana de Hyprland con el foco.
+- **Recursos del sistema**: tasas en vivo de CPU, memoria y red.
+- **Medios**: la pista actual y su progreso, teñidos por la carátula.
+
+<p align="center">
+  <img src="../showcase/images/group-workspaces.svg" alt="Cápsulas de espacios de trabajo y reloj" width="437">
+</p>
+
+- **Espacios de trabajo**: iconos de apps, indicadores de foco y urgencia, espacios especiales y vistas previas de ventanas con arrastre entre espacios.
+- **Reloj**: hora y fecha en los formatos compartidos de Remya.
+
+<p align="center">
+  <img src="../showcase/images/group-time.svg" alt="Cápsulas de temporizador y bandeja" width="280">
+</p>
+
+- **Temporizadores**: la siguiente cuenta atrás, alarma o cronómetro.
+- **Bandeja del sistema**: iconos y menús StatusNotifierItem, con plegado.
+
+<p align="center">
+  <img src="../showcase/images/group-system.svg" alt="Cápsulas de uso de IA, tiempo, batería y Ajustes rápidos" width="475">
+</p>
+
+- **Uso de IA**: cuota restante por suscripción de IA.
+- **Tiempo**: condiciones actuales de Open-Meteo.
+- **Batería**: nivel de carga y estado de carga.
+- **Ajustes rápidos**: estado de red, Bluetooth y volumen.
 
 El **Shelf** guarda archivos, texto y las descargas nuevas. Vacío permanece compacto y, cuando tiene contenido, muestra una vista previa junto a la lista.
 
 ### Tarjetas al pasar el cursor
 
-Cada cápsula abre una tarjeta de detalle que crece desde ella.
+Al pasar el cursor sobre una cápsula se despliega su tarjeta de detalle.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-resources.svg" alt="Tarjeta de recursos del sistema" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-media.svg" alt="Tarjeta de medios" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Monitor del sistema</b>: historial de CPU, GPU, memoria y red</sub></td>
-    <td align="center"><sub><b>Medios</b>: colores de la carátula, avance por la pista y volumen de salida</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-ai-usage.svg" alt="Tarjeta de uso de IA" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-weather.svg" alt="Tarjeta del tiempo" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Uso de IA</b>: cuotas de sesión y semanales, horas de reinicio y gasto por proveedor</sub></td>
-    <td align="center"><sub><b>Tiempo</b>: sensación térmica, humedad, viento, amanecer y atardecer, y un gráfico por horas de temperatura y precipitación</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-time.svg" alt="Tarjeta de tiempo" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-battery.svg" alt="Tarjeta de batería" width="100%">
-      <br><br>
-      <img src="../showcase/images/time-pinned.svg" alt="Temporizador fijado" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Temporizadores</b>: cuentas atrás, alarmas y un cronómetro</sub></td>
-    <td align="center"><sub><b>Batería y temporizadores fijados</b>: consumo, salud y perfiles de energía; temporizadores fijados al escritorio</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="../showcase/images/card-clock.svg" alt="Tarjeta del reloj con calendario y tareas" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Reloj</b>: hora local, Google Calendar y Google Tasks con una lista local de tareas en curso</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/card-resources.svg" alt="Tarjeta de recursos del sistema" width="420" align="middle">
+  <img src="../showcase/images/card-ai-usage.svg" alt="Tarjeta de uso de IA" width="420" align="middle">
+</p>
+
+- **Monitor del sistema** muestra gráficos de la actividad de CPU, GPU, memoria y red.
+- **Uso de IA** muestra las cuotas de sesión y semanales, las horas de reinicio y el gasto por proveedor.
+
+<p align="center">
+  <img src="../showcase/images/card-media.svg" alt="Tarjeta de medios" width="420" align="middle">
+  <img src="../showcase/images/card-battery.svg" alt="Tarjeta de batería" width="420" align="middle">
+</p>
+
+- **Medios** usa los colores de la carátula e incluye controles de reproducción, avance y volumen.
+- **Batería** muestra el consumo, la salud de la batería y los perfiles de energía.
+
+<p align="center">
+  <img src="../showcase/images/card-weather.svg" alt="Tarjeta del tiempo" width="420" align="middle">
+  <img src="../showcase/images/card-time.svg" alt="Tarjeta de tiempo" width="420" align="middle">
+</p>
+
+- **Tiempo** muestra la sensación térmica, la humedad, el amanecer y el atardecer, y la temperatura y precipitación por horas.
+- **Temporizadores** incluyen cuentas atrás, alarmas y un cronómetro. Una cuenta atrás puede permanecer fijada al escritorio.
+
+<p align="center">
+  <img src="../showcase/images/time-pinned.svg" alt="Temporizador fijado" width="312">
+</p>
+
+<p align="center">
+  <img src="../showcase/images/card-clock.svg" alt="Tarjeta del reloj con calendario y tareas" width="896">
+</p>
+
+La tarjeta del **reloj** combina la hora local, Google Calendar y Google Tasks. Las tareas se agrupan en En curso, Hoy, Próximas y Más tarde.
 
 ### Ajustes rápidos y notificaciones
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/sidebar.svg" alt="Panel de Ajustes rápidos" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/notifications.svg" alt="Centro de notificaciones" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Ajustes rápidos</b>: brillo, volumen, micrófono, conectividad y mosaicos personalizables, incluido un acceso a la regla de pantalla de Remya Screen Capture</sub></td>
-    <td align="center"><sub><b>Centro de notificaciones</b>: notificaciones agrupadas por aplicación, con No molestar manual, programado y a pantalla completa</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/sidebar.svg" alt="Panel de Ajustes rápidos" width="420">
+  <img src="../showcase/images/notifications.svg" alt="Centro de notificaciones" width="420">
+</p>
+
+- **Ajustes rápidos** controla el brillo, el volumen, el micrófono y la conectividad. Los mosaicos personalizables incluyen un acceso a la regla de pantalla de Remya Screen Capture.
+- **Centro de notificaciones** agrupa las notificaciones por aplicación. No molestar puede activarse de forma manual, programada o cuando una ventana pasa a pantalla completa.
+
+<p align="center">
+  <img src="../showcase/images/sidebar-edit.svg" alt="Editor de mosaicos de Ajustes rápidos con mosaicos grandes y compactos" width="420">
+</p>
+
+La barra y Ajustes rápidos comparten un modo de edición. Puedes redimensionar, reordenar, añadir o quitar mosaicos y deshacer o rehacer cambios tanto en cápsulas como en mosaicos.
 
 ### Indicador en pantalla y menús de la bandeja
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="../showcase/images/osd-volume.svg" alt="OSD de volumen" width="260">
-      <br>
-      <img src="../showcase/images/osd-brightness.svg" alt="OSD de brillo" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="../showcase/images/tray-menu.svg" alt="Menú de la bandeja" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>: volumen con refuerzo, y brillo por hardware o software</sub></td>
-    <td align="center"><sub><b>Menús de la bandeja</b>: menús de apps con el tema propio de la barra</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/osd-volume.svg" alt="OSD de volumen" width="260" align="middle">
+  <img src="../showcase/images/osd-brightness.svg" alt="OSD de brillo" width="260" align="middle">
+  <img src="../showcase/images/tray-menu.svg" alt="Menú de la bandeja" width="240" align="middle">
+</p>
+
+El **indicador en pantalla** muestra el volumen, incluido el refuerzo, y el brillo por hardware o software. Los **menús de la bandeja** usan el tema de la barra.
 
 ### Ajustes
 
 <p align="center">
-  <img src="../showcase/images/settings-layout.svg" alt="Ajustes de la barra, página Distribución" width="100%">
+  <img src="../showcase/images/settings-layout.svg" alt="Ajustes de la barra, página Distribución" width="1100">
 </p>
 
-Una ventana de ajustes dedicada cubre la distribución, el tiempo, las notificaciones y los anillos de cuota de IA, y los cambios se aplican de inmediato.
+Los ajustes de la barra cubren la distribución, el tiempo, las notificaciones y los anillos de cuota de IA. La interfaz sigue la preferencia de idioma de Remya Core y admite 20 configuraciones regionales.
 
 ## ⚡ Rendimiento
 

@@ -431,6 +431,7 @@
   "done": "Hotovo",
   "open": "Otevřít",
   "undo": "Zpět",
+  "redo": "Znovu",
   "lock": "Zamknout",
   "suspend": "Uspat",
   "logOut": "Odhlásit se",

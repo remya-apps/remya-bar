@@ -116,157 +116,121 @@ Shelf 接受通过拖放、剪贴板粘贴（Ctrl+V，也支持图片）或 `rem
 ## ✨ 功能特性
 
 <p align="center">
-  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
-- **每台显示器一条状态栏**: 每个输出上一条 40 px 胶囊，并跟随显示器热插拔。
-- **可配置布局**: 胶囊按分组排列，并有一个居中分组。
-- **Material Design 3 Expressive**: 形状、动效与颜色通过 Remya Core 与 Remy'a Settings 共享，支持浅色与深色。
-- **Rust 后端**: Hyprland、媒体、通知与系统数据来自 Rust 引擎。
+- **每台显示器一条状态栏**：每个输出上一条 40 px 胶囊，并跟随显示器热插拔。
+- **布局编辑**：可在分组之间拖动胶囊、移动整个分组，并选择哪个分组保持居中。
+- **Material Design 3 Expressive**：形状、动效与颜色通过 Remya Core 与 Remy'a Settings 共享，支持浅色与深色。
+- **Rust 后端**：Hyprland、媒体、通知与系统数据来自 Rust 引擎。
 
 ### 状态栏胶囊
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="通知、活动窗口、系统资源与媒体胶囊" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>通知</strong>：未读数量与勿扰状态</li>
-        <li><strong>活动窗口</strong>：当前聚焦的 Hyprland 窗口标题</li>
-        <li><strong>系统资源</strong>：实时 CPU、内存与网络速率</li>
-        <li><strong>媒体</strong>：当前曲目及其进度，色调取自封面</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="工作区与时钟胶囊" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>工作区</strong>：应用图标、焦点与紧急状态指示、特殊工作区，以及可在工作区之间拖放的窗口预览</li>
-        <li><strong>时钟</strong>：使用 Remya 共享格式的时间与日期</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="计时器与托盘胶囊" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>计时器</strong>：下一次倒计时、闹钟或秒表</li>
-        <li><strong>系统托盘</strong>：StatusNotifierItem 图标与菜单，并支持折叠</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="AI 用量、天气、电池与快捷设置胶囊" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>AI 用量</strong>：各 AI 订阅的剩余配额</li>
-        <li><strong>天气</strong>：来自 Open-Meteo 的当前天气</li>
-        <li><strong>电池</strong>：电量与充电状态</li>
-        <li><strong>快捷设置</strong>：网络、蓝牙与音量状态</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/group-status.svg" alt="通知、活动窗口、系统资源与媒体胶囊" width="713">
+</p>
+
+- **通知**：未读数量与勿扰状态。
+- **活动窗口**：当前聚焦的 Hyprland 窗口标题。
+- **系统资源**：实时 CPU、内存与网络速率。
+- **媒体**：当前曲目及其进度，色调取自封面。
+
+<p align="center">
+  <img src="../showcase/images/group-workspaces.svg" alt="工作区与时钟胶囊" width="437">
+</p>
+
+- **工作区**：应用图标、焦点与紧急状态指示、特殊工作区，以及可在工作区之间拖放的窗口预览。
+- **时钟**：使用 Remya 共享格式的时间与日期。
+
+<p align="center">
+  <img src="../showcase/images/group-time.svg" alt="计时器与托盘胶囊" width="280">
+</p>
+
+- **计时器**：下一次倒计时、闹钟或秒表。
+- **系统托盘**：StatusNotifierItem 图标与菜单，并支持折叠。
+
+<p align="center">
+  <img src="../showcase/images/group-system.svg" alt="AI 用量、天气、电池与快捷设置胶囊" width="475">
+</p>
+
+- **AI 用量**：各 AI 订阅的剩余配额。
+- **天气**：来自 Open-Meteo 的当前天气。
+- **电池**：电量与充电状态。
+- **快捷设置**：网络、蓝牙与音量状态。
 
 **Shelf** 存放文件、文本和新下载项。没有内容时保持紧凑，有内容时在列表旁显示预览。
 
 ### 悬停卡片
 
-每个胶囊都会展开一张从自身长出的详情卡片。
+将指针悬停在胶囊上会展开其详情卡片。
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-resources.svg" alt="系统资源卡片" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-media.svg" alt="媒体卡片" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>系统监控</b>：CPU、GPU、内存与网络历史</sub></td>
-    <td align="center"><sub><b>媒体</b>：专辑封面配色、进度拖动与输出音量</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-ai-usage.svg" alt="AI 用量卡片" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-weather.svg" alt="天气卡片" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>AI 用量</b>：各提供方的会话与每周配额、重置时间与花费</sub></td>
-    <td align="center"><sub><b>天气</b>：体感温度、湿度、风速、日出与日落，以及温度和降水的逐小时图表</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-time.svg" alt="时间卡片" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-battery.svg" alt="电池卡片" width="100%">
-      <br><br>
-      <img src="../showcase/images/time-pinned.svg" alt="固定的计时器" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>计时器</b>：倒计时、闹钟与秒表</sub></td>
-    <td align="center"><sub><b>电池与固定计时器</b>：功耗、健康度与电源模式；固定到桌面的计时器</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="../showcase/images/card-clock.svg" alt="带日历与任务的时钟卡片" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>时钟</b>：本地时间、Google 日历、Google Tasks，以及本地的进行中任务列表</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/card-resources.svg" alt="系统资源卡片" width="420" align="middle">
+  <img src="../showcase/images/card-ai-usage.svg" alt="AI 用量卡片" width="420" align="middle">
+</p>
+
+- **系统监控**绘制 CPU、GPU、内存与网络活动图表。
+- **AI 用量**显示各提供方的会话与每周配额、重置时间与花费。
+
+<p align="center">
+  <img src="../showcase/images/card-media.svg" alt="媒体卡片" width="420" align="middle">
+  <img src="../showcase/images/card-battery.svg" alt="电池卡片" width="420" align="middle">
+</p>
+
+- **媒体**使用专辑封面配色，并包含播放、进度拖动与音量控制。
+- **电池**显示功耗、电池健康度与电源模式。
+
+<p align="center">
+  <img src="../showcase/images/card-weather.svg" alt="天气卡片" width="420" align="middle">
+  <img src="../showcase/images/card-time.svg" alt="时间卡片" width="420" align="middle">
+</p>
+
+- **天气**显示体感温度、湿度、日出与日落，以及逐小时温度与降水。
+- **计时器**包含倒计时、闹钟与秒表。倒计时可以固定到桌面。
+
+<p align="center">
+  <img src="../showcase/images/time-pinned.svg" alt="固定的计时器" width="312">
+</p>
+
+<p align="center">
+  <img src="../showcase/images/card-clock.svg" alt="带日历与任务的时钟卡片" width="896">
+</p>
+
+**时钟**卡片结合本地时间、Google 日历与 Google Tasks。任务分为正在处理、今天、即将到来与稍后。
 
 ### 快捷设置与通知
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/sidebar.svg" alt="快捷设置面板" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/notifications.svg" alt="通知中心" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>快捷设置</b>：亮度、音量、麦克风、连接状态，以及可自定义的磁贴，包括 Remya Screen Capture 的屏幕标尺快捷方式</sub></td>
-    <td align="center"><sub><b>通知中心</b>：按应用分组的通知，支持手动、定时与全屏勿扰</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/sidebar.svg" alt="快捷设置面板" width="420">
+  <img src="../showcase/images/notifications.svg" alt="通知中心" width="420">
+</p>
+
+- **快捷设置**控制亮度、音量、麦克风与连接状态。可自定义磁贴包括 Remya Screen Capture 的屏幕标尺快捷方式。
+- **通知中心**按应用分组通知。勿扰可手动开启、按计划运行，或在窗口全屏时启用。
+
+<p align="center">
+  <img src="../showcase/images/sidebar-edit.svg" alt="带大磁贴与紧凑磁贴的快捷设置磁贴编辑器" width="420">
+</p>
+
+状态栏与快捷设置共用编辑模式。你可以调整大小、重新排列、添加或移除磁贴，并对胶囊与磁贴的更改进行撤销或重做。
 
 ### 屏幕显示与托盘菜单
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260">
-      <br>
-      <img src="../showcase/images/osd-brightness.svg" alt="亮度 OSD" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="../showcase/images/tray-menu.svg" alt="托盘菜单" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>：带增益的音量，以及硬件或软件亮度</sub></td>
-    <td align="center"><sub><b>托盘菜单</b>：使用状态栏自身主题的应用菜单</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/osd-volume.svg" alt="音量 OSD" width="260" align="middle">
+  <img src="../showcase/images/osd-brightness.svg" alt="亮度 OSD" width="260" align="middle">
+  <img src="../showcase/images/tray-menu.svg" alt="托盘菜单" width="240" align="middle">
+</p>
+
+**屏幕显示**显示音量（含增益）以及硬件或软件亮度。**托盘菜单**使用状态栏主题。
 
 ### 设置
 
 <p align="center">
-  <img src="../showcase/images/settings-layout.svg" alt="状态栏设置，布局页" width="100%">
+  <img src="../showcase/images/settings-layout.svg" alt="状态栏设置，布局页" width="1100">
 </p>
 
-独立的设置窗口涵盖布局、天气、通知与 AI 配额环，更改会立即生效。
+状态栏设置涵盖布局、天气、通知与 AI 配额环。界面跟随 Remya Core 的语言偏好，并支持 20 种语言。
 
 ## ⚡ 性能
 

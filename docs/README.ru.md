@@ -116,157 +116,121 @@ Shelf принимает файлы и текст перетаскиванием
 ## ✨ Возможности
 
 <p align="center">
-  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="../showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
 - **Одна панель на монитор**: капсула высотой 40 px на каждом выходе, с учётом горячего подключения мониторов.
-- **Настраиваемая раскладка**: капсулы собраны в группы, одна из групп по центру.
+- **Редактирование раскладки** позволяет перетаскивать капсулы между группами, перемещать целые группы и выбирать, какая группа остаётся по центру.
 - **Material Design 3 Expressive**: формы, движение и цвета, общие с Remy'a Settings через Remya Core, в светлой и тёмной теме.
 - **Бэкенды на Rust**: данные Hyprland, медиа, уведомлений и системы поступают из движка на Rust.
 
 ### Капсулы панели состояния
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-status.svg" alt="Капсулы уведомлений, активного окна, ресурсов и медиа" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Уведомления</strong>: число непрочитанных и режим «Не беспокоить»</li>
-        <li><strong>Активное окно</strong>: заголовок сфокусированного окна Hyprland</li>
-        <li><strong>Системные ресурсы</strong>: текущие загрузка ЦП, память и скорость сети</li>
-        <li><strong>Медиа</strong>: текущий трек и его прогресс, с оттенком обложки</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-workspaces.svg" alt="Капсулы рабочих областей и часов" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Рабочие области</strong>: значки приложений, индикаторы фокуса и срочности, специальные области и предпросмотр окон с перетаскиванием между областями</li>
-        <li><strong>Часы</strong>: время и дата в общих форматах Remya</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-time.svg" alt="Капсулы таймера и трея" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Таймеры</strong>: ближайший обратный отсчёт, будильник или секундомер</li>
-        <li><strong>Системный трей</strong>: значки и меню StatusNotifierItem, со сворачиванием</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="../showcase/images/group-system.svg" alt="Капсулы использования ИИ, погоды, батареи и быстрых настроек" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Использование ИИ</strong>: остаток квоты по каждой подписке на ИИ</li>
-        <li><strong>Погода</strong>: текущие условия от Open-Meteo</li>
-        <li><strong>Батарея</strong>: уровень заряда и состояние зарядки</li>
-        <li><strong>Быстрые настройки</strong>: состояние сети, Bluetooth и громкости</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/group-status.svg" alt="Капсулы уведомлений, активного окна, ресурсов и медиа" width="713">
+</p>
+
+- **Уведомления**: число непрочитанных и режим «Не беспокоить».
+- **Активное окно**: заголовок сфокусированного окна Hyprland.
+- **Системные ресурсы**: текущие загрузка ЦП, память и скорость сети.
+- **Медиа**: текущий трек и его прогресс, с оттенком обложки.
+
+<p align="center">
+  <img src="../showcase/images/group-workspaces.svg" alt="Капсулы рабочих областей и часов" width="437">
+</p>
+
+- **Рабочие области**: значки приложений, индикаторы фокуса и срочности, специальные области и предпросмотр окон с перетаскиванием между областями.
+- **Часы**: время и дата в общих форматах Remya.
+
+<p align="center">
+  <img src="../showcase/images/group-time.svg" alt="Капсулы таймера и трея" width="280">
+</p>
+
+- **Таймеры**: ближайший обратный отсчёт, будильник или секундомер.
+- **Системный трей**: значки и меню StatusNotifierItem, со сворачиванием.
+
+<p align="center">
+  <img src="../showcase/images/group-system.svg" alt="Капсулы использования ИИ, погоды, батареи и быстрых настроек" width="475">
+</p>
+
+- **Использование ИИ**: остаток квоты по каждой подписке на ИИ.
+- **Погода**: текущие условия от Open-Meteo.
+- **Батарея**: уровень заряда и состояние зарядки.
+- **Быстрые настройки**: состояние сети, Bluetooth и громкости.
 
 **Shelf** хранит файлы, текст и новые загрузки. Пустым он остаётся компактным, а с содержимым показывает предпросмотр рядом со списком.
 
 ### Карточки при наведении
 
-Каждая капсула открывает карточку с подробностями, которая вырастает из неё.
+Наведение на капсулу раскрывает её карточку с подробностями.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-resources.svg" alt="Карточка системных ресурсов" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-media.svg" alt="Карточка медиа" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Системный монитор</b>: история ЦП, ГП, памяти и сети</sub></td>
-    <td align="center"><sub><b>Медиа</b>: цвета обложки, перемотка и громкость вывода</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-ai-usage.svg" alt="Карточка использования ИИ" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-weather.svg" alt="Карточка погоды" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Использование ИИ</b>: сессионные и недельные квоты, время сброса и расходы по каждому провайдеру</sub></td>
-    <td align="center"><sub><b>Погода</b>: ощущаемая температура, влажность, ветер, восход и закат и почасовой график температуры и осадков</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-time.svg" alt="Карточка времени" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/card-battery.svg" alt="Карточка батареи" width="100%">
-      <br><br>
-      <img src="../showcase/images/time-pinned.svg" alt="Закреплённый таймер" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Таймеры</b>: обратные отсчёты, будильники и секундомер</sub></td>
-    <td align="center"><sub><b>Батарея и закреплённые таймеры</b>: потребление, состояние и профили питания; таймеры, закреплённые на рабочем столе</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="../showcase/images/card-clock.svg" alt="Карточка часов с календарём и задачами" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Часы</b>: местное время, Google Календарь и Google Задачи с локальным списком задач в работе</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/card-resources.svg" alt="Карточка системных ресурсов" width="420" align="middle">
+  <img src="../showcase/images/card-ai-usage.svg" alt="Карточка использования ИИ" width="420" align="middle">
+</p>
+
+- **Системный монитор** строит графики активности ЦП, ГП, памяти и сети.
+- **Использование ИИ** показывает сессионные и недельные квоты, время сброса и расходы по каждому провайдеру.
+
+<p align="center">
+  <img src="../showcase/images/card-media.svg" alt="Карточка медиа" width="420" align="middle">
+  <img src="../showcase/images/card-battery.svg" alt="Карточка батареи" width="420" align="middle">
+</p>
+
+- **Медиа** использует цвета обложки альбома и включает управление воспроизведением, перемоткой и громкостью.
+- **Батарея** показывает потребление, состояние батареи и профили питания.
+
+<p align="center">
+  <img src="../showcase/images/card-weather.svg" alt="Карточка погоды" width="420" align="middle">
+  <img src="../showcase/images/card-time.svg" alt="Карточка времени" width="420" align="middle">
+</p>
+
+- **Погода** показывает ощущаемую температуру, влажность, восход и закат, а также почасовые температуру и осадки.
+- **Таймеры** включают обратные отсчёты, будильники и секундомер. Обратный отсчёт можно закрепить на рабочем столе.
+
+<p align="center">
+  <img src="../showcase/images/time-pinned.svg" alt="Закреплённый таймер" width="312">
+</p>
+
+<p align="center">
+  <img src="../showcase/images/card-clock.svg" alt="Карточка часов с календарём и задачами" width="896">
+</p>
+
+Карточка **часов** объединяет местное время, Google Календарь и Google Задачи. Задачи группируются в «В работе», «Сегодня», «Скоро» и «Позже».
 
 ### Быстрые настройки и уведомления
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/sidebar.svg" alt="Панель быстрых настроек" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="../showcase/images/notifications.svg" alt="Центр уведомлений" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Быстрые настройки</b>: яркость, громкость, микрофон, подключения и настраиваемые плитки, включая ярлык экранной линейки Remya Screen Capture</sub></td>
-    <td align="center"><sub><b>Центр уведомлений</b>: уведомления по приложениям, с ручным, запланированным и полноэкранным режимом «Не беспокоить»</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/sidebar.svg" alt="Панель быстрых настроек" width="420">
+  <img src="../showcase/images/notifications.svg" alt="Центр уведомлений" width="420">
+</p>
+
+- **Быстрые настройки** управляют яркостью, громкостью, микрофоном и подключениями. Настраиваемые плитки включают ярлык экранной линейки Remya Screen Capture.
+- **Центр уведомлений** группирует уведомления по приложениям. Режим «Не беспокоить» можно включить вручную, по расписанию или при переходе окна в полноэкранный режим.
+
+<p align="center">
+  <img src="../showcase/images/sidebar-edit.svg" alt="Редактор плиток быстрых настроек с крупными и компактными плитками" width="420">
+</p>
+
+Панель и быстрые настройки используют общий режим редактирования. Можно изменять размер, порядок, добавлять или удалять плитки, а также отменять и повторять изменения как капсул, так и плиток.
 
 ### Экранная индикация и меню трея
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="../showcase/images/osd-volume.svg" alt="OSD громкости" width="260">
-      <br>
-      <img src="../showcase/images/osd-brightness.svg" alt="OSD яркости" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="../showcase/images/tray-menu.svg" alt="Меню трея" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>: громкость с усилением и аппаратная или программная яркость</sub></td>
-    <td align="center"><sub><b>Меню трея</b>: меню приложений в собственной теме панели</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="../showcase/images/osd-volume.svg" alt="OSD громкости" width="260" align="middle">
+  <img src="../showcase/images/osd-brightness.svg" alt="OSD яркости" width="260" align="middle">
+  <img src="../showcase/images/tray-menu.svg" alt="Меню трея" width="240" align="middle">
+</p>
+
+**Экранная индикация** показывает громкость, включая усиление, и аппаратную или программную яркость. **Меню трея** используют тему панели.
 
 ### Настройки
 
 <p align="center">
-  <img src="../showcase/images/settings-layout.svg" alt="Настройки панели, страница раскладки" width="100%">
+  <img src="../showcase/images/settings-layout.svg" alt="Настройки панели, страница раскладки" width="1100">
 </p>
 
-Отдельное окно настроек охватывает раскладку, погоду, уведомления и кольца квот ИИ, а изменения применяются сразу.
+Настройки панели охватывают раскладку, погоду, уведомления и кольца квот ИИ. Интерфейс следует языковой настройке Remya Core и поддерживает 20 локалей.
 
 ## ⚡ Производительность
 

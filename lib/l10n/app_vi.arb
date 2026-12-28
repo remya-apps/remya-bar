@@ -431,6 +431,7 @@
   "done": "Xong",
   "open": "Mở",
   "undo": "Hoàn tác",
+  "redo": "Làm lại",
   "lock": "Khóa",
   "suspend": "Tạm ngưng",
   "logOut": "Đăng xuất",

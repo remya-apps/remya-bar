@@ -431,6 +431,7 @@
   "done": "Selesai",
   "open": "Buka",
   "undo": "Urungkan",
+  "redo": "Ulangi",
   "lock": "Kunci",
   "suspend": "Tidurkan",
   "logOut": "Keluar",

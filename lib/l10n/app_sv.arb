@@ -431,6 +431,7 @@
   "done": "Klar",
   "open": "Öppna",
   "undo": "Ångra",
+  "redo": "Gör om",
   "lock": "Lås",
   "suspend": "Vänteläge",
   "logOut": "Logga ut",

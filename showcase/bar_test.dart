@@ -33,11 +33,13 @@ void main() {
           child: ClipRRect(
             borderRadius: .circular(20),
             child: Builder(
-              builder: (context) => Material(
-                color: surface
-                    ? Theme.of(context).colorScheme.surface
-                    : Colors.transparent,
-                child: bar.build(),
+              builder: (context) => Theme(
+                data: surface
+                    ? Theme.of(context)
+                    : Theme.of(
+                        context,
+                      ).copyWith(scaffoldBackgroundColor: Colors.transparent),
+                child: Material(type: .transparency, child: bar.build()),
               ),
             ),
           ),

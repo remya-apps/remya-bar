@@ -62,6 +62,7 @@ void main() {
             expect(find.text('Hourly'), findsOneWidget);
           } else if (card.name == 'card-clock') {
             expect(find.text('Design sprint'), findsOneWidget);
+            expect(find.text('Later'), findsOneWidget);
           }
         },
         // Palette extraction from album artwork needs real time.
@@ -81,7 +82,7 @@ void main() {
         ),
       ),
       verify: (tester, _) async {
-        expect(find.textContaining('Focus', findRichText: true), findsWidgets);
+        expect(find.textContaining('Run', findRichText: true), findsWidgets);
       },
     );
     await tester.pumpWidget(const SizedBox.shrink());

@@ -277,8 +277,8 @@ class ShowcaseTime extends TimeBackend {
       api.TimeSnapshot(
         items: [
           item(1, 'Tea', 3 * 60000 + 24000, 5 * 60000),
-          item(2, 'Focus', 18 * 60000, 25 * 60000),
-          item(3, 'Standup', 95 * 60000, 120 * 60000, alarm: true),
+          item(2, 'Run', 18 * 60000, 25 * 60000),
+          item(3, 'Call', 15 * 60000, 120 * 60000, alarm: true),
         ],
         stopwatch: api.StopwatchState(
           accumulatedMs: 754300,
@@ -444,17 +444,14 @@ class ShowcaseTasks extends TasksStore {
     : tasks = [
         for (final (index, title, due) in [
           (0, 'Review prototype', 0),
-          (1, 'Send release notes', 0),
           (2, 'Plan next sprint', 2),
-          (3, 'Collect references', null),
+          (3, 'Collect references', 14),
         ])
           GoogleTask(
             id: '$index',
             listId: 'example',
             title: title,
-            scheduled: due == null
-                ? null
-                : DateTime(now.year, now.month, now.day + due),
+            scheduled: DateTime(now.year, now.month, now.day + due),
           ),
       ];
 

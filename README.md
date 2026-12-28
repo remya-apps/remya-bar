@@ -116,157 +116,121 @@ The Shelf accepts files and text by drag and drop, clipboard paste (Ctrl+V, whic
 ## ✨ Features
 
 <p align="center">
-  <img src="showcase/images/bar.svg" alt="Remy'a Bar" width="100%">
+  <img src="showcase/images/bar.svg" alt="Remy'a Bar" width="2560">
 </p>
 
 - **One bar per monitor**: a 40 px capsule on every output, following monitor hotplug.
-- **Configurable layout**: pills are arranged in groups with a centered group.
+- **Layout editing** lets you drag pills between groups, move whole groups, and choose which group stays centered.
 - **Material Design 3 Expressive**: shapes, motion, and colors shared with Remy'a Settings through Remya Core, in light and dark.
 - **Rust backends**: Hyprland, media, notifications, and system data come from a Rust engine.
 
 ### Status Bar Pills
 
-<table>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/group-status.svg" alt="Notifications, active window, resources, and media pills" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Notifications</strong>: unread count and Do Not Disturb state</li>
-        <li><strong>Active window</strong>: title of the focused Hyprland window</li>
-        <li><strong>System resources</strong>: live CPU, memory, and network rates</li>
-        <li><strong>Media</strong>: the current track and its progress, tinted by its artwork</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/group-workspaces.svg" alt="Workspaces and clock pills" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Workspaces</strong>: app icons, focus and urgency indicators, special workspaces, and window previews with drag and drop between workspaces</li>
-        <li><strong>Clock</strong>: time and date in the shared Remya formats</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/group-time.svg" alt="Timer and tray pills" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>Timers</strong>: the next countdown, alarm, or stopwatch</li>
-        <li><strong>System tray</strong>: StatusNotifierItem icons and menus, with folding</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="45%" align="center"><img src="showcase/images/group-system.svg" alt="AI usage, weather, battery, and Quick Settings pills" width="100%"></td>
-    <td>
-      <ul>
-        <li><strong>AI usage</strong>: remaining quota per AI subscription</li>
-        <li><strong>Weather</strong>: current conditions from Open-Meteo</li>
-        <li><strong>Battery</strong>: charge level and charging state</li>
-        <li><strong>Quick Settings</strong>: network, Bluetooth, and volume status</li>
-      </ul>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/group-status.svg" alt="Notifications, active window, resources, and media pills" width="713">
+</p>
+
+- **Notifications**: unread count and Do Not Disturb state.
+- **Active window**: title of the focused Hyprland window.
+- **System resources**: live CPU, memory, and network rates.
+- **Media**: the current track and its progress, tinted by its artwork.
+
+<p align="center">
+  <img src="showcase/images/group-workspaces.svg" alt="Workspaces and clock pills" width="437">
+</p>
+
+- **Workspaces**: app icons, focus and urgency indicators, special workspaces, and window previews with drag and drop between workspaces.
+- **Clock**: time and date in the shared Remya formats.
+
+<p align="center">
+  <img src="showcase/images/group-time.svg" alt="Timer and tray pills" width="280">
+</p>
+
+- **Timers**: the next countdown, alarm, or stopwatch.
+- **System tray**: StatusNotifierItem icons and menus, with folding.
+
+<p align="center">
+  <img src="showcase/images/group-system.svg" alt="AI usage, weather, battery, and Quick Settings pills" width="475">
+</p>
+
+- **AI usage**: remaining quota per AI subscription.
+- **Weather**: current conditions from Open-Meteo.
+- **Battery**: charge level and charging state.
+- **Quick Settings**: network, Bluetooth, and volume status.
 
 The **Shelf** holds files, text, and new downloads. It stays compact when empty and shows a preview beside the list when populated.
 
 ### Hover Cards
 
-Each pill opens a detail card that grows out of it.
+Hovering over a pill expands its detail card.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-resources.svg" alt="System resources card" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-media.svg" alt="Media card" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>System Monitor</b>: CPU, GPU, memory, and network history</sub></td>
-    <td align="center"><sub><b>Media</b>: Album art colors, seeking, and output volume</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-ai-usage.svg" alt="AI usage card" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-weather.svg" alt="Weather card" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>AI Usage</b>: Session and weekly quotas, reset times, and spend per provider</sub></td>
-    <td align="center"><sub><b>Weather</b>: Feels-like, humidity, wind, sunrise and sunset, and an hourly chart of temperature and precipitation</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-time.svg" alt="Time card" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/card-battery.svg" alt="Battery card" width="100%">
-      <br><br>
-      <img src="showcase/images/time-pinned.svg" alt="Pinned timer" width="75%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Timers</b>: Countdowns, alarms, and a stopwatch</sub></td>
-    <td align="center"><sub><b>Battery &amp; Pinned Timers</b>: Power draw, health, and power profiles; timers pinned to the desktop</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
-      <img src="showcase/images/card-clock.svg" alt="Clock card with calendar and tasks" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><sub><b>Clock</b>: Local time, Google Calendar, and Google Tasks with a local Working on list</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/card-resources.svg" alt="System resources card" width="420" align="middle">
+  <img src="showcase/images/card-ai-usage.svg" alt="AI usage card" width="420" align="middle">
+</p>
+
+- **System Monitor** charts CPU, GPU, memory, and network activity.
+- **AI Usage** shows session and weekly quotas, reset times, and spending by provider.
+
+<p align="center">
+  <img src="showcase/images/card-media.svg" alt="Media card" width="420" align="middle">
+  <img src="showcase/images/card-battery.svg" alt="Battery card" width="420" align="middle">
+</p>
+
+- **Media** uses album art colors and includes playback, seeking, and volume controls.
+- **Battery** shows power draw, battery health, and power profiles.
+
+<p align="center">
+  <img src="showcase/images/card-weather.svg" alt="Weather card" width="420" align="middle">
+  <img src="showcase/images/card-time.svg" alt="Time card" width="420" align="middle">
+</p>
+
+- **Weather** shows how warm it feels, humidity, sunrise and sunset, and hourly temperature and precipitation.
+- **Timers** include countdowns, alarms, and a stopwatch. A countdown can stay pinned to the desktop.
+
+<p align="center">
+  <img src="showcase/images/time-pinned.svg" alt="Pinned timer" width="312">
+</p>
+
+<p align="center">
+  <img src="showcase/images/card-clock.svg" alt="Clock card with calendar and tasks" width="896">
+</p>
+
+The **Clock** card combines local time, Google Calendar, and Google Tasks. Tasks are grouped into Working on, Today, Upcoming, and Later.
 
 ### Quick Settings &amp; Notifications
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/sidebar.svg" alt="Quick Settings panel" width="100%">
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="showcase/images/notifications.svg" alt="Notification center" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Quick Settings</b>: Brightness, volume, microphone, connectivity, and customizable tiles, including a screen ruler shortcut for Remya Screen Capture</sub></td>
-    <td align="center"><sub><b>Notification Center</b>: Notifications grouped by app, with manual, scheduled, and fullscreen Do Not Disturb</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/sidebar.svg" alt="Quick Settings panel" width="420">
+  <img src="showcase/images/notifications.svg" alt="Notification center" width="420">
+</p>
+
+- **Quick Settings** controls brightness, volume, microphone, and connectivity. Customizable tiles include a screen ruler shortcut for Remya Screen Capture.
+- **Notification Center** groups notifications by app. Do Not Disturb can run manually, on a schedule, or when a window goes fullscreen.
+
+<p align="center">
+  <img src="showcase/images/sidebar-edit.svg" alt="Quick Settings tile editor with large and compact tiles" width="420">
+</p>
+
+The bar and Quick Settings share an edit mode. You can resize, rearrange, add, or remove tiles and undo or redo changes across both pills and tiles.
 
 ### On-Screen Display &amp; Tray Menus
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="showcase/images/osd-volume.svg" alt="Volume OSD" width="260">
-      <br>
-      <img src="showcase/images/osd-brightness.svg" alt="Brightness OSD" width="260">
-    </td>
-    <td width="50%" align="center">
-      <img src="showcase/images/tray-menu.svg" alt="Tray menu" width="240">
-    </td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>OSD</b>: Volume with boost, and hardware or software brightness</sub></td>
-    <td align="center"><sub><b>Tray Menus</b>: App menus in the bar's own theme</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="showcase/images/osd-volume.svg" alt="Volume OSD" width="260" align="middle">
+  <img src="showcase/images/osd-brightness.svg" alt="Brightness OSD" width="260" align="middle">
+  <img src="showcase/images/tray-menu.svg" alt="Tray menu" width="240" align="middle">
+</p>
+
+The **on-screen display** shows volume, including boost, and hardware or software brightness. **Tray menus** use the bar’s theme.
 
 ### Settings
 
 <p align="center">
-  <img src="showcase/images/settings-layout.svg" alt="Bar settings, Layout page" width="100%">
+  <img src="showcase/images/settings-layout.svg" alt="Bar settings, Layout page" width="1100">
 </p>
 
-A dedicated settings window covers the layout, weather, notifications, and AI quota rings, and changes apply immediately.
+Bar settings cover layout, weather, notifications, and AI quota rings. The interface follows Remya Core’s language preference and supports 20 locales.
 
 ## ⚡ Performance
 

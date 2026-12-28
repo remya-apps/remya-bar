@@ -8,6 +8,7 @@ import 'package:remya_bar/features/settings/bar_settings_entry.dart';
 import 'package:remya_bar/features/settings/remya_settings_installed.dart';
 import 'package:remya_bar/features/sidebar/right_sidebar.dart';
 import 'package:remya_bar/features/tray/tray_menu_popup.dart';
+import 'package:remya_bar/widgets/bar_edit_session.dart';
 import 'package:remya_ui/remya_ui.dart';
 
 import '../test/helpers/fake_bar_settings_client.dart';
@@ -49,25 +50,37 @@ void main() {
   testWidgets('quick settings', (tester) async {
     debugRemyaSettingsInstalled = true;
     addTearDown(() => debugRemyaSettingsInstalled = null);
+    final editor = BarEditSession();
+    addTearDown(editor.dispose);
+    final sidebar = RightSidebar(
+      editor: editor,
+      data: {
+        ...sidebarData,
+        'layout': [
+          for (final tile in sidebarDefaultLayout)
+            if (tile['id'] == 'ruler')
+              {...tile, 'size': 'large'}
+            else if (tile['id'] != 'dark')
+              tile,
+        ],
+      },
+      onAction: (_) async {},
+      onHeight: (_) {},
+    );
     await panel(
       tester,
       'sidebar',
-      const Size(420, 663),
-      RightSidebar(
-        data: {
-          ...sidebarData,
-          'layout': [
-            for (final tile in sidebarDefaultLayout)
-              if (tile['id'] == 'ruler')
-                {...tile, 'size': 'large'}
-              else if (tile['id'] != 'dark')
-                tile,
-          ],
-        },
-        onAction: (_) async {},
-        onHeight: (_) {},
-      ),
+      sidebarSize,
+      sidebar,
       expectText: 'Screen ruler',
+    );
+    editor.begin();
+    await panel(
+      tester,
+      'sidebar-edit',
+      sidebarSize,
+      sidebar,
+      expectText: 'Edit tiles',
     );
   });
 
@@ -146,7 +159,7 @@ void main() {
     final preferences = SettingsThemeController.service(client: client);
     addTearDown(preferences.dispose);
     await tester.runAsync(controller.start);
-    await captureAdaptive(tester, 'settings-layout', const Size(1000, 760), (
+    await captureAdaptive(tester, 'settings-layout', const Size(1100, 720), (
       brightness,
     ) {
       preferences.theme = showcaseTheme(brightness);

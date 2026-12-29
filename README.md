@@ -56,62 +56,11 @@ Add `inputs.remya-bar.nixosModules.default` to your system's `modules` list and 
 
 ### 1c. Manual Arch Linux installation from the release archive (x86_64)
 
-First install [Remya Core 0.7.0](https://github.com/remya-apps/remya-core/releases/tag/v0.7.0) or later. Download the Linux x86_64 release archive and `SHA256SUMS` from [Releases](https://github.com/remya-apps/remya-bar/releases/tag/v0.7.0). Verify the archive and run the bundled `tool/install.py`.
-
-```bash
-# Verify file checksum
-sha256sum -c SHA256SUMS --ignore-missing
-
-# Extract and install
-tar --zstd -xf remya_bar-0.7.0-linux-x86_64.tar.zst
-cd remya_bar-0.7.0-linux-x86_64
-python tool/install.py
-```
+See the [manual installation guide](https://apps.remya.top/docs/bar/install#release-archive).
 
 ### 2. Hyprland Configuration
 
-Add the following keybindings to your Hyprland Lua configuration (e.g., `~/.config/hypr/hyprland.lua`) and modify them as needed. Here is a recommended example:
-
-```lua
-local barShortcutSignal = 'gdbus emit --session --object-path /top/remya/bar --signal top.remya.bar.Shortcuts.'
-
--- Toggle Quick Settings sidebar
-hl.bind(
-    "SUPER + A",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'ToggleSidebar "$HYPRLAND_INSTANCE_SIGNATURE"')
-)
-
--- Volume and brightness keybindings
-hl.bind(
-    "XF86AudioRaiseVolume",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'VolumeUp "$HYPRLAND_INSTANCE_SIGNATURE"'),
-    { locked = true, repeating = true }
-)
-hl.bind(
-    "XF86AudioLowerVolume",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'VolumeDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
-    { locked = true, repeating = true }
-)
-hl.bind(
-    "XF86AudioMute",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'VolumeMute "$HYPRLAND_INSTANCE_SIGNATURE"'),
-    { locked = true }
-)
-hl.bind(
-    "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessUp "$HYPRLAND_INSTANCE_SIGNATURE"'),
-    { locked = true, repeating = true }
-)
-hl.bind(
-    "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd(barShortcutSignal .. 'BrightnessDown "$HYPRLAND_INSTANCE_SIGNATURE"'),
-    { locked = true, repeating = true }
-)
-
-hl.layer_rule({ match = { namespace = "^top\\.remya\\.bar/(notifications-panel|sidebar)$" }, no_anim = true })
-```
-
-The Shelf accepts files and text by drag and drop, clipboard paste (Ctrl+V, which also takes images), or `remya_bar shelf add`. Press E to edit a staged text and L to open a file's location. See `remya_bar shelf --help` for the available commands.
+See [Set up keyboard bindings](https://apps.remya.top/docs/bar/install#set-up-keyboard-bindings) for the Quick Settings, volume and brightness keys and the panel animation rule.
 
 ## ✨ Features
 
